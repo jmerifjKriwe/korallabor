@@ -1,4 +1,4 @@
-import type { Aquarium, DosingProduct, LabParse, Measurement, Overview, Parameter, Salt, Suggestion, WaterChange } from './types'
+import type { Aquarium, DosingProduct, LabParse, Measurement, Overview, Parameter, Salt, Suggestion, Todo, TodoMode, TodoRhythm, WaterChange } from './types'
 
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch('/api' + path, {
@@ -72,4 +72,11 @@ export const api = {
   pushSetTopics: (endpoint: string, topics: string[]) =>
     req<{ endpoint: string; topics: string[] }>('/push/topics', { method: 'PUT', body: JSON.stringify({ endpoint, topics }) }),
   pushTest: (endpoint?: string) => req<{ sent: number; removed: number }>('/push/test', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  todos: (id: number) => req<Todo[]>(`/aquariums/${id}/todos`),
+  createTodo: (id: number, body: { title: string; note?: string; rhythm: TodoRhythm; mode: TodoMode; next_due_at?: string; anchor_at?: string }) =>
+    req<Todo>(`/aquariums/${id}/todos`, { method: 'POST', body: JSON.stringify(body) }),
+  updateTodo: (tid: number, body: Partial<Pick<Todo, 'title' | 'note' | 'rhythm' | 'mode' | 'next_due_at' | 'anchor_at'>>) =>
+    req<Todo>(`/todos/${tid}`, { method: 'PUT', body: JSON.stringify(body) }),
+  completeTodo: (tid: number) => req<Todo>(`/todos/${tid}/complete`, { method: 'POST' }),
+  deleteTodo: (tid: number) => req(`/todos/${tid}`, { method: 'DELETE' }),
 }

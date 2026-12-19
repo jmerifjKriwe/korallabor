@@ -121,6 +121,26 @@ export type WaterChange = {
   salt_name?: string | null
 }
 
+export type TodoRhythm = 'daily' | 'weekly' | 'biweekly' | 'monthly'
+export type TodoMode = 'interval' | 'fixed'
+export type TodoStatus = 'pending' | 'due' | 'overdue'
+
+export type Todo = {
+  id: number
+  aquarium_id: number
+  title: string
+  note: string | null
+  rhythm: TodoRhythm
+  mode: TodoMode
+  anchor_at: string | null
+  next_due_at: string
+  last_done_at: string | null
+  done_count: number
+  created_at: string
+  status: TodoStatus
+  days_until: number
+}
+
 export type LabParse = {
   entries: { parameter_key: string; value: number; belowLimit: boolean }[]
   unknown: string[]

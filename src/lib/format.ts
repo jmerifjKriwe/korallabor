@@ -51,3 +51,16 @@ export const statusLabel: Record<Status, string> = {
   unknown: '–',
 }
 export const fmtPause = (s: string) => (s.length === 10 ? fmtDate(s + 'T00:00:00') : fmtDateTime(s))
+
+// Kalendertag wie im Server (UTC-Tag), damit Status und Anzeige übereinstimmen.
+export const dayStr = (d = new Date()) => d.toISOString().slice(0, 10)
+
+export const fmtDay = (day: string) => day.split('-').reverse().join('.')
+
+export function fmtDaysUntil(n: number): string {
+  if (n === 0) return 'heute fällig'
+  if (n === -1) return 'überfällig seit 1 Tag'
+  if (n < 0) return `überfällig seit ${-n} Tagen`
+  if (n === 1) return 'morgen fällig'
+  return `in ${n} Tagen`
+}
