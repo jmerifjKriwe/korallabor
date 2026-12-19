@@ -19,7 +19,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) { mainWindow.show(); mainWindow.focus() }
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
   })
   app.whenReady().then(bootstrap).catch(fatal)
 }
@@ -82,10 +85,10 @@ async function bootstrap() {
       // Unparsebare Ziele wie externe Links behandeln.
     }
     event.preventDefault()
-    shell.openExternal(targetUrl)
+    shell.openExternal(targetUrl).catch((err) => console.error('Externer Link fehlgeschlagen:', err))
   })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    shell.openExternal(url).catch((err) => console.error('Externer Link fehlgeschlagen:', err))
     return { action: 'deny' }
   })
   // Update-Prüfung nur im Paket: in der Entwicklung gibt es keine app-update.yml,
@@ -118,6 +121,18 @@ function buildMenu() {
     {
       label: 'Datei',
       submenu: [{ label: 'Beenden', role: 'quit' }],
+    },
+    {
+      label: 'Bearbeiten',
+      submenu: [
+        { label: 'Rückgängig', role: 'undo' },
+        { label: 'Wiederholen', role: 'redo' },
+        { type: 'separator' },
+        { label: 'Ausschneiden', role: 'cut' },
+        { label: 'Kopieren', role: 'copy' },
+        { label: 'Einfügen', role: 'paste' },
+        { label: 'Alles auswählen', role: 'selectAll' },
+      ],
     },
     {
       label: 'Ansicht',

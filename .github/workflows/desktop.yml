@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           # Testläufe (tag=debug) bauen nur, sie laden nichts hoch.
           case "$TAG" in v*) ;; *) echo "Debug-Lauf: kein Upload für $TAG"; exit 0 ;; esac
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes --verify-tag
           find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \
             -o -name '*.AppImage' -o -name '*.blockmap' -o -name 'latest*.yml' \) -print0 \
             | xargs -0 -r -n1 gh release upload "$TAG" --clobber
