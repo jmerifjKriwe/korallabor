@@ -81,7 +81,6 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
   const [target, setTarget] = useState(String(p.daily_target_ml))
   const [pausedUntil, setPausedUntil] = useState(p.paused_until && p.paused_until.length > 10 ? p.paused_until.slice(0, 16) : '')
   const [dosesPerDay, setDosesPerDay] = useState(String(p.doses_per_day || 1))
-  const [autoPlan, setAutoPlan] = useState(p.auto_plan !== 0)
   const [links, setLinks] = useState<Record<string, { on: boolean; effect: string }>>(() => {
     const map: Record<string, { on: boolean; effect: string }> = {}
     for (const l of p.links) map[l.parameter_key] = { on: true, effect: String(l.effect_per_ml) }
@@ -107,6 +106,12 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
     }
   }
 
+  async function setMode(v: number) {
+    if ((p.auto_plan ? 1 : 0) === v) return
+    await api.updateProduct(p.id, { auto_plan: v })
+    onChanged()
+  }
+
   async function removeEntry(id: number) {
     await api.deleteDosingEntry(id)
     onChanged()
@@ -120,7 +125,6 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
       name,
       daily_target_ml: Number(target.replace(',', '.')) || 0,
       doses_per_day: Math.max(1, Number(dosesPerDay) || 1),
-      auto_plan: autoPlan ? 1 : 0,
       paused_until: pausedUntil ? (pausedUntil.length === 16 ? new Date(pausedUntil).toISOString() : pausedUntil) : null,
       links: linkArr,
     })
@@ -149,7 +153,15 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
       </div>
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
         {fmtNum(p.daily_target_ml, 1)} ml/Tag · {p.doses_per_day || 1}× täglich · Einzeldosis {fmtNum(p.perDose ?? p.daily_target_ml, 2)} ml
-        {!!p.auto_plan && <span className="badge" style={{ marginLeft: 8, fontSize: 10, padding: '1px 7px' }}>Auto-Plan</span>}
+      </div>
+      <div className="row" style={{ marginTop: 6 }}>
+        <div className="segmented small" role="group" aria-label="Manuell oder automatisch">
+          <button type="button" aria-pressed={!p.auto_plan} onClick={() => setMode(0)}>Manuell</button>
+          <button type="button" aria-pressed={!!p.auto_plan} onClick={() => setMode(1)}>Automatisch</button>
+        </div>
+        <span className="muted" style={{ fontSize: 11 }}>
+          {p.auto_plan ? 'Der Plan bucht fällige Dosen selbst ins Log.' : 'Einträge nur bei Klick auf „Dosis erfassen“.'}
+        </span>
       </div>
 
       <div className="links">
@@ -229,13 +241,6 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
             <div className="field">
               <label>Dosen pro Tag</label>
               <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
-            </div>
-            <div className="field">
-              <label>Auto-Plan</label>
-              <label className="row" style={{ gap: 6, fontSize: 13 }}>
-                <input type="checkbox" checked={autoPlan} onChange={(e) => setAutoPlan(e.target.checked)} />
-                Dosen automatisch erfassen
-              </label>
             </div>
           </div>
           <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />
