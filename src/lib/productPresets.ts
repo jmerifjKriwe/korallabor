@@ -69,3 +69,20 @@ export function presetDailyMl(preset: ProductPreset, volume: number): number | n
   if (!preset.dailyMlPer100l || !volume || volume <= 0) return null
   return r1((preset.dailyMlPer100l * volume) / 100)
 }
+
+export type PresetFormState = {
+  name: string
+  kind: 'linked' | 'additional'
+  links: { parameter_key: string; effect_per_ml: number }[]
+  dailyTargetMl: number | null
+}
+
+/** Was das Anlegen-Formular beim Wählen einer Vorlage übernimmt (Links immer vollständig ersetzt). */
+export function presetFormState(preset: ProductPreset, volume: number): PresetFormState {
+  return {
+    name: preset.name,
+    kind: preset.kind,
+    links: presetLinksForVolume(preset, volume),
+    dailyTargetMl: presetDailyMl(preset, volume),
+  }
+}

@@ -238,3 +238,16 @@ details.fold[open] summary { color: var(--primary); }
 }
 .nav-count.low { background: var(--warn-soft); color: var(--warn); }
 .nav-count.high { background: var(--danger-soft); color: var(--danger); }
+
+.segmented {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+}
+.segmented button {
+  border: 0; border-radius: 999px; padding: 4px 12px;
+  background: transparent; color: var(--muted-2);
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.segmented button[aria-pressed="true"] { background: rgba(142, 213, 255, 0.14); color: var(--primary); }
+.segmented button:focus-visible { outline: 2px solid var(--primary-strong); outline-offset: 1px; }
+.segmented.small button { padding: 2px 9px; font-size: 11px; }

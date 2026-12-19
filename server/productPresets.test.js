@@ -1,7 +1,7 @@
 // Testet das Frontend-Vorlagenmodul aus src/lib; Node führt .ts direkt aus (Type Stripping).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PRODUCT_PRESETS, presetDailyMl, presetLinksForVolume } from '../src/lib/productPresets.ts'
+import { PRODUCT_PRESETS, presetDailyMl, presetFormState, presetLinksForVolume } from '../src/lib/productPresets.ts'
 
 const byId = (id) => PRODUCT_PRESETS.find((p) => p.id === id)
 
@@ -18,6 +18,19 @@ test('ohne Volumen gibt es keine Wirkung', () => {
 test('Tagesmenge wird skaliert, fehlt ohne Herstellerangabe', () => {
   assert.equal(presetDailyMl(byId('fm-ready2reef'), 240), 12)
   assert.equal(presetDailyMl(byId('sk-balance-kh'), 240), null)
+})
+
+test('Vorlagen-Zustand ersetzt Links vollständig und leert fehlende Tagesmengen', () => {
+  const balanceKh = presetFormState(byId('sk-balance-kh'), 240)
+  assert.equal(balanceKh.name, 'Balance KH')
+  assert.equal(balanceKh.kind, 'linked')
+  assert.deepEqual(balanceKh.links, [{ parameter_key: 'kh', effect_per_ml: 0.0104 }])
+  assert.equal(balanceKh.dailyTargetMl, null)
+
+  const organic = presetFormState(byId('fm-organic'), 240)
+  assert.equal(organic.kind, 'additional')
+  assert.deepEqual(organic.links, [])
+  assert.equal(organic.dailyTargetMl, 2.4)
 })
 
 test('Flaschen ohne veröffentlichte Werte bleiben zusätzlich ohne Links', () => {

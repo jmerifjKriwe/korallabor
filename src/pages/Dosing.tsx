@@ -3,6 +3,7 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import type { DosingProduct, Overview, Parameter, Suggestion } from '../types'
 import { fmtDate, fmtNum, fmtPause } from '../lib/format'
+import { PRODUCT_PRESETS, presetFormState } from '../lib/productPresets'
 import { Bar, BarChart, ResponsiveContainer } from 'recharts'
 
 function History({ data }: { data: { day: string; ml: number }[] }) {
@@ -250,11 +251,28 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
 }
 
 function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: number; params: Parameter[]; volume: number; onCreated: () => void }) {
+  const [presetId, setPresetId] = useState('')
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'linked' | 'additional'>('linked')
   const [target, setTarget] = useState('10')
   const [dosesPerDay, setDosesPerDay] = useState('1')
+  const [autoPlan, setAutoPlan] = useState(true)
   const [links, setLinks] = useState<Record<string, { on: boolean; effect: string }>>({})
+  const preset = PRODUCT_PRESETS.find((p) => p.id === presetId)
+
+  function applyPreset(id: string) {
+    setPresetId(id)
+    const p = PRODUCT_PRESETS.find((x) => x.id === id)
+    if (!p) return
+    const s = presetFormState(p, volume)
+    setName(s.name)
+    setKind(s.kind)
+    const next: Record<string, { on: boolean; effect: string }> = {}
+    for (const l of s.links) next[l.parameter_key] = { on: true, effect: String(l.effect_per_ml) }
+    setLinks(next)
+    setTarget(s.dailyTargetMl == null ? '' : String(s.dailyTargetMl))
+    setDosesPerDay('1')
+  }
 
   async function create(e: React.FormEvent) {
     e.preventDefault()
@@ -262,16 +280,32 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
     const linkArr = Object.entries(links)
       .filter(([, v]) => v.on)
       .map(([parameter_key, v]) => ({ parameter_key, effect_per_ml: Number(v.effect.replace(',', '.')) || 0 }))
-    await api.createProduct({ aquarium_id: aquariumId, name: name.trim(), kind, daily_target_ml: Number(target.replace(',', '.')) || 0, doses_per_day: Math.max(1, Number(dosesPerDay) || 1), links: linkArr })
+    await api.createProduct({ aquarium_id: aquariumId, name: name.trim(), kind, daily_target_ml: Number(target.replace(',', '.')) || 0, doses_per_day: Math.max(1, Number(dosesPerDay) || 1), auto_plan: autoPlan ? 1 : 0, links: linkArr })
+    setPresetId('')
     setName('')
+    setTarget('10')
     setLinks({})
     onCreated()
   }
 
   return (
     <form className="card" onSubmit={create}>
-      <h2>Eigene Dosierung anlegen</h2>
-      <div className="card-sub">neue Komponente für dieses Aquarium</div>
+      <h2>Dosierung anlegen</h2>
+      <div className="card-sub">Vorlage wählen oder eigene Komponente anlegen</div>
+      <div className="field" style={{ marginBottom: 10 }}>
+        <label>Produktvorlage</label>
+        <select className="input" value={presetId} onChange={(e) => applyPreset(e.target.value)}>
+          <option value="">– ohne Vorlage –</option>
+          {(['Fauna Marin', 'Sangokai'] as const).map((brand) => (
+            <optgroup key={brand} label={brand}>
+              {PRODUCT_PRESETS.filter((p) => p.brand === brand).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <span className="hint">{preset?.note ?? 'Bekannte Herstellerwerte werden für dieses Becken vorausgefüllt.'}</span>
+      </div>
       <div className="form-grid">
         <div className="field">
           <label>Name</label>
@@ -292,6 +326,14 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
           <label>Dosen pro Tag</label>
           <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
           <span className="hint">Einzeldosis: {(() => { const t = Number(target.replace(',', '.')) || 0; const n = Math.max(1, Number(dosesPerDay) || 1); return fmtNum(t / n, 2) })()} ml</span>
+        </div>
+        <div className="field">
+          <label>Erfassung</label>
+          <div className="segmented" role="group" aria-label="Manuell oder automatisch">
+            <button type="button" aria-pressed={!autoPlan} onClick={() => setAutoPlan(false)}>Manuell</button>
+            <button type="button" aria-pressed={autoPlan} onClick={() => setAutoPlan(true)}>Automatisch</button>
+          </div>
+          <span className="hint">{autoPlan ? 'Fällige Dosen werden automatisch ins Log gebucht.' : 'Gespeichert wird nur bei Klick auf „Dosis erfassen“.'}</span>
         </div>
       </div>
       {kind === 'linked' && <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />}
@@ -341,7 +383,7 @@ export default function Dosing() {
       <div className="callout" style={{ marginBottom: 16 }}>
         Jede Komponente hat eine <strong>Tagesmenge</strong> und – wenn verknüpft – eine <strong>Wirkung je ml</strong> auf Messwerte.
         Daraus berechnet die App Anpassungsvorschläge, die direkt an der jeweiligen Karte erscheinen.
-        Eigene Dosierungen (auch rein zusätzliche ohne Messwert-Bezug) legst du über „Eigene Dosierung anlegen" an.
+        Eigene Dosierungen (auch rein zusätzliche ohne Messwert-Bezug) legst du über „Dosierung anlegen" an.
       </div>
 
       <div className="grid grid-2">
