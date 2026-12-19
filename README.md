@@ -11,24 +11,79 @@ verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 | --- | --- |
 | ![Messungen](docs/screenshots/messungen.png) | ![Dosierung](docs/screenshots/dosierung.png) |
 
-## Starten
+## Voraussetzungen
 
-- `npm install`
-- Entwicklung: `npm run dev` – Demo-Becken mit Beispieldaten werden automatisch angelegt
-- Produktion: `npm run build && npm start` – startet ohne Demo-Daten mit einem leeren
-  Aquarium „Mein Aquarium"; Demo-Daten erzwingen: `KORALLABOR_DEMO=1 npm start`
+- Node.js 24 oder neuer (der Server nutzt das eingebaute SQLite-Modul `node:sqlite`)
+- npm
+- alternativ Docker bzw. Docker Compose
+
+## Lokal starten
+
+- `npm ci`
+- Entwicklung: `npm run dev` – Demo-Becken mit Beispieldaten werden automatisch
+  angelegt; das Frontend läuft unter http://localhost:5173 und spricht die API auf
+  Port 3001 an
+- Produktion: `npm run build && npm start` – startet ohne Demo-Daten mit einem
+  leeren Aquarium „Mein Aquarium" unter http://localhost:3001; Demo-Daten erzwingen:
+  `KORALLABOR_DEMO=1 npm start`
+
+## Konfiguration
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `PORT` | `3001` | HTTP-Port des Servers |
+| `KORALLABOR_DEMO` | – | `1` legt auch in Produktion Demo-Daten an |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | automatisch erzeugt in `data/vapid.json` | Schlüssel für Push-Benachrichtigungen |
+| `VAPID_SUBJECT` | `mailto:korallabor@localhost` | Kontaktadresse für den Push-Dienst |
+
+## Container (Docker)
+
+Fertige Images liegen in der GitHub Container Registry:
+`ghcr.io/jmerifjkriwe/korallabor:latest` – für einen festen Stand `:v<version>`.
+
+Direkt mit Docker:
+
+```bash
+docker run -d --name korallabor \
+  -p 3001:3001 \
+  -v korallabor-data:/app/data \
+  --restart unless-stopped \
+  ghcr.io/jmerifjkriwe/korallabor:latest
+```
+
+Oder mit dem mitgelieferten Compose-Setup (baut das Image lokal, wenn es fehlt):
+
+```bash
+docker compose up -d
+```
+
+Die App läuft dann unter http://localhost:3001. Datenbank und VAPID-Schlüssel
+liegen im Volume `korallabor-data` (`/app/data`) und überleben Updates:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Eigene Push-Schlüssel oder ein anderer Port: `environment:` in
+`docker-compose.yml` bzw. `-e` und `-p` bei `docker run`.
+
+## Daten & Backup
 
 Die Datenbank liegt unter `data/korallabor.db` und ist bewusst nicht im Repository.
-Backup: einfach diese Datei sichern.
+Backup: einfach diese Datei sichern (im Container: aus dem Volume `korallabor-data`).
 
 ## Release
 
 `npm run release` baut ein schlankes Archiv unter `release/` – nur Laufzeit-Dateien
 (dist, Server ohne Tests, README, Lizenz), keine Testdateien oder Design-Exports.
-`npm run release -- --publish` setzt zusätzlich den Git-Tag und lädt das Archiv als
-GitHub-Release hoch.
+`npm run release -- --docker` baut zusätzlich das Docker-Image lokal.
+`npm run release -- --publish` setzt den Git-Tag und lädt das Archiv als
+GitHub-Release hoch. Der Tag-Push startet außerdem den Container-Workflow
+(`.github/workflows/publish.yml`), der das Image nach GHCR lädt – ohne eigenen
+Registry-Token, weil GitHub Actions seinen `GITHUB_TOKEN` mitbringt.
 
-Ein Release installieren: Archiv entpacken, dann `npm ci --omit=dev` und `npm start`.
+Ein Release installieren: Archiv entpacken, dann `npm ci --omit=dev` und `npm start`
+– oder das passende Image aus der Container Registry ziehen (siehe oben).
 
 ## PWA & Benachrichtigungen
 

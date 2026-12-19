@@ -1,0 +1,11 @@
+node_modules
+dist
+release
+data
+docs
+design
+.git
+.env*
+*.log
+.DS_Store
+server/*.test.js

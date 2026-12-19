@@ -1,0 +1,18 @@
+services:
+  korallabor:
+    image: ghcr.io/jmerifjkriwe/korallabor:latest
+    build: .
+    ports:
+      - "3001:3001"
+    volumes:
+      - korallabor-data:/app/data
+    # Optional: eigene Push-Schlüssel statt der automatisch erzeugten in data/vapid.json
+    # environment:
+    #   VAPID_PUBLIC_KEY: ""
+    #   VAPID_PRIVATE_KEY: ""
+    #   VAPID_SUBJECT: "mailto:du@example.org"
+    #   KORALLABOR_DEMO: "1"
+    restart: unless-stopped
+
+volumes:
+  korallabor-data:

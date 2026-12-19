@@ -1,0 +1,35 @@
+name: Container
+
+# Baut bei einem Release-Tag das Image und lädt es nach GHCR.
+# Wie im narrare-Projekt bringt GitHub Actions seinen eigenen GITHUB_TOKEN
+# mit (permissions: packages: write) – ein lokaler Registry-Login ist nicht nötig.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image bauen und nach GHCR hochladen
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # GHCR verlangt Kleinbuchstaben im Image-Namen.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -t "$image:$TAG" -t "$image:latest" .
+          docker push "$image:$TAG"
+          docker push "$image:latest"

@@ -1,5 +1,7 @@
 // Baut ein schlankes Release-Archiv: dist/ + Server (ohne Tests) + Metadaten.
-// Mit --publish wird ein Git-Tag gesetzt und ein GitHub-Release hochgeladen.
+// Mit --docker wird zusätzlich das Docker-Image lokal gebaut. Mit --publish
+// wird ein Git-Tag gesetzt und ein GitHub-Release hochgeladen; der Tag-Push
+// startet den Container-Workflow, der das Image nach GHCR lädt.
 import { execSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 
@@ -9,6 +11,9 @@ const name = `korallabor-${version}`
 const staging = `release/${name}`
 const archive = `release/${name}.tar.gz`
 const publish = process.argv.includes('--publish')
+const buildImage = process.argv.includes('--docker')
+const image = process.env.KORALLABOR_IMAGE || 'ghcr.io/jmerifjkriwe/korallabor'
+const tags = [`${image}:v${version}`, `${image}:latest`]
 
 rmSync('release', { recursive: true, force: true })
 mkdirSync(staging + '/server', { recursive: true })
@@ -30,10 +35,15 @@ execSync(`tar -czf ${archive} -C release ${name}`)
 const size = (await import('node:fs')).statSync(archive).size
 console.log(`▸ ${archive} (${Math.round(size / 1024)} KB)`)
 
+if (buildImage) {
+  console.log(`▸ Docker-Image lokal bauen (${tags.join(', ')}) …`)
+  execSync(`docker build ${tags.map((t) => `-t ${t}`).join(' ')} .`, { stdio: 'inherit' })
+}
+
 if (publish) {
-  const tag = `v${version}`
-  console.log(`▸ Tag ${tag} und GitHub-Release …`)
-  execSync(`git tag -a ${tag} -m "Korallabor ${version}"`)
-  execSync(`git push origin ${tag}`, { stdio: 'inherit' })
-  execSync(`gh release create ${tag} ${archive} --title "Korallabor ${version}" --generate-notes`, { stdio: 'inherit' })
+  const gitTag = `v${version}`
+  console.log(`▸ Tag ${gitTag} und GitHub-Release (der Tag-Push startet den Container-Workflow) …`)
+  execSync(`git tag -a ${gitTag} -m "Korallabor ${version}"`)
+  execSync(`git push origin ${gitTag}`, { stdio: 'inherit' })
+  execSync(`gh release create ${gitTag} ${archive} --title "Korallabor ${version}" --generate-notes`, { stdio: 'inherit' })
 }
