@@ -71,6 +71,8 @@ export type Suggestion = {
   pauseDays: number
   pausedUntil: string | null
   alreadyPaused: boolean
+  basis?: string
+  applied?: boolean
   message: string
 }
 

@@ -54,6 +54,22 @@ function linksByProduct() {
   return map
 }
 
+function historyByParam(aquariumId, days = 60) {
+  const since = new Date(Date.now() - days * 864e5).toISOString()
+  const rows = db.prepare("SELECT parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at").all(aquariumId, since)
+  const map = {}
+  for (const r of rows) (map[r.parameter_key] ||= []).push(r)
+  return map
+}
+
+function entriesByProduct(days = 60) {
+  const since = new Date(Date.now() - days * 864e5).toISOString()
+  const rows = db.prepare('SELECT product_id, amount_ml, dosed_at FROM dosing_entries WHERE dosed_at >= ? ORDER BY dosed_at').all(since)
+  const map = {}
+  for (const r of rows) (map[r.product_id] ||= []).push(r)
+  return map
+}
+
 function suggestionsFor(aquariumId) {
   const products = db.prepare('SELECT * FROM dosing_products WHERE aquarium_id = ? ORDER BY id').all(aquariumId)
   return buildSuggestions({
@@ -63,6 +79,8 @@ function suggestionsFor(aquariumId) {
     corridorByParam: corridorMap(aquariumId),
     catalogByKey: catalogMap(),
     today: todayStr(),
+    historyByParam: historyByParam(aquariumId),
+    entriesByProduct: entriesByProduct(),
   })
 }
 

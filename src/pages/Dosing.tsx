@@ -73,6 +73,7 @@ function LinkEditor({
 function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void; suggestions: Suggestion[]; onApply: (s: Suggestion) => void }) {
   const [amount, setAmount] = useState(String(p.daily_target_ml || 1))
   const [editing, setEditing] = useState(false)
+  useEffect(() => { setAmount(String(p.daily_target_ml || 1)) }, [p.daily_target_ml])
   const [name, setName] = useState(p.name)
   const [target, setTarget] = useState(String(p.daily_target_ml))
   const [pausedUntil, setPausedUntil] = useState(p.paused_until ?? '')
@@ -143,9 +144,18 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
 
       {suggestions.map((s) => (
         <div key={s.parameterKey} className={'callout ' + s.severity} style={{ marginBottom: 8 }}>
-          <div style={{ fontWeight: 700, marginBottom: 2 }}>{s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}</div>
+          <div className="row" style={{ marginBottom: 2 }}>
+            <span style={{ fontWeight: 700 }}>{s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}</span>
+            <span className="spacer" />
+            {s.applied && <span className="badge ok">bereits übernommen</span>}
+          </div>
           <div style={{ fontSize: 13 }}>{s.message}</div>
-          <button className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>Übernehmen</button>
+          {!s.applied && (
+            <button className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>Übernehmen</button>
+          )}
+          {s.pauseDays > 0 && (
+            <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Die Pause gilt für die gesamte Komponente – auch für weitere enthaltene Wirkstoffe.</div>
+          )}
         </div>
       ))}
 

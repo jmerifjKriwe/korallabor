@@ -12,20 +12,60 @@ const base = {
   today: '2026-12-19',
 }
 
-test('zu hoher Wert: reduziert die Dosierung und schlägt Pause vor', () => {
+test('zu hoch ohne Historie: Faustregel mit Pause', () => {
   const [s] = buildSuggestions({ ...base, lastByParam: { kh: { value: 9.6, measured_at: '2026-12-18T09:00:00Z' } } })
   assert.equal(s.severity, 'high')
-  assert.equal(s.pauseDays, 1, '0,6 °dKH Überschuss bei 0,6 °dKH/Tag Wirkung = 1 Tag Pause')
-  assert.equal(s.suggestedTarget, 0, '12 ml − 12 ml Reduktion')
+  assert.equal(s.pauseDays, 1)
+  assert.equal(s.suggestedTarget, 0)
   assert.match(s.message, /KH ist zu hoch/)
-  assert.match(s.message, /Tag aussetzen/)
+  assert.match(s.message, /pausieren/)
+  assert.match(s.message, /nicht weiterdosieren/)
+  assert.equal(s.applied, false)
 })
 
-test('zu niedriger Wert: erhöht die Dosierung', () => {
+test('zu hoch mit Historie: Verbrauch geschätzt, danach sinnvolle Dosiermenge', () => {
+  // 12 ml/Tag × 0,05 = 0,6 °dKH/Tag dosiert; KH stieg in 7 Tagen 7,8 → 8,5 (+0,1/Tag)
+  // ⇒ Verbrauch ≈ 0,5 °dKH/Tag ⇒ neue Tagesdosis ≈ 10 ml, Pause für 0,5 °dKH Überschuss ≈ 1 Tag
+  const historyByParam = { kh: [
+    { value: 7.8, measured_at: '2026-12-12T09:00:00Z' },
+    { value: 8.5, measured_at: '2026-12-19T09:00:00Z' },
+  ] }
+  const [s] = buildSuggestions({
+    ...base,
+    corridorByParam: { kh: { corridor_min: 6.5, corridor_max: 8 } },
+    lastByParam: { kh: { value: 8.5, measured_at: '2026-12-19T09:00:00Z' } },
+    historyByParam,
+    entriesByProduct: { 1: [] },
+  })
+  assert.equal(s.suggestedTarget, 10)
+  assert.equal(s.pauseDays, 1)
+  assert.match(s.message, /10 ml\/Tag/)
+  assert.match(s.message, /Schätzung/)
+})
+
+test('bereits übernommener Vorschlag wird markiert', () => {
+  // stabile Werte bei 10 ml/Tag ⇒ geschätzter Verbrauch 0,5 °dKH/Tag ⇒ Vorschlag 10 ml = bereits gesetzt
+  const historyByParam = { kh: [
+    { value: 8.5, measured_at: '2026-12-12T09:00:00Z' },
+    { value: 8.5, measured_at: '2026-12-19T09:00:00Z' },
+  ] }
+  const products = [{ id: 1, name: 'Ready2Reef 1', kind: 'linked', daily_target_ml: 10, paused_until: '2026-12-21' }]
+  const [s] = buildSuggestions({
+    ...base,
+    products,
+    corridorByParam: { kh: { corridor_min: 6.5, corridor_max: 8 } },
+    lastByParam: { kh: { value: 8.5, measured_at: '2026-12-19T09:00:00Z' } },
+    historyByParam,
+    entriesByProduct: { 1: [] },
+  })
+  assert.equal(s.applied, true)
+})
+
+test('zu niedrig: erhöht die Dosierung', () => {
   const [s] = buildSuggestions({ ...base, lastByParam: { kh: { value: 6.5, measured_at: '2026-12-18T09:00:00Z' } } })
   assert.equal(s.severity, 'low')
   assert.equal(s.pauseDays, 0)
-  assert.equal(s.suggestedTarget, 22, '10 ml Fehlbetrag / 0,05 = +10 ml auf 12')
+  assert.equal(s.suggestedTarget, 22)
   assert.match(s.message, /KH ist zu niedrig/)
 })
 
