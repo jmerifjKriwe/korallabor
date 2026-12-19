@@ -4,6 +4,7 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import type { LabParse, Parameter } from '../types'
 import { fmtNum, toLocalInput } from '../lib/format'
+import { GROUP_ORDER, corridorText, groupParams, psuHint } from '../lib/groups'
 
 export default function MeasurementForm() {
   const { selectedId } = useAquarium()
@@ -28,6 +29,7 @@ export default function MeasurementForm() {
   }, [selectedId])
 
   const metaFor = (key: string) => params.find((p) => p.key === key)
+  const grouped = groupParams(params)
 
   async function submitManual(e: React.FormEvent) {
     e.preventDefault()
@@ -101,22 +103,37 @@ export default function MeasurementForm() {
 
       {mode === 'manual' && (
         <form onSubmit={submitManual} className="card" style={{ maxWidth: 820 }}>
-          <div className="form-grid">
-            {params.map((p) => (
-              <div className="field" key={p.key}>
-                <label htmlFor={'v-' + p.key}>{p.label}{p.unit ? ` (${p.unit})` : ''}</label>
-                <input
-                  id={'v-' + p.key}
-                  className="input"
-                  inputMode="decimal"
-                  placeholder="–"
-                  value={values[p.key] ?? ''}
-                  onChange={(e) => setValues({ ...values, [p.key]: e.target.value })}
-                />
-                <span className="hint">Korridor {fmtNum(p.corridor_min)}–{fmtNum(p.corridor_max)}</span>
+          {GROUP_ORDER.map((g) => {
+            const list = grouped[g.id]
+            if (!list || list.length === 0) return null
+            const grid = (
+              <div className="form-grid">
+                {list.map((p) => (
+                  <div className="field" key={p.key}>
+                    <label htmlFor={'v-' + p.key}>{p.label}{p.unit ? ` (${p.unit})` : ''}</label>
+                    <input
+                      id={'v-' + p.key}
+                      className="input"
+                      inputMode="decimal"
+                      placeholder="–"
+                      value={values[p.key] ?? ''}
+                      onChange={(e) => setValues({ ...values, [p.key]: e.target.value })}
+                    />
+                    <span className="hint">{psuHint(p.key, values[p.key] ?? '') ?? corridorText(p)}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )
+            if (g.id === 'sonstige') {
+              return (
+                <details key={g.id} className="fold" style={{ marginBottom: 12 }}>
+                  <summary>{g.label} ({list.length})</summary>
+                  {grid}
+                </details>
+              )
+            }
+            return <div key={g.id}><h3>{g.label}</h3>{grid}</div>
+          })}
           <div className="form-grid">
             <div className="field">
               <label htmlFor="at">Zeitpunkt</label>

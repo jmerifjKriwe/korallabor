@@ -26,6 +26,7 @@ export type Parameter = {
   label: string
   unit: string
   sort: number
+  group_name?: string
   corridor_min: number | null
   corridor_max: number | null
   acceptable_min: number | null

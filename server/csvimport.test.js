@@ -8,13 +8,13 @@ test('erkennt Kopfzeile, Aquarium und deutsche Zahlen', () => {
   const r = parseAquaCalculatorCsv(fixture)
   assert.equal(r.aquariumLabel, 'Armatus 375XD / 325l')
   assert.equal(r.records.length, 3)
-  assert.deepEqual(r.records[0].values, { sal: 37.1, po4: 0.03, kh: 8.3 })
+  assert.deepEqual(r.records[0].values, { sal: 37.1, temp: 24.2, po4: 0.03, kh: 8.3 })
   assert.equal(r.records[0].measured_at, '2026-12-19T09:43:19.000Z')
 })
 
 test('mehrzeilige Notizen in Anführungszeichen stören nicht', () => {
   const r = parseAquaCalculatorCsv(fixture)
-  assert.deepEqual(r.records[1].values, { sal: 35.5, no3: 3, po4: 0.141, ca: 430, kh: 7.4 })
+  assert.deepEqual(r.records[1].values, { sal: 35.5, temp: 25.5, no3: 3, po4: 0.141, ca: 430, kh: 7.4 })
 })
 
 test('- ist leer, 0,050 ist ein echter Wert', () => {
@@ -23,6 +23,7 @@ test('- ist leer, 0,050 ist ein echter Wert', () => {
   assert.equal(r.records[2].values.no3, 0.05)
   assert.equal(r.records[2].values.po4, 0.11)
   assert.equal(r.records[2].values.mg, 1200)
+  assert.equal(r.records[2].values.temp, 24)
 })
 
 test('Zeilen ohne Datum landen in skippedRows', () => {

@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { Measurement, Parameter } from '../types'
 import CorridorChart from '../components/CorridorChart'
 import { corridorStatus, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
+import { GROUP_ORDER, groupParams } from '../lib/groups'
 
 export default function Measurements() {
   const { selectedId } = useAquarium()
@@ -38,6 +39,7 @@ export default function Measurements() {
   }
 
   const meta = params.find((p) => p.key === param)
+  const grouped = groupParams(params)
 
   return (
     <>
@@ -51,13 +53,17 @@ export default function Measurements() {
       </div>
 
       <div className="row" style={{ marginBottom: 16 }}>
-        <div className="chips">
-          {params.map((p) => (
-            <button key={p.key} className={'chip' + (p.key === param ? ' on' : '')} onClick={() => setParam(p.key)}>
-              {p.short}
-            </button>
-          ))}
-        </div>
+        <select className="input" style={{ maxWidth: 280 }} value={param} onChange={(e) => setParam(e.target.value)}>
+          {GROUP_ORDER.map((g) => {
+            const list = grouped[g.id]
+            if (!list || list.length === 0) return null
+            return (
+              <optgroup key={g.id} label={g.label}>
+                {list.map((p) => <option key={p.key} value={p.key}>{p.short} · {p.label}</option>)}
+              </optgroup>
+            )
+          })}
+        </select>
         <span className="spacer" />
         <div className="seg">
           {(['tank', 'osmosis'] as const).map((m) => (

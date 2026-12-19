@@ -103,7 +103,7 @@ app.post('/api/aquariums', (req, res) => {
     .run(name, Number(volume_liters) || 100, salt_id ?? null, Number(reminder_days) || 7)
   const id = Number(r.lastInsertRowid)
   const ins = db.prepare('INSERT OR IGNORE INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max, acceptable_min, acceptable_max) VALUES (?, ?, ?, ?, ?, ?)')
-  for (const p of PARAMETER_CATALOG) ins.run(id, p.key, p.min, p.max, p.acceptMin, p.acceptMax)
+  for (const p of PARAMETER_CATALOG) ins.run(id, p.key, p.min ?? null, p.max ?? null, p.acceptMin ?? null, p.acceptMax ?? null)
   res.status(201).json(db.prepare('SELECT * FROM aquariums WHERE id = ?').get(id))
 })
 

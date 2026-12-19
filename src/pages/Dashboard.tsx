@@ -85,9 +85,11 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-params" style={{ marginBottom: 16 }}>
-        {ov.parameters.map((p) => (
-          <ParameterTile key={p.key} p={p} selected={p.key === chartParam} onClick={() => setChartParam(p.key)} />
-        ))}
+        {ov.parameters
+          .filter((p) => p.last || p.corridor_min != null || p.corridor_max != null)
+          .map((p) => (
+            <ParameterTile key={p.key} p={p} selected={p.key === chartParam} onClick={() => setChartParam(p.key)} />
+          ))}
       </div>
 
       <div className="grid-dash">

@@ -3,6 +3,7 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import type { Aquarium, Parameter, Salt } from '../types'
 import { fmtNum } from '../lib/format'
+import { GROUP_ORDER, groupParams } from '../lib/groups'
 
 export default function Settings() {
   const { selectedId, aquariums, reload, select } = useAquarium()
@@ -155,6 +156,7 @@ export default function Settings() {
     URL.revokeObjectURL(a.href)
   }
 
+  const grouped = groupParams(params)
   const saltOptions = salts.map((s) => (
     <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>
   ))
@@ -228,22 +230,31 @@ export default function Settings() {
                 <tr><th>Parameter</th><th>Einheit</th><th>Min (akzeptabel)</th><th>Min (Korridor)</th><th>Max (Korridor)</th><th>Max (akzeptabel)</th><th /></tr>
               </thead>
               <tbody>
-                {params.map((p) => (
-                  <tr key={p.key}>
-                    <td>{p.short} · {p.label}</td>
-                    <td className="muted">{p.unit || '–'}</td>
-                    {(['amin', 'min', 'max', 'amax'] as const).map((field) => (
-                      <td key={field}>
-                        <input
-                          className="input" style={{ width: 92 }} inputMode="decimal"
-                          value={corridors[p.key]?.[field] ?? ''}
-                          onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], [field]: e.target.value } })}
-                        />
-                      </td>
-                    ))}
-                    <td className="num"><button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>Speichern</button></td>
-                  </tr>
-                ))}
+                {GROUP_ORDER.flatMap((g) => {
+                  const list = grouped[g.id] || []
+                  if (list.length === 0) return []
+                  return [
+                    <tr key={'g-' + g.id}>
+                      <td colSpan={7} style={{ color: 'var(--primary)', fontWeight: 600, paddingTop: 16 }}>{g.label}</td>
+                    </tr>,
+                    ...list.map((p) => (
+                      <tr key={p.key}>
+                        <td>{p.short} · {p.label}</td>
+                        <td className="muted">{p.unit || '–'}</td>
+                        {(['amin', 'min', 'max', 'amax'] as const).map((field) => (
+                          <td key={field}>
+                            <input
+                              className="input" style={{ width: 92 }} inputMode="decimal"
+                              value={corridors[p.key]?.[field] ?? ''}
+                              onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], [field]: e.target.value } })}
+                            />
+                          </td>
+                        ))}
+                        <td className="num"><button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>Speichern</button></td>
+                      </tr>
+                    )),
+                  ]
+                })}
               </tbody>
             </table>
           </div>

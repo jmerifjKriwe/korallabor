@@ -4,13 +4,16 @@
 const COLUMN_MAP = {
   'sal': 'sal', 'sal.': 'sal',
   'ph': 'ph',
-  'no3': 'no3', 'po4': 'po4', 'p': 'p',
-  'ca': 'ca', 'alk': 'kh', 'mg': 'mg', 'k': 'k', 'sr': 'sr', 'i': 'i',
+  'temp.': 'temp', 'den.': 'density', 'rel.den.': 'rel_density', 'cond.': 'cond', 'redox.': 'redox', 'evap.': 'evap',
+  'co2': 'co2', 'gh': 'gh',
+  'no3': 'no3', 'po4': 'po4', 'p': 'p', 'po4g': 'po4g', 'no2': 'no2', 'nh3': 'nh3', 'nh4': 'nh4', 'si': 'si',
+  'ca': 'ca', 'alk': 'kh', 'mg': 'mg', 'k': 'k', 'sr': 'sr', 'i': 'i', 'so4': 'so4', 'na': 'na', 'cl': 'cl',
   'b': 'b', 'ba': 'ba', 'br': 'br', 'co': 'co', 'cr': 'cr', 'cu': 'cu',
   'fe': 'fe', 'li': 'li', 'mn': 'mn', 'mo': 'mo', 'ni': 'ni', 'rb': 'rb',
   's': 's', 'se': 'se', 'v': 'v', 'zn': 'zn',
+  'ag': 'ag', 'al': 'al', 'as': 'as', 'be': 'be', 'bi': 'bi', 'cd': 'cd', 'hg': 'hg', 'la': 'la',
+  'pb': 'pb', 'sb': 'sb', 'sc': 'sc', 'sn': 'sn', 'te': 'te', 'ti': 'ti', 'tl': 'tl', 'w': 'w', 'zr': 'zr',
 }
-
 function parseCsv(text, sep = ';') {
   const rows = []
   let row = []
@@ -72,8 +75,12 @@ export function parseAquaCalculatorCsv(text) {
 
   const header = rows[headerIdx].map((c) => (c || '').trim().toLowerCase())
   const colMap = {}
+  const usedKeys = new Set()
   header.forEach((name, idx) => {
-    if (COLUMN_MAP[name]) colMap[idx] = COLUMN_MAP[name]
+    const key = COLUMN_MAP[name]
+    if (!key || usedKeys.has(key)) return // doppelte Spalten (z. B. Si;Si) nur einmal übernehmen
+    usedKeys.add(key)
+    colMap[idx] = key
   })
 
   const records = []
