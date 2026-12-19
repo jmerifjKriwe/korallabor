@@ -11,8 +11,9 @@ export default function Salt() {
   const [aq, setAq] = useState<Aquarium | null>(null)
   const [salts, setSalts] = useState<SaltType[]>([])
   const [changes, setChanges] = useState<WaterChange[]>([])
-  const [current, setCurrent] = useState('35')
-  const [target, setTarget] = useState('35')
+  const [current, setCurrent] = useState('')
+  const [target, setTarget] = useState('')
+  const [lastSalAt, setLastSalAt] = useState<string | null>(null)
   const [volume, setVolume] = useState('')
   const [saltId, setSaltId] = useState<string>('')
   const [wcLiters, setWcLiters] = useState('')
@@ -22,7 +23,7 @@ export default function Salt() {
   async function load() {
     if (!selectedId) return
     try {
-      const [aqList, sl, wc] = await Promise.all([api.aquariums(), api.salts(), api.waterChanges(selectedId)])
+      const [aqList, sl, wc, params] = await Promise.all([api.aquariums(), api.salts(), api.waterChanges(selectedId), api.parameters(selectedId)])
       const mine = aqList.find((a) => a.id === selectedId) || null
       setAq(mine)
       setSalts(sl)
@@ -31,6 +32,11 @@ export default function Salt() {
         setVolume((v) => v || String(mine.volume_liters))
         setSaltId((s) => s || (mine.salt_id != null ? String(mine.salt_id) : ''))
       }
+      const sal = params.find((p) => p.key === 'sal')
+      const lastSal = sal?.last ?? null
+      setLastSalAt(lastSal?.measured_at ?? null)
+      setCurrent((v) => v || (lastSal ? fmtNum(lastSal.value, 2) : '35'))
+      setTarget((v) => v || fmtNum(sal?.optimal ?? 35, 2))
       setError('')
     } catch (e: any) {
       setError(e.message)
@@ -101,6 +107,7 @@ export default function Salt() {
             <div className="field">
               <label>Ist-Salinität (psu)</label>
               <input className="input" value={current} onChange={(e) => setCurrent(e.target.value)} inputMode="decimal" />
+              {lastSalAt && <div className="muted" style={{ fontSize: 12 }}>letzte Messung vom {fmtDate(lastSalAt)}</div>}
             </div>
             <div className="field">
               <label>Ziel-Salinität (psu)</label>
