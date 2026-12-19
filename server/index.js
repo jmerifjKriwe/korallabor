@@ -15,6 +15,8 @@ const app = express()
 app.use(express.json({ limit: '2mb' }))
 
 const PORT = Number(process.env.PORT || 3001)
+// Optional: Bind-Adresse. Ohne KORALLABOR_HOST bleibt der Web-/Docker-Betrieb wie bisher (alle Interfaces).
+const HOST = process.env.KORALLABOR_HOST || undefined
 const todayStr = () => new Date().toISOString().slice(0, 10)
 const nowIso = () => new Date().toISOString()
 
@@ -662,4 +664,4 @@ app.use((err, req, res, next) => {
 
 startReminderScheduler()
 
-app.listen(PORT, () => console.log(`Korallabor-Server läuft auf http://localhost:${PORT}`))
+app.listen(PORT, HOST, () => console.log(`Korallabor-Server läuft auf http://${HOST || 'localhost'}:${PORT}`))

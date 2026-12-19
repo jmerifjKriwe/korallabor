@@ -49,6 +49,7 @@ async function startServer() {
   const port = await freePort()
   Object.assign(process.env, {
     PORT: String(port),
+    KORALLABOR_HOST: '127.0.0.1',
     NODE_ENV: 'production',
     // In der Entwicklung das vorhandene data/ nutzen, installiert das userData-Verzeichnis.
     KORALLABOR_DATA_DIR: app.isPackaged ? app.getPath('userData') : path.join(root, 'data'),
@@ -67,8 +68,17 @@ async function bootstrap() {
     webPreferences: { contextIsolation: true, nodeIntegration: false },
   })
   Menu.setApplicationMenu(buildMenu())
-  mainWindow.loadURL(url)
+  mainWindow.loadURL(url).catch(fatal)
   mainWindow.once('ready-to-show', () => mainWindow.show())
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    try {
+      if (new URL(targetUrl).origin === new URL(url).origin) return
+    } catch {
+      // Unparsebare Ziele wie externe Links behandeln.
+    }
+    event.preventDefault()
+    shell.openExternal(targetUrl)
+  })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
