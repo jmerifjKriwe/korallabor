@@ -92,6 +92,7 @@ function addColumn(table, col, def) {
 addColumn('aquarium_parameters', 'acceptable_min', 'REAL')
 addColumn('aquarium_parameters', 'acceptable_max', 'REAL')
 addColumn('measurements', 'source', "TEXT NOT NULL DEFAULT 'manual'")
+addColumn('measurements', 'medium', "TEXT NOT NULL DEFAULT 'tank'")
 addColumn('measurements', 'reference', 'TEXT')
 addColumn('aquariums', 'salt_id', 'INTEGER')
 addColumn('aquariums', 'reminder_days', 'INTEGER NOT NULL DEFAULT 7')

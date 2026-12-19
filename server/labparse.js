@@ -65,65 +65,36 @@ export function parseLabText(text, catalog = {}) {
 }
 
 // ---- Import über die öffentliche Share-Seite ----
-// https://lab.faunamarin.de/de/share/analysis/<nr> rendert jede Messwert-Sektion
-// mit einem Gauge-Script "gauge.set(<wert>)". Anker-Namen ordnen wir dem Katalog zu.
+// https://lab.faunamarin.de/de/share/analysis/<nr>  (Osmose-Nummern leiten selbst um)
+// Becken-Analysen: jede Messwert-Sektion enthält ein Gauge-Script "gauge.set(<wert>)".
+// Osmose-Analysen: einfache Tabelle mit Element-Symbol, Name und Wert/Zelle.
 
-const ANCHOR_TO_KEY = {
-  Salinity: 'sal',
-  pH: 'ph',
-  Carbonatehardness: 'kh',
-  Sulfur: 's',
-  Potassium: 'k',
-  Boron: 'b',
-  Magnesium: 'mg',
-  Calcium: 'ca',
-  Strontium: 'sr',
-  Bromine: 'br',
-  Fluoride: 'f',
-  Iodine: 'i',
-  Nitrate: 'no3',
-  Phosphor: 'p',
-  OrthoPhosphat: 'po4',
-  Zinc: 'zn',
-  Vanadium: 'v',
-  Copper: 'cu',
-  Nickel: 'ni',
-  Molybdenum: 'mo',
-  Barium: 'ba',
-  Cobalt: 'co',
-  Chromium: 'cr',
-  Iron: 'fe',
-  Lithium: 'li',
-  Manganese: 'mn',
-  Selenium: 'se',
-  Rubidium: 'rb',
+const SYMBOL_TO_KEY = {
+  Ca: 'ca', Mg: 'mg', K: 'k', Sr: 'sr', I: 'i', B: 'b', Br: 'br', F: 'f', S: 's', P: 'p',
+  Ba: 'ba', Li: 'li', Mo: 'mo', Mn: 'mn', Fe: 'fe', Co: 'co', Ni: 'ni', Cu: 'cu', Zn: 'zn',
+  Cr: 'cr', V: 'v', Rb: 'rb', Se: 'se',
 }
 
-function parseShareHtml(html) {
-  const anchors = [...html.matchAll(/<a class="anchor" name="([^"]+)"><\/a>/g)]
-  const entries = []
-  const unknown = []
-  const seen = new Set()
-  for (let i = 0; i < anchors.length; i++) {
-    const a = anchors[i]
-    const end = i + 1 < anchors.length ? anchors[i + 1].index : Math.min(html.length, a.index + 8000)
-    const chunk = html.slice(a.index, end)
-    const g = chunk.match(/gauge\.set\((-?[\d.]+)\)/)
-    if (!g) continue
-    const value = Number(g[1])
-    if (!Number.isFinite(value)) continue
-    const belowLimit = /Nicht nachweisbar/i.test(chunk.slice(0, 1200))
-    const key = ANCHOR_TO_KEY[a[1]]
-    if (key) {
-      if (seen.has(key)) continue
-      seen.add(key)
-      entries.push({ parameter_key: key, value, belowLimit })
-    } else {
-      unknown.push(a[1] + ': ' + value)
-    }
-  }
+const ANCHOR_TO_KEY = {
+  Salinity: 'sal', pH: 'ph', Carbonatehardness: 'kh',
+  Sulfur: 's', Potassium: 'k', Boron: 'b', Magnesium: 'mg', Calcium: 'ca', Strontium: 'sr',
+  Bromine: 'br', Fluoride: 'f', Iodine: 'i', Nitrate: 'no3', Phosphor: 'p', OrthoPhosphat: 'po4',
+  Zinc: 'zn', Vanadium: 'v', Copper: 'cu', Nickel: 'ni', Molybdenum: 'mo', Barium: 'ba',
+  Cobalt: 'co', Chromium: 'cr', Iron: 'fe', Lithium: 'li', Manganese: 'mn', Selenium: 'se', Rubidium: 'rb',
+}
 
+function convertUnit(value, lineUnit, paramUnit) {
+  const lu = String(lineUnit || '').toLowerCase()
+  const pu = String(paramUnit || '').toLowerCase()
+  if (lu.startsWith('mg') && pu === 'µg/l') return value * 1000
+  if (lu.startsWith('µg') && pu === 'mg/l') return value / 1000
+  return value
+}
+
+function parseMeta(html) {
   const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || ''
+  const kind = /Osmosewasser/i.test(title) ? 'osmosis' : 'reef_icp'
   const grab = (label) => {
     const m = text.match(new RegExp(label + '\\s*:?\\s*([^\\s]+)'))
     return m ? m[1] : null
@@ -131,22 +102,89 @@ function parseShareHtml(html) {
   const taken = text.match(/Entnahmedatum:\s*(\d{2})\.(\d{2})\.(\d{4})/)
   const measuredAt = taken ? new Date(Number(taken[3]), Number(taken[2]) - 1, Number(taken[1]), 12, 0, 0).toISOString() : null
   const vol = grab('Volumen in Litern')
-
   return {
-    entries,
-    unknown,
-    meta: {
-      sampleId: grab('Proben-ID'),
-      analysisId: grab('Analysen ID'),
-      location: (text.match(/Entnahmestelle:\s*(.+?)\s+(?:Volumen|Entnahmedatum|Probeneingang)/) || [])[1] || null,
-      volumeLiters: vol ? Number(vol.replace(',', '.')) : null,
-      measuredAt,
-      analysisDate: (text.match(/Analysedatum:\s*([\d.]+)/) || [])[1] || null,
-    },
+    kind,
+    title: title.replace(/^Fauna Marin Lab\s*-\s*/, '').trim(),
+    sampleId: grab('Proben-ID'),
+    analysisId: grab('Analysen ID'),
+    location: (text.match(/Entnahmestelle:\s*(.+?)\s+(?:Volumen|Entnahmedatum|Probeneingang)/) || [])[1] || null,
+    volumeLiters: vol ? Number(vol.replace(',', '.')) : null,
+    measuredAt,
+    analysisDate: (text.match(/Analysedatum:\s*([\d.]+)/) || [])[1] || null,
   }
 }
 
-export async function fetchShareAnalysis(sampleNumber) {
+export function parseShareHtml(html, catalog = {}) {
+  const meta = parseMeta(html)
+  const entries = []
+  const unknown = []
+  const seen = new Set()
+
+  if (meta.kind === 'osmosis') {
+    const rowRe = /<td width="20%"><strong>([^<]+)<\/strong><\/td>\s*<td width="33%">\s*([^<]*)<\/td>\s*<td>([\s\S]*?)<\/td>/g
+    for (const m of html.matchAll(rowRe)) {
+      const symbol = m[1].trim()
+      const name = m[2].trim()
+      const cell = m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      const key = SYMBOL_TO_KEY[symbol]
+      const numMatch = cell.match(/(-?\d+(?:[.,]\d+)?)/)
+      const value = numMatch ? Number(numMatch[1].replace(',', '.')) : 0
+      const belowLimit = !numMatch
+      if (key) {
+        if (seen.has(key)) continue
+        seen.add(key)
+        const unit = (cell.match(/[a-zµ]+\/l/i) || [])[0] || ''
+        entries.push({ parameter_key: key, value: convertUnit(value, unit, catalog[key]?.unit), belowLimit })
+      } else if (numMatch) {
+        unknown.push(symbol + ' ' + name + ': ' + cell)
+      }
+    }
+  } else {
+    const anchors = [...html.matchAll(/<a class="anchor" name="([^"]+)"><\/a>/g)]
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i]
+      const end = i + 1 < anchors.length ? anchors[i + 1].index : Math.min(html.length, a.index + 8000)
+      const chunk = html.slice(a.index, end)
+      const g = chunk.match(/gauge\.set\((-?[\d.]+)\)/)
+      if (!g) continue
+      const value = Number(g[1])
+      if (!Number.isFinite(value)) continue
+      const belowLimit = /Nicht nachweisbar/i.test(chunk.slice(0, 1200))
+      const key = ANCHOR_TO_KEY[a[1]]
+      if (key) {
+        if (seen.has(key)) continue
+        seen.add(key)
+        entries.push({ parameter_key: key, value, belowLimit })
+      } else {
+        unknown.push(a[1] + ': ' + value)
+      }
+    }
+
+    // Nullwerte aus den Übersichts-Charts ergänzen (nicht nachweisbare Elemente haben kein Gauge)
+    const labelsById = {}
+    for (const m of html.matchAll(/var\s+labels_(\w+)\s*=\s*\[([^\]]*)\]/g)) {
+      labelsById[m[1]] = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+        .map((x) => x[1].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))))
+    }
+    for (const m of html.matchAll(/var\s+measuredValues_(\w+)\s*=\s*\[([^\]]*)\]/g)) {
+      const labels = labelsById[m[1]]
+      if (!labels) continue
+      const values = m[2].split(',').map((s) => s.trim()).map((s) => (s === '' ? null : Number(s)))
+      labels.forEach((label, i) => {
+        const key = SYMBOL_TO_KEY[label]
+        if (!key || seen.has(key)) return
+        if (values[i] === 0) {
+          seen.add(key)
+          entries.push({ parameter_key: key, value: 0, belowLimit: true })
+        }
+      })
+    }
+  }
+
+  return { entries, unknown, meta }
+}
+
+export async function fetchShareAnalysis(sampleNumber, catalog = {}) {
   const nr = String(sampleNumber).trim()
   if (!/^\d{1,10}$/.test(nr)) throw new Error('Proben-Nummer ist nicht numerisch')
   const url = 'https://lab.faunamarin.de/de/share/analysis/' + nr
@@ -156,8 +194,8 @@ export async function fetchShareAnalysis(sampleNumber) {
   })
   if (!res.ok) throw new Error('Fauna-Marin-Seite antwortete mit HTTP ' + res.status)
   const html = await res.text()
-  if (!/share\/analysis|Meerwasser-Analyse/.test(html)) throw new Error('Analyse ' + nr + ' nicht gefunden')
-  const parsed = parseShareHtml(html)
+  if (!/share\/analysis|Meerwasser-Analyse|Osmosewasser-Analyse/.test(html)) throw new Error('Analyse ' + nr + ' nicht gefunden')
+  const parsed = parseShareHtml(html, catalog)
   if (parsed.entries.length === 0 && parsed.unknown.length === 0) throw new Error('Auf der Seite wurden keine Messwerte gefunden')
   return parsed
 }

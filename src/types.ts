@@ -17,6 +17,7 @@ export type Measurement = {
   note?: string | null
   source?: 'manual' | 'lab'
   reference?: string | null
+  medium?: 'tank' | 'osmosis'
 }
 
 export type Parameter = {
@@ -86,6 +87,7 @@ export type Overview = {
   suggestions: Suggestion[]
   recent: Measurement[]
   today: string
+  consumption: { parameter_key: string; perDay: number; products: string[]; short: string; label: string; unit: string }[]
   reminder: Reminder
 }
 

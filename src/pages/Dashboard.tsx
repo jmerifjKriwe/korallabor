@@ -195,6 +195,30 @@ export default function Dashboard() {
               {ov.dosing.length === 0 && <div className="empty">Noch keine Dosierkomponenten.</div>}
             </div>
           </div>
+
+          <div className="card">
+            <h2>Verbrauch (aus Dosierung)</h2>
+            <div className="card-sub">Tageswirkung der aktiven Dosierung – bei stabilen Werten entspricht das dem Verbrauch des Beckens.</div>
+            <div className="stack" style={{ gap: 6 }}>
+              {ov.consumption.map((c) => {
+                const spark = metaByKey[c.parameter_key]?.spark ?? []
+                const a = spark[spark.length - 1]?.value
+                const b = spark[spark.length - 2]?.value
+                const trend = a == null || b == null ? '·' : a > b ? '↑' : a < b ? '↓' : '→'
+                const trendColor = trend === '↑' ? '#ff9391' : trend === '↓' ? '#f5c76a' : '#45dfa4'
+                return (
+                  <div className="kv" key={c.parameter_key} title={c.products.join(', ')}>
+                    <span className="k">{c.short} · {c.label}</span>
+                    <span className="mono">
+                      <span style={{ color: trendColor, marginRight: 6 }}>{trend}</span>
+                      +{fmtNum(c.perDay, 3)} {c.unit}/Tag
+                    </span>
+                  </div>
+                )
+              })}
+              {ov.consumption.length === 0 && <div className="empty">Keine verknüpfte Dosierung – kein Verbrauch ableitbar.</div>}
+            </div>
+          </div>
         </div>
       </div>
     </>

@@ -38,9 +38,9 @@ function lastByParam(aquariumId) {
   const map = {}
   const rows = db.prepare(`
     SELECT m.* FROM measurements m
-    JOIN (SELECT parameter_key, MAX(measured_at) AS mx FROM measurements WHERE aquarium_id = ? GROUP BY parameter_key) t
+    JOIN (SELECT parameter_key, MAX(measured_at) AS mx FROM measurements WHERE aquarium_id = ? AND medium = 'tank' GROUP BY parameter_key) t
       ON m.parameter_key = t.parameter_key AND m.measured_at = t.mx
-    WHERE m.aquarium_id = ?`).all(aquariumId, aquariumId)
+    WHERE m.aquarium_id = ? AND m.medium = 'tank'`).all(aquariumId, aquariumId)
   for (const r of rows) map[r.parameter_key] = r
   return map
 }
@@ -150,11 +150,12 @@ app.put('/api/aquariums/:id/parameters/:key', (req, res) => {
 app.get('/api/aquariums/:id/measurements', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const { parameter, days, limit, source } = req.query
+  const { parameter, days, limit, source, medium } = req.query
   const where = ['aquarium_id = ?']
   const args = [aq.id]
   if (parameter) { where.push('parameter_key = ?'); args.push(String(parameter)) }
   if (source) { where.push('source = ?'); args.push(String(source)) }
+  if (medium) { where.push('medium = ?'); args.push(String(medium)) }
   if (days) { where.push('measured_at >= ?'); args.push(new Date(Date.now() - Number(days) * 864e5).toISOString()) }
   let sql = `SELECT * FROM measurements WHERE ${where.join(' AND ')} ORDER BY measured_at DESC`
   if (limit) sql += ' LIMIT ' + Math.max(1, Math.min(1000, Number(limit)))
@@ -164,15 +165,16 @@ app.get('/api/aquariums/:id/measurements', (req, res) => {
 app.post('/api/aquariums/:id/measurements', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const { measured_at, note, entries, source, reference } = req.body || {}
+  const { measured_at, note, entries, source, reference, medium } = req.body || {}
   if (!Array.isArray(entries) || entries.length === 0) return res.status(400).json({ error: 'Keine Messwerte übergeben' })
   const at = measured_at || nowIso()
   const src = source === 'lab' ? 'lab' : 'manual'
-  const ins = db.prepare('INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  const med = medium === 'osmosis' ? 'osmosis' : 'tank'
+  const ins = db.prepare('INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
   const ids = []
   for (const e of entries) {
     if (e.value == null || e.value === '' || Number.isNaN(Number(e.value))) continue
-    const r = ins.run(aq.id, e.parameter_key, Number(e.value), at, note || null, src, reference || null)
+    const r = ins.run(aq.id, e.parameter_key, Number(e.value), at, note || null, src, reference || null, med)
     ids.push(Number(r.lastInsertRowid))
   }
   res.status(201).json({ inserted: ids.length, ids, measured_at: at, source: src })
@@ -191,7 +193,7 @@ app.post('/api/lab/parse', (req, res) => {
 
 app.get('/api/lab/share/:sample', async (req, res) => {
   try {
-    res.json(await fetchShareAnalysis(req.params.sample))
+    res.json(await fetchShareAnalysis(req.params.sample, catalogMap()))
   } catch (e) {
     res.status(404).json({ error: String(e.message || e) })
   }
@@ -200,17 +202,19 @@ app.get('/api/lab/share/:sample', async (req, res) => {
 app.post('/api/aquariums/:id/lab-import', async (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const { text, sample_number, measured_at: atInput } = req.body || {}
+  const { text, sample_number, measured_at: atInput, medium: mediumInput } = req.body || {}
+  let medium = mediumInput
   let entries, unknown
   let measured_at = atInput
   if (text && String(text).trim()) {
     ;({ entries, unknown } = parseLabText(text, catalogMap()))
   } else if (sample_number) {
     try {
-      const share = await fetchShareAnalysis(sample_number)
+      const share = await fetchShareAnalysis(sample_number, catalogMap())
       entries = share.entries
       unknown = share.unknown
       if (!measured_at && share.meta.measuredAt) measured_at = share.meta.measuredAt
+      if (share.meta.kind === 'osmosis' && medium === undefined) medium = 'osmosis'
     } catch (e) {
       return res.status(404).json({ error: String(e.message || e) })
     }
@@ -219,13 +223,14 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
   }
   if (entries.length === 0) return res.status(400).json({ error: 'Keine bekannten Messwerte im Text gefunden', unknown })
   const at = measured_at || nowIso()
-  const ins = db.prepare(`INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference) VALUES (?, ?, ?, ?, ?, 'lab', ?)`)
+  const med = medium === 'osmosis' ? 'osmosis' : 'tank'
+  const ins = db.prepare(`INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, 'lab', ?, ?)`)
   const ids = []
   for (const e of entries) {
     const note = e.belowLimit ? 'unter Nachweisgrenze' : null
-    ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null).lastInsertRowid))
+    ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null, med).lastInsertRowid))
   }
-  res.status(201).json({ inserted: ids.length, entries, unknown, measured_at: at })
+  res.status(201).json({ inserted: ids.length, entries, unknown, measured_at: at, medium: med })
 })
 
 // ---- Dosierung ----
@@ -349,6 +354,27 @@ app.delete('/api/water-changes/:id', (req, res) => {
 })
 
 // ---- Übersicht ----
+function consumptionFor(aquariumId) {
+  const rows = db.prepare(`SELECT d.name, d.daily_target_ml, d.paused_until, l.parameter_key, l.effect_per_ml
+    FROM dosing_products d JOIN dosing_links l ON l.product_id = d.id WHERE d.aquarium_id = ?`).all(aquariumId)
+  const today = todayStr()
+  const map = {}
+  for (const r of rows) {
+    const paused = !!r.paused_until && r.paused_until >= today
+    if (paused) continue
+    const e = (map[r.parameter_key] ||= { parameter_key: r.parameter_key, perDay: 0, products: [] })
+    e.perDay += r.daily_target_ml * r.effect_per_ml
+    e.products.push(r.name)
+  }
+  const cat = catalogMap()
+  return Object.values(map).map((e) => ({
+    ...e,
+    short: cat[e.parameter_key]?.short ?? e.parameter_key,
+    label: cat[e.parameter_key]?.label ?? e.parameter_key,
+    unit: cat[e.parameter_key]?.unit ?? '',
+  }))
+}
+
 app.get('/api/aquariums/:id/overview', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
@@ -358,10 +384,10 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     ORDER BY p.sort`).all(aq.id)
   const last = lastByParam(aq.id)
   const params = rows.map((p) => {
-    const spark = db.prepare('SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? ORDER BY measured_at DESC LIMIT 14').all(aq.id, p.key).reverse()
+    const spark = db.prepare("SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14").all(aq.id, p.key).reverse()
     return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
   })
-  const recent = db.prepare('SELECT id, parameter_key, value, measured_at, source, reference FROM measurements WHERE aquarium_id = ? ORDER BY measured_at DESC LIMIT 10').all(aq.id)
+  const recent = db.prepare("SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10").all(aq.id)
   const lastMeasurementAt = recent[0]?.measured_at ?? null
   const nextDueAt = lastMeasurementAt ? new Date(new Date(lastMeasurementAt).getTime() + aq.reminder_days * 864e5).toISOString() : null
   res.json({
@@ -371,6 +397,7 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     suggestions: suggestionsFor(aq.id),
     recent,
     today: todayStr(),
+    consumption: consumptionFor(aq.id),
     reminder: { days: aq.reminder_days, lastMeasurementAt, nextDueAt, due: nextDueAt ? nextDueAt <= nowIso() : true },
   })
 })

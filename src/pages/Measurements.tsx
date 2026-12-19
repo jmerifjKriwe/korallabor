@@ -11,6 +11,7 @@ export default function Measurements() {
   const [param, setParam] = useState('kh')
   const [days, setDays] = useState(30)
   const [source, setSource] = useState('')
+  const [medium, setMedium] = useState<'tank' | 'osmosis'>('tank')
   const [rows, setRows] = useState<Measurement[]>([])
   const [error, setError] = useState('')
 
@@ -22,14 +23,14 @@ export default function Measurements() {
   async function load() {
     if (!selectedId) return
     try {
-      setRows(await api.measurements(selectedId, { parameter: param, days, source: source || undefined }))
+      setRows(await api.measurements(selectedId, { parameter: param, days, source: source || undefined, medium }))
       setError('')
     } catch (e: any) {
       setError(e.message)
     }
   }
 
-  useEffect(() => { load() }, [selectedId, param, days, source])
+  useEffect(() => { load() }, [selectedId, param, days, source, medium])
 
   async function remove(id: number) {
     await api.deleteMeasurement(id)
@@ -58,6 +59,13 @@ export default function Measurements() {
           ))}
         </div>
         <span className="spacer" />
+        <div className="seg">
+          {(['tank', 'osmosis'] as const).map((m) => (
+            <button key={m} className={medium === m ? 'on' : ''} onClick={() => setMedium(m)}>
+              {m === 'tank' ? 'Becken' : 'Osmose'}
+            </button>
+          ))}
+        </div>
         <div className="seg">
           {['', 'manual', 'lab'].map((s) => (
             <button key={s} className={source === s ? 'on' : ''} onClick={() => setSource(s)}>

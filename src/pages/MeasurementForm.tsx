@@ -19,7 +19,7 @@ export default function MeasurementForm() {
   const [sampleNr, setSampleNr] = useState('')
   const [labText, setLabText] = useState('')
   const [parsed, setParsed] = useState<LabParse | null>(null)
-  const [shareMeta, setShareMeta] = useState<{ sampleId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } | null>(null)
+  const [shareMeta, setShareMeta] = useState<{ kind: 'reef_icp' | 'osmosis'; title: string; sampleId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } | null>(null)
   const [importing, setImporting] = useState(false)
 
   useEffect(() => {
@@ -73,9 +73,10 @@ export default function MeasurementForm() {
     if (!selectedId) return
     setImporting(true)
     try {
+      const medium = shareMeta?.kind === 'osmosis' ? 'osmosis' : 'tank'
       const body = labText.trim()
-        ? { text: labText, sample_number: sampleNr || undefined, measured_at: new Date(at).toISOString() }
-        : { sample_number: sampleNr, measured_at: new Date(at).toISOString() }
+        ? { text: labText, sample_number: sampleNr || undefined, measured_at: new Date(at).toISOString(), medium }
+        : { sample_number: sampleNr, measured_at: new Date(at).toISOString(), medium }
       await api.labImport(selectedId, body)
       navigate('/messungen')
     } catch (e: any) {
@@ -169,7 +170,10 @@ export default function MeasurementForm() {
             <>
               {shareMeta && (
                 <p className="muted" style={{ fontSize: 12 }}>
-                  Share-Seite: Proben-ID {shareMeta.sampleId ?? '–'}
+                  <span className={'badge ' + (shareMeta.kind === 'osmosis' ? 'low' : 'info')} style={{ marginRight: 8 }}>
+                    {shareMeta.kind === 'osmosis' ? 'Osmosewasser-Analyse' : 'Reef-ICP-Analyse'}
+                  </span>
+                  Proben-ID {shareMeta.sampleId ?? '–'}
                   {shareMeta.location ? ` · ${shareMeta.location}` : ''}
                   {shareMeta.volumeLiters ? ` · ${shareMeta.volumeLiters} l` : ''}
                   {shareMeta.measuredAt ? ` · Entnahme ${new Date(shareMeta.measuredAt).toLocaleDateString('de-DE')}` : ''}

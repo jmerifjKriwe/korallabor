@@ -21,12 +21,13 @@ export const api = {
   parameters: (id: number) => req<Parameter[]>(`/aquariums/${id}/parameters`),
   updateCorridor: (id: number, key: string, body: { corridor_min: number | null; corridor_max: number | null; acceptable_min?: number | null; acceptable_max?: number | null }) =>
     req(`/aquariums/${id}/parameters/${key}`, { method: 'PUT', body: JSON.stringify(body) }),
-  measurements: (id: number, q: { parameter?: string; days?: number; limit?: number; source?: string } = {}) => {
+  measurements: (id: number, q: { parameter?: string; days?: number; limit?: number; source?: string; medium?: string } = {}) => {
     const params = new URLSearchParams()
     if (q.parameter) params.set('parameter', q.parameter)
     if (q.days) params.set('days', String(q.days))
     if (q.limit) params.set('limit', String(q.limit))
     if (q.source) params.set('source', q.source)
+    if (q.medium) params.set('medium', q.medium)
     const qs = params.toString()
     return req<Measurement[]>(`/aquariums/${id}/measurements${qs ? '?' + qs : ''}`)
   },
@@ -34,10 +35,10 @@ export const api = {
     req<{ inserted: number }>(`/aquariums/${id}/measurements`, { method: 'POST', body: JSON.stringify(body) }),
   deleteMeasurement: (mid: number) => req(`/measurements/${mid}`, { method: 'DELETE' }),
   parseLab: (text: string) => req<LabParse>('/lab/parse', { method: 'POST', body: JSON.stringify({ text }) }),
-  labImport: (id: number, body: { text?: string; sample_number?: string; measured_at?: string }) =>
+  labImport: (id: number, body: { text?: string; sample_number?: string; measured_at?: string; medium?: string }) =>
     req<{ inserted: number; entries: LabParse['entries']; unknown: string[] }>(`/aquariums/${id}/lab-import`, { method: 'POST', body: JSON.stringify(body) }),
   shareLab: (sample: string) =>
-    req<LabParse & { meta: { sampleId: string | null; analysisId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } }>(
+    req<LabParse & { meta: { kind: 'reef_icp' | 'osmosis'; title: string; sampleId: string | null; analysisId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } }>(
       `/lab/share/${encodeURIComponent(sample)}`,
     ),
   dosing: (id: number) => req<DosingProduct[]>(`/aquariums/${id}/dosing`),
