@@ -3,9 +3,15 @@ name: Container
 # Baut bei einem Release-Tag das Image und lädt es nach GHCR.
 # Wie im narrare-Projekt bringt GitHub Actions seinen eigenen GITHUB_TOKEN
 # mit (permissions: packages: write) – ein lokaler Registry-Login ist nicht nötig.
+# workflow_dispatch dient zum Testen ohne neues Release: gh workflow run publish.yml -f tag=debug
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image-Tag für den Testlauf (latest bleibt unangetastet)
+        default: debug
 
 permissions: {}
 
@@ -20,16 +26,34 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
       - name: Image bauen und nach GHCR hochladen
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           # GHCR verlangt Kleinbuchstaben im Image-Namen.
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker build -t "$image:$TAG" -t "$image:latest" .
-          docker push "$image:$TAG"
-          docker push "$image:latest"
+
+          # Diagnose: welche Rechte der Token für dieses Paket bekommt (pull/push).
+          jwt=$(curl -sS "https://ghcr.io/token?service=ghcr.io&scope=repository:${image#ghcr.io/}:push,pull" \
+            -u "$ACTOR:$TOKEN" | sed -E 's/.*"token":"([^"]+)".*/\1/')
+          grant=$(echo "$jwt" | node -e '
+            let s = ""
+            process.stdin.on("data", (d) => (s += d)).on("end", () => {
+              const payload = JSON.parse(Buffer.from(s.trim().split(".")[1], "base64url"))
+              console.log(JSON.stringify(payload.access ?? payload))
+            })
+          ' 2>/dev/null || echo unbekannt)
+          echo "GHCR-Grant: $grant"
+
+          tags=(-t "$image:$TAG")
+          # latest nur für echte Release-Tags setzen, nicht für Testläufe.
+          case "$TAG" in v*) tags+=(-t "$image:latest") ;; esac
+          # --provenance=false: sonst legt BuildKit ein zusaetzliches
+          # Attestation-Manifest an, das GHCR hier mit "denied" ablehnt.
+          docker buildx build --push --provenance=false "${tags[@]}" .
