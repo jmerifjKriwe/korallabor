@@ -3,6 +3,14 @@
 Web-App für Meerwasser-Aquarien: Messwerte erfassen, Dosierungen
 verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 
+## Screenshots
+
+![Übersicht](docs/screenshots/dashboard.png)
+
+| Messungen | Dosierung |
+| --- | --- |
+| ![Messungen](docs/screenshots/messungen.png) | ![Dosierung](docs/screenshots/dosierung.png) |
+
 ## Starten
 
 - `npm install`
