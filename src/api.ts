@@ -50,6 +50,12 @@ export const api = {
   applySuggestion: (pid: number, body: { daily_target_ml: number; pauseDays: number }) =>
     req<DosingProduct>(`/dosing/products/${pid}/apply-suggestion`, { method: 'POST', body: JSON.stringify(body) }),
   suggestions: (id: number) => req<Suggestion[]>(`/aquariums/${id}/suggestions`),
+  previewCsv: (id: number, text: string) =>
+    req<{ dryRun: true; aquariumLabel: string | null; rows: number; values: number; first: string | null; last: string | null; perParameter: Record<string, { count: number; min: number; max: number }>; sample: { measured_at: string; values: Record<string, number> }[] }>(
+      `/aquariums/${id}/import/csv`, { method: 'POST', body: JSON.stringify({ text, dryRun: true }) },
+    ),
+  importCsv: (id: number, text: string) =>
+    req<{ inserted: number; duplicates: number; rows: number; values: number }>(`/aquariums/${id}/import/csv`, { method: 'POST', body: JSON.stringify({ text }) }),
   salts: () => req<Salt[]>('/salts'),
   createSalt: (body: { brand: string; name: string; factor?: number; note?: string }) => req<Salt>('/salts', { method: 'POST', body: JSON.stringify(body) }),
   deleteSalt: (sid: number) => req(`/salts/${sid}`, { method: 'DELETE' }),

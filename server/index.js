@@ -3,6 +3,7 @@ import path from 'node:path'
 import { db, seed, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU } from './db.js'
 import { buildSuggestions } from './suggest.js'
 import { parseLabText, fetchShareAnalysis } from './labparse.js'
+import { parseAquaCalculatorCsv } from './csvimport.js'
 
 seed()
 
@@ -231,6 +232,51 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
     ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null, med).lastInsertRowid))
   }
   res.status(201).json({ inserted: ids.length, entries, unknown, measured_at: at, medium: med })
+})
+
+// ---- CSV-Import (Aqua Calculator) ----
+app.post('/api/aquariums/:id/import/csv', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const { text, dryRun } = req.body || {}
+  const parsed = parseAquaCalculatorCsv(text)
+  if (parsed.error) return res.status(400).json({ error: parsed.error })
+
+  const perParameter = {}
+  for (const r of parsed.records) {
+    for (const [key, v] of Object.entries(r.values)) {
+      const e = (perParameter[key] ||= { count: 0, min: Infinity, max: -Infinity })
+      e.count++
+      e.min = Math.min(e.min, v)
+      e.max = Math.max(e.max, v)
+    }
+  }
+  const dates = parsed.records.map((r) => r.measured_at).sort()
+  const summary = {
+    aquariumLabel: parsed.aquariumLabel,
+    rows: parsed.records.length,
+    values: Object.values(perParameter).reduce((n, e) => n + e.count, 0),
+    first: dates[0] ?? null,
+    last: dates[dates.length - 1] ?? null,
+    perParameter,
+    mappedColumns: parsed.mappedColumns,
+    skippedRows: parsed.skippedRows.length,
+  }
+
+  if (dryRun) return res.json({ dryRun: true, ...summary, sample: parsed.records.slice(0, 8) })
+
+  const exists = db.prepare('SELECT 1 FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND measured_at = ? AND value = ? LIMIT 1')
+  const ins = db.prepare("INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, medium) VALUES (?, ?, ?, ?, 'Aqua Calculator-Import', 'manual', 'tank')")
+  let inserted = 0
+  let duplicates = 0
+  for (const r of parsed.records) {
+    for (const [key, v] of Object.entries(r.values)) {
+      if (exists.get(aq.id, key, r.measured_at, v)) { duplicates++; continue }
+      ins.run(aq.id, key, v, r.measured_at)
+      inserted++
+    }
+  }
+  res.json({ dryRun: false, ...summary, inserted, duplicates })
 })
 
 // ---- Dosierung ----

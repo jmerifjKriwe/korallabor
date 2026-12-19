@@ -20,6 +20,16 @@ export default function Settings() {
   const [saltFactor, setSaltFactor] = useState('')
   const [error, setError] = useState('')
   const [savedHint, setSavedHint] = useState('')
+  const [csvText, setCsvText] = useState('')
+  const [csvPreview, setCsvPreview] = useState<null | {
+    aquariumLabel: string | null
+    rows: number
+    values: number
+    first: string | null
+    last: string | null
+    perParameter: Record<string, { count: number; min: number; max: number }>
+  }>(null)
+  const [csvResult, setCsvResult] = useState('')
 
   async function load() {
     if (!selectedId) return
@@ -107,6 +117,31 @@ export default function Settings() {
     if (!confirm('Salz wirklich löschen?')) return
     await api.deleteSalt(id)
     await load()
+  }
+
+  async function onCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !selectedId) return
+    const text = await file.text()
+    setCsvText(text)
+    setCsvResult('')
+    try {
+      setCsvPreview(await api.previewCsv(selectedId, text))
+    } catch (err: any) {
+      setError(err.message)
+    }
+  }
+
+  async function doCsvImport() {
+    if (!selectedId || !csvText) return
+    try {
+      const r = await api.importCsv(selectedId, csvText)
+      setCsvResult(`${r.inserted} Messwerte importiert, ${r.duplicates} Duplikate übersprungen.`)
+      setCsvPreview(null)
+      setCsvText('')
+    } catch (err: any) {
+      setError(err.message)
+    }
   }
 
   async function exportData() {
@@ -244,6 +279,33 @@ export default function Settings() {
             </tbody>
           </table>
         </form>
+
+        <div className="card" style={{ gridColumn: '1 / -1' }}>
+          <h2>Aqua-Calculator-Import</h2>
+          <div className="card-sub">CSV-Export deines bisherigen Aqua Calculators einlesen – erst Vorschau, dann Import in das aktuelle Aquarium.</div>
+          <input type="file" accept=".csv,text/csv" onChange={onCsvFile} />
+          {csvPreview && (
+            <>
+              <p className="muted" style={{ fontSize: 13 }}>
+                {csvPreview.aquariumLabel && <>{csvPreview.aquariumLabel} · </>}
+                {csvPreview.rows} Messzeilen · {csvPreview.values} Werte
+                {csvPreview.first && csvPreview.last && <> · {new Date(csvPreview.first).toLocaleDateString('de-DE')} – {new Date(csvPreview.last).toLocaleDateString('de-DE')}</>}
+              </p>
+              <div className="chips">
+                {Object.entries(csvPreview.perParameter).map(([key, v]) => (
+                  <span key={key} className="badge info">
+                    {params.find((p) => p.key === key)?.short ?? key}: {v.count} ({fmtNum(v.min)}–{fmtNum(v.max)})
+                  </span>
+                ))}
+              </div>
+              <div className="row" style={{ marginTop: 12 }}>
+                <button className="btn primary" onClick={doCsvImport} type="button">Importieren</button>
+                <button className="btn ghost" onClick={() => { setCsvPreview(null); setCsvText('') }} type="button">Verwerfen</button>
+              </div>
+            </>
+          )}
+          {csvResult && <div className="callout ok" style={{ marginTop: 12 }}>{csvResult}</div>}
+        </div>
 
         <div className="card">
           <h2>Daten</h2>
