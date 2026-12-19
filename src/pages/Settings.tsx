@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { Aquarium, Parameter, Salt } from '../types'
 import { fmtNum } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
+import { pushSupported, urlBase64ToUint8Array } from '../lib/push'
 
 export default function Settings() {
   const { selectedId, aquariums, reload, select } = useAquarium()
@@ -31,6 +32,12 @@ export default function Settings() {
     perParameter: Record<string, { count: number; min: number; max: number }>
   }>(null)
   const [csvResult, setCsvResult] = useState('')
+  const [pushReady, setPushReady] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushEndpoint, setPushEndpoint] = useState<string | null>(null)
+  const [pushTopics, setPushTopics] = useState<Record<string, boolean>>({ measurements: true, todos: true })
+  const [pushHint, setPushHint] = useState('')
+  const [pushBusy, setPushBusy] = useState(false)
 
   async function load() {
     if (!selectedId) return
@@ -60,6 +67,7 @@ export default function Settings() {
   }
 
   useEffect(() => { load() }, [selectedId])
+  useEffect(() => { refreshPush() }, [])
 
   function flash(msg: string) {
     setSavedHint(msg)
@@ -156,6 +164,108 @@ export default function Settings() {
     URL.revokeObjectURL(a.href)
   }
 
+  async function refreshPush() {
+    if (!pushSupported()) return
+    setPushReady(true)
+    const reg = await navigator.serviceWorker.getRegistration()
+    if (!reg) {
+      setPushHint('Service Worker noch nicht aktiv – Push geht nur im Produktions-Build (npm run build && npm start).')
+      return
+    }
+    const sub = await reg.pushManager.getSubscription()
+    if (!sub) return
+    setPushEndpoint(sub.endpoint)
+    setPushEnabled(true)
+    try {
+      const res = await api.pushTopics(sub.endpoint)
+      if (res.topics) setPushTopics({ measurements: res.topics.includes('measurements'), todos: res.topics.includes('todos') })
+    } catch {
+      // Subscription serverseitig unbekannt – wird beim nächsten Aktivieren neu gespeichert.
+    }
+  }
+
+  function selectedPushTopics(topics = pushTopics) {
+    return Object.entries(topics).filter(([, on]) => on).map(([key]) => key)
+  }
+
+  async function togglePush(on: boolean) {
+    if (pushBusy) return
+    setPushBusy(true)
+    setPushHint('')
+    try {
+      const reg = await navigator.serviceWorker.getRegistration()
+      if (!reg) {
+        setPushHint('Service Worker nicht aktiv – Push geht nur im Produktions-Build.')
+        return
+      }
+      if (!on) {
+        const sub = await reg.pushManager.getSubscription()
+        if (sub) {
+          await api.pushUnsubscribe(sub.endpoint)
+          await sub.unsubscribe()
+        }
+        setPushEnabled(false)
+        setPushEndpoint(null)
+        setPushHint('Benachrichtigungen aus.')
+        return
+      }
+      if (Notification.permission === 'denied') {
+        setPushHint('Benachrichtigungen sind im Browser blockiert – dort für diese Seite erlauben.')
+        return
+      }
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') {
+        setPushHint('Berechtigung nicht erteilt.')
+        return
+      }
+      const cfg = await api.pushConfig()
+      let sub = await reg.pushManager.getSubscription()
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) as BufferSource,
+        })
+      }
+      await api.pushSubscribe({
+        subscription: sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } },
+        topics: selectedPushTopics(),
+      })
+      setPushEndpoint(sub.endpoint)
+      setPushEnabled(true)
+      const test = await api.pushTest(sub.endpoint)
+      setPushHint(test.sent > 0 ? 'Aktiviert – Test-Benachrichtigung gesendet.' : 'Aktiviert, aber der Test konnte nicht zugestellt werden.')
+    } catch (err: any) {
+      setPushHint(err.message || String(err))
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
+  async function togglePushTopic(key: string, on: boolean) {
+    const next = { ...pushTopics, [key]: on }
+    setPushTopics(next)
+    if (!pushEndpoint) return
+    try {
+      await api.pushSetTopics(pushEndpoint, selectedPushTopics(next))
+    } catch (err: any) {
+      setPushHint(err.message || String(err))
+    }
+  }
+
+  async function sendPushTest() {
+    if (!pushEndpoint || pushBusy) return
+    setPushBusy(true)
+    setPushHint('')
+    try {
+      const res = await api.pushTest(pushEndpoint)
+      setPushHint(res.sent > 0 ? 'Test-Benachrichtigung gesendet.' : 'Test konnte nicht zugestellt werden.')
+    } catch (err: any) {
+      setPushHint(err.message || String(err))
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
   const grouped = groupParams(params)
   const saltOptions = salts.map((s) => (
     <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>
@@ -218,6 +328,44 @@ export default function Settings() {
           </div>
           <button className="btn" type="submit">Aquarium anlegen</button>
         </form>
+
+        <div className="card">
+          <h2>Benachrichtigungen</h2>
+          <div className="card-sub">Gilt für dieses Gerät – z. B. die installierte App auf dem Handy.</div>
+          {!pushReady && (
+            <p className="muted" style={{ fontSize: 13 }}>
+              Push wird hier nicht unterstützt: Der Browser braucht HTTPS (Reverse Proxy) und muss Benachrichtigungen erlauben.
+            </p>
+          )}
+          {pushReady && (
+            <>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input type="checkbox" checked={pushEnabled} disabled={pushBusy} onChange={(e) => togglePush(e.target.checked)} />
+                Benachrichtigungen aktivieren
+                {!pushEnabled && <span className="muted" style={{ fontSize: 12 }}>(sendet sofort einen Test)</span>}
+              </label>
+              {pushEnabled && (
+                <>
+                  <div style={{ marginTop: 12 }}>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+                      <input type="checkbox" checked={!!pushTopics.measurements} onChange={(e) => togglePushTopic('measurements', e.target.checked)} />
+                      Mess-Erinnerungen, wenn eine Messung fällig ist
+                    </label>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+                      <input type="checkbox" checked={!!pushTopics.todos} onChange={(e) => togglePushTopic('todos', e.target.checked)} />
+                      Todos
+                      <span className="muted" style={{ fontSize: 12 }}>(vorbereitet – greift, sobald es Todos gibt)</span>
+                    </label>
+                  </div>
+                  <button className="btn small" type="button" style={{ marginTop: 12 }} onClick={sendPushTest} disabled={pushBusy}>
+                    Test senden
+                  </button>
+                </>
+              )}
+              {pushHint && <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>{pushHint}</p>}
+            </>
+          )}
+        </div>
 
         <div className="card" style={{ gridColumn: '1 / -1' }}>
           <h2>Korridor pro Messwert</h2>

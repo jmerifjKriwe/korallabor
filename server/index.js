@@ -4,6 +4,8 @@ import { db, seed, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU }
 import { buildSuggestions } from './suggest.js'
 import { parseLabText, fetchShareAnalysis } from './labparse.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
+import { TOPICS, publicKey, subscribe, unsubscribe, topicsFor, setTopics, sendTest } from './push.js'
+import { startReminderScheduler } from './reminders.js'
 
 seed()
 
@@ -521,6 +523,51 @@ app.get('/api/ready2reef', (req, res) => {
   res.json({ ...READY2REEF, saltFactor: SALT_GRAMS_PER_LITER_PER_PSU })
 })
 
+// ---- Push-Benachrichtigungen ----
+app.get('/api/push/config', (req, res) => {
+  res.json({ enabled: true, publicKey: publicKey(), topics: TOPICS })
+})
+
+app.get('/api/push/topics', (req, res) => {
+  const endpoint = String(req.query.endpoint || '')
+  if (!endpoint) return res.status(400).json({ error: 'endpoint fehlt' })
+  res.json(topicsFor(endpoint))
+})
+
+app.post('/api/push/subscribe', (req, res) => {
+  const { subscription, topics } = req.body || {}
+  try {
+    res.status(201).json(subscribe({ endpoint: subscription?.endpoint, keys: subscription?.keys, topics }))
+  } catch (err) {
+    res.status(400).json({ error: err.message })
+  }
+})
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  const { endpoint } = req.body || {}
+  if (!endpoint) return res.status(400).json({ error: 'endpoint fehlt' })
+  res.json(unsubscribe(endpoint))
+})
+
+app.put('/api/push/topics', (req, res) => {
+  const { endpoint, topics } = req.body || {}
+  if (!endpoint) return res.status(400).json({ error: 'endpoint fehlt' })
+  try {
+    res.json(setTopics(endpoint, topics))
+  } catch (err) {
+    res.status(404).json({ error: err.message })
+  }
+})
+
+app.post('/api/push/test', async (req, res) => {
+  const { endpoint } = req.body || {}
+  try {
+    res.json(await sendTest(endpoint || undefined))
+  } catch (err) {
+    res.status(400).json({ error: err.message })
+  }
+})
+
 // ---- Statisches Frontend (Produktion) ----
 if (process.env.NODE_ENV === 'production') {
   const dist = path.join(process.cwd(), 'dist')
@@ -535,5 +582,7 @@ app.use((err, req, res, next) => {
   console.error(err)
   res.status(500).json({ error: String(err.message || err) })
 })
+
+startReminderScheduler()
 
 app.listen(PORT, () => console.log(`Korallabor-Server läuft auf http://localhost:${PORT}`))

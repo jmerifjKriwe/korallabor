@@ -283,3 +283,23 @@ export function seed() {
   db.prepare('INSERT INTO water_changes (aquarium_id, liters, salt_id, salinity_before, salinity_after, changed_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(aquariumId, 24, firstSalt?.id ?? null, 35.1, 35.0, isoDaysAgo(12, 10))
 }
+// ---- Push-Benachrichtigungen ----
+db.exec(`
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  topics TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen TEXT
+);
+CREATE TABLE IF NOT EXISTS push_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  topic TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  day TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  UNIQUE (topic, subject, day)
+);
+`)

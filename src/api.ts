@@ -64,4 +64,12 @@ export const api = {
   addWaterChange: (id: number, body: { liters: number; salt_id?: number | null; salinity_before?: number | null; salinity_after?: number | null; note?: string }) =>
     req<WaterChange>(`/aquariums/${id}/water-changes`, { method: 'POST', body: JSON.stringify(body) }),
   deleteWaterChange: (wid: number) => req(`/water-changes/${wid}`, { method: 'DELETE' }),
+  pushConfig: () => req<{ enabled: boolean; publicKey: string; topics: string[] }>('/push/config'),
+  pushTopics: (endpoint: string) => req<{ topics: string[] | null }>(`/push/topics?endpoint=${encodeURIComponent(endpoint)}`),
+  pushSubscribe: (body: { subscription: { endpoint: string; keys: { p256dh: string; auth: string } }; topics: string[] }) =>
+    req<{ endpoint: string; topics: string[] }>('/push/subscribe', { method: 'POST', body: JSON.stringify(body) }),
+  pushUnsubscribe: (endpoint: string) => req<{ deleted: number }>('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  pushSetTopics: (endpoint: string, topics: string[]) =>
+    req<{ endpoint: string; topics: string[] }>('/push/topics', { method: 'PUT', body: JSON.stringify({ endpoint, topics }) }),
+  pushTest: (endpoint?: string) => req<{ sent: number; removed: number }>('/push/test', { method: 'POST', body: JSON.stringify({ endpoint }) }),
 }
