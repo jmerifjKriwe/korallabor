@@ -1,5 +1,13 @@
 # Korallabor
 
+[![CI](https://img.shields.io/github/actions/workflow/status/jmerifjKriwe/korallabor/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white&labelColor=162129)](https://github.com/jmerifjKriwe/korallabor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jmerifjKriwe/korallabor?style=flat-square&label=Release&color=38bdf8&logo=github&labelColor=162129)](https://github.com/jmerifjKriwe/korallabor/releases)
+[![Lizenz: MIT](https://img.shields.io/github/license/jmerifjKriwe/korallabor?style=flat-square&label=Lizenz&color=45dfa4&labelColor=162129)](LICENSE)
+[![Container](https://img.shields.io/badge/ghcr.io-korallabor-2496ED?style=flat-square&logo=docker&logoColor=white&labelColor=162129)](https://github.com/jmerifjKriwe/korallabor/pkgs/container/korallabor)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524-339933?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=162129)](https://nodejs.org)
+[![PWA](https://img.shields.io/badge/PWA-installierbar-38bdf8?style=flat-square&labelColor=162129)](#pwa--benachrichtigungen)
+[![Desktop](https://img.shields.io/badge/Desktop-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-09151c?style=flat-square&logo=electron&logoColor=8ed5ff&labelColor=162129)](#desktop-app-electron)
+
 Web-App für Meerwasser-Aquarien: Messwerte erfassen, Dosierungen
 verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 

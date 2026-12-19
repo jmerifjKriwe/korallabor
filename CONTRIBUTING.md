@@ -24,17 +24,22 @@ Das Frontend läuft bei Vite (Standard-Port 5173), die API auf 3001 –
 ## Tests und Build
 
 ```bash
-npm test        # node --test server/*.test.js
-npm run build   # tsc --noEmit + vite build
+npm test            # node --test server/*.test.js
+npm run typecheck   # tsc --noEmit
+npm run lint        # Biome: Lint + Formatprüfung
+npm run lint:fix    # Biome wendet sichere Fixes und Formatierung an
+npm run check       # lint + typecheck + test – genau das prüft die CI
+npm run build       # tsc --noEmit + vite build
 ```
 
 Für das Frontend gibt es keine Testabdeckung: Neue Logik gehört deshalb
 möglichst nach `server/` (oder `src/lib/`) mit einem begleitenden `*.test.js`.
-Ein Pull Request gilt als grün, wenn Tests und Build ohne Fehler durchlaufen.
+Ein Pull Request gilt als grün, wenn `npm run check` und die CI
+(`.github/workflows/ci.yml`) ohne Fehler durchlaufen.
 
 ## Code-Stil
 
-Der Stil folgt dem Bestand; es gibt bewusst keinen Linter:
+Der Stil wird von Biome erzwungen (`biome.json`); fixen mit `npm run lint:fix`. Die Kurzfassung:
 
 - 2 Leerzeichen Einrückung, **keine Semikolons**, einfache Anführungszeichen
 - TypeScript strict (`tsconfig.json`) – keine `any`-Fluchten
@@ -59,7 +64,7 @@ Kurze, deutsche Commit-Nachrichten mit Präfix, wie im Verlauf:
 - `refactor:`, `docs:`, `test:` für Struktur, Doku und Tests
 
 Ein PR beschreibt: was sich ändert und warum, wie es getestet wurde
-(`npm test`, `npm run build`, bei UI-Änderungen gern ein Screenshot).
+(`npm run check`, bei UI-Änderungen gern ein Screenshot).
 
 ## Release
 
