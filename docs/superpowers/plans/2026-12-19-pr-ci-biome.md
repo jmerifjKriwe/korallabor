@@ -35,11 +35,13 @@
 ### Task 1: Biome einrichten und npm-Scripts ergänzen
 
 **Files:**
+
 - Create: `biome.json`
 - Modify: `package.json` (devDependencies, scripts)
 - Modify: `package-lock.json` (durch `npm install`)
 
 **Interfaces:**
+
 - Produces: `npm run lint` = `biome check .` · `npm run lint:fix` = `biome check --write .` · `npm run typecheck` = `tsc --noEmit` · `npm run check` = `npm run lint && npm run typecheck && npm test`
 
 - [ ] **Step 1: Arbeitsbranch anlegen und Plan ablegen**
@@ -110,6 +112,7 @@ npx biome check . --reporter=summary 2>&1 | grep -E 'Checked|Found'
 ```
 
 Erwartet: `Checked` zählt nur Quelldateien (deutlich weniger als die 87 ohne Konfiguration). Die 105 Lint-Fehler bleiben unverändert (Formatierungen kommen bei `check` als zusätzliche Diagnostics dazu):
+
 ```bash
 npx biome lint --reporter=summary . 2>&1 | grep -E 'Checked|Found'
 ```
@@ -126,9 +129,11 @@ git commit -m "chore: Biome für Lint und Formatierung einrichten"
 ### Task 2: Mechanischen Format-/Sicher-Fix-Commit anwenden
 
 **Files:**
+
 - Modify: alle von Biome geprüften Quelldateien (Formatierung, sichere Lint-Fixes, Importreihenfolge)
 
 **Interfaces:**
+
 - Consumes: Scripts und `biome.json` aus Task 1.
 - Produces: Stand "Formatierung sauber"; die restlichen Lint-Fehler (a11y, Hook-Deps, Zuweisungen) für Task 3 und 4.
 
@@ -175,9 +180,11 @@ git commit -m "style: Biome-Formatierung und sichere Lint-Fixes anwenden"
 ### Task 3: a11y-Findings beheben
 
 **Files:**
+
 - Modify: `src/pages/*.tsx`, `src/components/*.tsx` (alle Dateien, die `npx biome lint --only=a11y .` nennt)
 
 **Interfaces:**
+
 - Consumes: Restbestand aus Task 2.
 
 Regeln für die Fixes (je Finding genau eine dieser Strategien):
@@ -219,15 +226,18 @@ git commit -m "fix: a11y-Findings von Biome beheben"
 ### Task 4: Hook-Dependencies, Zuweisungen und restliche Findings
 
 **Files:**
+
 - Modify: Dateien aus `npx biome lint --reporter=summary .` (u. a. `src/pages/Dashboard.tsx`, `src/pages/Dosing.tsx`, `src/pages/Measurements.tsx`, `src/pages/Settings.tsx`, `src/pages/Todos.tsx`, `server/index.js`, `src/components/ParameterModal.tsx`)
 
 **Interfaces:**
+
 - Consumes: Restbestand aus Task 3.
 - Produces: `npm run lint` endet mit Exit 0 (Warnungen erlaubt).
 
 - [ ] **Step 1: `useExhaustiveDependencies` einzeln entscheiden**
 
 Je Finding genau eine Strategie, dann prüfen:
+
 - Fehlende Abhängigkeit ergänzen, wenn der Effekt wirklich auf die Änderung reagieren soll.
 - Überflüssige Abhängigkeit entfernen, wenn der zusätzliche Re-Run unnötig ist (Verhalten beachten).
 - Hilfsfunktion in den Effekt ziehen oder per `useCallback` stabilisieren.
@@ -262,9 +272,11 @@ git commit -m "fix: restliche Biome-Findings beheben"
 ### Task 5: CI-Workflow für Pull Requests
 
 **Files:**
+
 - Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
+
 - Consumes: `npm run check`-Bausteine (`npm test`, `npm run typecheck`, `npm run lint`).
 - Produces: Workflow `CI`, Job `checks` – der spätere erforderliche PR-Check.
 
@@ -333,6 +345,7 @@ git commit -m "ci: Tests, Typecheck und Lint für Pull Requests"
 ### Task 6: CONTRIBUTING.md aktualisieren
 
 **Files:**
+
 - Modify: `CONTRIBUTING.md` (Abschnitte „Tests und Build", „Code-Stil", „Commits und Pull Requests")
 
 - [ ] **Step 1: „Tests und Build" erweitern**

@@ -7,7 +7,7 @@ name: Desktop-App
 # gh workflow run desktop.yml -f tag=debug
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -40,7 +40,7 @@ jobs:
         env:
           # Ohne Signatur: macOS/Windows bauen unsigniert, sonst sucht
           # electron-builder nach Zertifikaten, die es hier nicht gibt.
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder --publish never
       - name: Smoke-Test (nur Linux)
         if: runner.os == 'Linux'

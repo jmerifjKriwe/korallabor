@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Todo, TodoMode, TodoRhythm } from '../types'
 import { dayStr, fmtDay, fmtDaysUntil } from '../lib/format'
 import { lastDoneText, modeHint, rhythmLabel, todoColor, todoTone } from '../lib/todos'
+import type { Todo, TodoMode, TodoRhythm } from '../types'
 
 const RHYTHMS: TodoRhythm[] = ['daily', 'weekly', 'biweekly', 'monthly']
 
@@ -28,7 +28,9 @@ export default function Todos() {
     }
   }
 
-  useEffect(() => { load() }, [selectedId])
+  useEffect(() => {
+    load()
+  }, [selectedId])
 
   function resetForm() {
     setTitle('')
@@ -52,7 +54,13 @@ export default function Todos() {
     ev.preventDefault()
     if (!selectedId || !title.trim()) return
     try {
-      const base = { title: title.trim(), rhythm, mode, next_due_at: dueAt, anchor_at: mode === 'fixed' ? dueAt : undefined }
+      const base = {
+        title: title.trim(),
+        rhythm,
+        mode,
+        next_due_at: dueAt,
+        anchor_at: mode === 'fixed' ? dueAt : undefined
+      }
       if (editingId == null) {
         await api.createTodo(selectedId, { ...base, note: note.trim() || undefined })
       } else {
@@ -121,26 +129,48 @@ export default function Todos() {
       <div className="grid-dash">
         <div className="stack">
           {ordered.map((t) => (
-            <div key={t.id} className="card" style={{ borderLeft: `4px solid ${todoColor(t.status)}`, paddingLeft: 16 }}>
+            <div
+              key={t.id}
+              className="card"
+              style={{ borderLeft: `4px solid ${todoColor(t.status)}`, paddingLeft: 16 }}
+            >
               <div className="row" style={{ alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="row" style={{ gap: 8 }}>
                     <h3 style={{ margin: 0 }}>{t.title}</h3>
                     <span className="badge">{rhythmLabel[t.rhythm]}</span>
-                    <span className="muted" style={{ fontSize: 12 }}>{modeHint(t)}</span>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {modeHint(t)}
+                    </span>
                   </div>
                   <div className="row" style={{ marginTop: 8, gap: 12 }}>
                     <span className={'badge ' + todoTone(t.status)}>{fmtDaysUntil(t.days_until)}</span>
-                    <span className="muted" style={{ fontSize: 12 }}>Termin {fmtDay(t.next_due_at)}</span>
-                    <span className="muted" style={{ fontSize: 12 }}>{lastDoneText(t.last_done_at)}</span>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      Termin {fmtDay(t.next_due_at)}
+                    </span>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {lastDoneText(t.last_done_at)}
+                    </span>
                   </div>
-                  {t.note && <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>{t.note}</div>}
+                  {t.note && (
+                    <div className="muted" style={{ marginTop: 8, fontSize: 13 }}>
+                      {t.note}
+                    </div>
+                  )}
                 </div>
                 <span className="spacer" />
                 <div className="row">
-                  {t.status !== 'pending' && <button className="btn small" onClick={() => complete(t)}>✓ Erledigt</button>}
-                  <button className="btn small ghost" onClick={() => startEdit(t)}>Bearbeiten</button>
-                  <button className="btn small ghost danger" onClick={() => remove(t)}>Löschen</button>
+                  {t.status !== 'pending' && (
+                    <button className="btn small" onClick={() => complete(t)}>
+                      ✓ Erledigt
+                    </button>
+                  )}
+                  <button className="btn small ghost" onClick={() => startEdit(t)}>
+                    Bearbeiten
+                  </button>
+                  <button className="btn small ghost danger" onClick={() => remove(t)}>
+                    Löschen
+                  </button>
                 </div>
               </div>
             </div>
@@ -153,14 +183,24 @@ export default function Todos() {
 
           <div className="field" style={{ marginBottom: 0 }}>
             <label>Titel</label>
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Aktivkohle wechseln" />
+            <input
+              className="input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="z. B. Aktivkohle wechseln"
+            />
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
             <label>Rhythmus</label>
             <div className="chips">
               {RHYTHMS.map((r) => (
-                <button type="button" key={r} className={'chip' + (rhythm === r ? ' on' : '')} onClick={() => setRhythm(r)}>
+                <button
+                  type="button"
+                  key={r}
+                  className={'chip' + (rhythm === r ? ' on' : '')}
+                  onClick={() => setRhythm(r)}
+                >
                   {rhythmLabel[r]}
                 </button>
               ))}
@@ -170,8 +210,12 @@ export default function Todos() {
           <div className="field" style={{ marginBottom: 0 }}>
             <label>Wiederholung</label>
             <div className="seg">
-              <button type="button" className={mode === 'interval' ? 'on' : ''} onClick={() => setMode('interval')}>Ab Erledigung</button>
-              <button type="button" className={mode === 'fixed' ? 'on' : ''} onClick={() => setMode('fixed')}>Fester Termin</button>
+              <button type="button" className={mode === 'interval' ? 'on' : ''} onClick={() => setMode('interval')}>
+                Ab Erledigung
+              </button>
+              <button type="button" className={mode === 'fixed' ? 'on' : ''} onClick={() => setMode('fixed')}>
+                Fester Termin
+              </button>
             </div>
             <span className="hint">Ab Erledigung: zählt ab dem Abhaken · Fester Termin: bleibt im Kalender</span>
           </div>
@@ -183,14 +227,24 @@ export default function Todos() {
 
           <div className="field" style={{ marginBottom: 0 }}>
             <label>Notiz</label>
-            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Hinweise zur Durchführung …" />
+            <textarea
+              className="input"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Hinweise zur Durchführung …"
+            />
           </div>
 
           <div className="row">
             <button className="btn primary" type="submit" disabled={!title.trim()}>
               {editingId == null ? 'Aufgabe anlegen' : 'Speichern'}
             </button>
-            {editingId != null && <button type="button" className="btn ghost" onClick={resetForm}>Abbrechen</button>}
+            {editingId != null && (
+              <button type="button" className="btn ghost" onClick={resetForm}>
+                Abbrechen
+              </button>
+            )}
           </div>
         </form>
       </div>

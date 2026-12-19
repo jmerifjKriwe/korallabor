@@ -22,35 +22,35 @@ Inspiration und keine Vorgabe – er weicht in Details vom echten System ab
 Alle Farben sind CSS-Variablen aus `:root` in `src/index.css`. Neue Farben
 werden dort als Token ergänzt – nie als Hex-Wert in Komponenten.
 
-| Token | Wert | Verwendung |
-| --- | --- | --- |
-| `--bg` | `#09151c` | Seitenhintergrund |
-| `--bg-deep` | `#050f17` | Karten-Gradient unten, Modal |
-| `--surface` | `#162129` | Karten oben |
-| `--surface-2` | `#202b34` | Eingaben, Segmente |
-| `--surface-3` | `#27323a` | Buttons, Badges, Progress-Spur |
-| `--border` | `#2b363f` | Rahmen, Trennlinien |
-| `--text` | `#d8e4ef` | Fließtext |
-| `--muted-2` | `#bdc8d1` | Sekundärtext, Labels |
-| `--muted` | `#87929a` | Meta-Text, Hinweise |
-| `--primary` | `#8ed5ff` | Links, aktive Elemente |
-| `--primary-strong` | `#38bdf8` | Fokus, Primär-Verlauf |
-| `--primary-ink` | `#001e2c` | Text auf Primärflächen |
-| `--success` | `#45dfa4` | Status ok, Fortschritt |
-| `--warn` | `#f5c76a` | Status gering |
-| `--danger` | `#ff9391` | Status hoch, Löschen |
+| Token              | Wert      | Verwendung                     |
+| ------------------ | --------- | ------------------------------ |
+| `--bg`             | `#09151c` | Seitenhintergrund              |
+| `--bg-deep`        | `#050f17` | Karten-Gradient unten, Modal   |
+| `--surface`        | `#162129` | Karten oben                    |
+| `--surface-2`      | `#202b34` | Eingaben, Segmente             |
+| `--surface-3`      | `#27323a` | Buttons, Badges, Progress-Spur |
+| `--border`         | `#2b363f` | Rahmen, Trennlinien            |
+| `--text`           | `#d8e4ef` | Fließtext                      |
+| `--muted-2`        | `#bdc8d1` | Sekundärtext, Labels           |
+| `--muted`          | `#87929a` | Meta-Text, Hinweise            |
+| `--primary`        | `#8ed5ff` | Links, aktive Elemente         |
+| `--primary-strong` | `#38bdf8` | Fokus, Primär-Verlauf          |
+| `--primary-ink`    | `#001e2c` | Text auf Primärflächen         |
+| `--success`        | `#45dfa4` | Status ok, Fortschritt         |
+| `--warn`           | `#f5c76a` | Status gering                  |
+| `--danger`         | `#ff9391` | Status hoch, Löschen           |
 
 `--success-soft`, `--warn-soft` und `--danger-soft` sind dieselben Farben mit
 14 % Deckkraft und dienen als Badge-/Callout-Hintergründe.
 
 ## Status-Semantik
 
-| Zustand | Klasse | Farbe |
-| --- | --- | --- |
-| im Korridor | `ok` | `--success` |
-| zu niedrig | `low` | `--warn` |
-| zu hoch | `high` | `--danger` |
-| unbekannt / neutral | – | `--muted` |
+| Zustand             | Klasse | Farbe       |
+| ------------------- | ------ | ----------- |
+| im Korridor         | `ok`   | `--success` |
+| zu niedrig          | `low`  | `--warn`    |
+| zu hoch             | `high` | `--danger`  |
+| unbekannt / neutral | –      | `--muted`   |
 
 Statuspunkte (`.dot`) tragen einen dezenten Glow in ihrer Farbe; Badges und
 Callouts nutzen die jeweilige `*-soft`-Fläche.
@@ -81,19 +81,19 @@ Callouts nutzen die jeweilige `*-soft`-Fläche.
 
 ## Komponenten
 
-| Komponente | Klassen | Regeln |
-| --- | --- | --- |
-| Karte | `.card` | Gradient `--surface` → `--bg-deep`, 1 px Rahmen, 18 px Padding |
-| Button | `.btn`, `.primary`, `.ghost`, `.danger`, `.small` | Primär = Verlauf Blau mit dunklem Text; Rest Fläche `--surface-3` |
-| Badge | `.badge` + Status | Pille, 12 px, Status-Farben |
-| Callout | `.callout` + Status | 12 px Radius, Statusfläche mit 35 % Rahmen |
-| Segment | `.seg`, `.segmented` | Umschalter mit `aria-pressed` bzw. `.on` |
-| Chips | `.chips`, `.chip` | Auswahl-Pillen, aktiv blau |
-| Tabelle | `.tbl` in `.table-scroll` | 13 px, rechtsbündige Zahlen (`.num`), auf schmalen Screens horizontal scrollbar |
-| Modal | `.modal-overlay`, `.modal` | max. 780 px, unter 640 px Vollbild mit `100dvh` |
-| Progress | `.progress > span` | 6 px hoch, Verlauf Grün → Blau |
-| KV-Zeile | `.kv` | Label/Wert, umbricht bei 640 px |
-| Empty | `.empty` | Muted-Text statt leerer Fläche |
+| Komponente | Klassen                                           | Regeln                                                                          |
+| ---------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Karte      | `.card`                                           | Gradient `--surface` → `--bg-deep`, 1 px Rahmen, 18 px Padding                  |
+| Button     | `.btn`, `.primary`, `.ghost`, `.danger`, `.small` | Primär = Verlauf Blau mit dunklem Text; Rest Fläche `--surface-3`               |
+| Badge      | `.badge` + Status                                 | Pille, 12 px, Status-Farben                                                     |
+| Callout    | `.callout` + Status                               | 12 px Radius, Statusfläche mit 35 % Rahmen                                      |
+| Segment    | `.seg`, `.segmented`                              | Umschalter mit `aria-pressed` bzw. `.on`                                        |
+| Chips      | `.chips`, `.chip`                                 | Auswahl-Pillen, aktiv blau                                                      |
+| Tabelle    | `.tbl` in `.table-scroll`                         | 13 px, rechtsbündige Zahlen (`.num`), auf schmalen Screens horizontal scrollbar |
+| Modal      | `.modal-overlay`, `.modal`                        | max. 780 px, unter 640 px Vollbild mit `100dvh`                                 |
+| Progress   | `.progress > span`                                | 6 px hoch, Verlauf Grün → Blau                                                  |
+| KV-Zeile   | `.kv`                                             | Label/Wert, umbricht bei 640 px                                                 |
+| Empty      | `.empty`                                          | Muted-Text statt leerer Fläche                                                  |
 
 ## Responsive-Regeln
 

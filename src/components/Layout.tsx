@@ -5,8 +5,18 @@ function CoralLogo() {
   return (
     <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <path d="M16 29V16" stroke="#8ed5ff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M16 18c-2-4-7-4-7-9 0-2 1-3.5 2.5-3.5S14 7 14 9c0 2 1 3 2 4" stroke="#45dfa4" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M16 20c2-4 7-4 7-9 0-2-1-3.5-2.5-3.5S18 9 18 11c0 2-1 3-2 4" stroke="#8ed5ff" strokeWidth="2.2" strokeLinecap="round" />
+      <path
+        d="M16 18c-2-4-7-4-7-9 0-2 1-3.5 2.5-3.5S14 7 14 9c0 2 1 3 2 4"
+        stroke="#45dfa4"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M16 20c2-4 7-4 7-9 0-2-1-3.5-2.5-3.5S18 9 18 11c0 2-1 3-2 4"
+        stroke="#8ed5ff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
       <path d="M16 24c-1.5-2.5-5-2.8-5-6" stroke="#ff9391" strokeWidth="2" strokeLinecap="round" />
     </svg>
   )
@@ -36,14 +46,18 @@ export default function Layout() {
           </div>
         )}
         <nav className="nav">
-          <NavLink to="/" end>Übersicht</NavLink>
+          <NavLink to="/" end>
+            Übersicht
+          </NavLink>
           <NavLink to="/messungen">Messungen</NavLink>
           <NavLink to="/dosierung">Dosierung</NavLink>
           <NavLink to="/salz">Salz</NavLink>
           <NavLink to="/aufgaben">
             Aufgaben
             {todoSummary.due + todoSummary.overdue > 0 && (
-              <span className={'nav-count ' + (todoSummary.overdue > 0 ? 'high' : 'low')}>{todoSummary.due + todoSummary.overdue}</span>
+              <span className={'nav-count ' + (todoSummary.overdue > 0 ? 'high' : 'low')}>
+                {todoSummary.due + todoSummary.overdue}
+              </span>
             )}
           </NavLink>
           <NavLink to="/einstellungen">Einstellungen</NavLink>

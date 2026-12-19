@@ -1,6 +1,6 @@
-import { generateVAPIDKeys, sendNotification, setVapidDetails } from 'web-push'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { generateVAPIDKeys, sendNotification, setVapidDetails } from 'web-push'
 import { db } from './db.js'
 import { dataDir } from './paths.js'
 
@@ -41,8 +41,12 @@ export function subscribe({ endpoint, keys, topics }) {
   db.prepare(`INSERT INTO push_subscriptions (endpoint, p256dh, auth, topics, last_seen)
     VALUES (?, ?, ?, ?, datetime('now'))
     ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
-      topics = excluded.topics, last_seen = datetime('now')`)
-    .run(endpoint, keys.p256dh, keys.auth, JSON.stringify(normalized))
+      topics = excluded.topics, last_seen = datetime('now')`).run(
+    endpoint,
+    keys.p256dh,
+    keys.auth,
+    JSON.stringify(normalized)
+  )
   return { endpoint, topics: normalized }
 }
 
@@ -58,7 +62,9 @@ export function topicsFor(endpoint) {
 
 export function setTopics(endpoint, topics) {
   const normalized = normalizeTopics(topics)
-  const r = db.prepare('UPDATE push_subscriptions SET topics = ? WHERE endpoint = ?').run(JSON.stringify(normalized), endpoint)
+  const r = db
+    .prepare('UPDATE push_subscriptions SET topics = ? WHERE endpoint = ?')
+    .run(JSON.stringify(normalized), endpoint)
   if (!r.changes) throw new Error('Subscription nicht gefunden')
   return { endpoint, topics: normalized }
 }
@@ -72,7 +78,7 @@ async function sendToRows(rows, payload) {
       await sendNotification(
         { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
         JSON.stringify(payload),
-        { TTL: 60 * 60 * 12 },
+        { TTL: 60 * 60 * 12 }
       )
       sent += 1
       db.prepare("UPDATE push_subscriptions SET last_seen = datetime('now') WHERE id = ?").run(row.id)
@@ -89,7 +95,9 @@ async function sendToRows(rows, payload) {
 }
 
 export async function sendPush({ topic, title, body, url = '/', tag }) {
-  const rows = db.prepare('SELECT * FROM push_subscriptions').all()
+  const rows = db
+    .prepare('SELECT * FROM push_subscriptions')
+    .all()
     .filter((row) => JSON.parse(row.topics || '[]').includes(topic))
   return sendToRows(rows, { topic, title, body, url, tag })
 }
@@ -104,6 +112,6 @@ export async function sendTest(endpoint) {
     title: 'Korallabor Test',
     body: 'Benachrichtigungen funktionieren auf diesem Gerät.',
     url: '/einstellungen',
-    tag: 'korallabor-test',
+    tag: 'korallabor-test'
   })
 }

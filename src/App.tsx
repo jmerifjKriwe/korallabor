@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { api } from './api'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
-import Measurements from './pages/Measurements'
-import MeasurementForm from './pages/MeasurementForm'
 import Dosing from './pages/Dosing'
-import Settings from './pages/Settings'
+import MeasurementForm from './pages/MeasurementForm'
+import Measurements from './pages/Measurements'
 import Salt from './pages/Salt'
+import Settings from './pages/Settings'
 import Todos from './pages/Todos'
-import { api } from './api'
 import type { Aquarium } from './types'
 
 type AquaCtx = {
@@ -42,7 +42,7 @@ export default function App() {
       const list = await api.todos(selectedId)
       setTodoSummary({
         due: list.filter((t) => t.status === 'due').length,
-        overdue: list.filter((t) => t.status === 'overdue').length,
+        overdue: list.filter((t) => t.status === 'overdue').length
       })
     } catch {
       // Das Badge ist nur eine Ergänzung - Fehler dürfen die App hier nicht stören.
@@ -55,8 +55,12 @@ export default function App() {
     setSelectedId((cur) => cur ?? list[0]?.id ?? null)
   }
 
-  useEffect(() => { reload() }, [])
-  useEffect(() => { refreshTodos() }, [selectedId])
+  useEffect(() => {
+    reload()
+  }, [])
+  useEffect(() => {
+    refreshTodos()
+  }, [selectedId])
 
   return (
     <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload, todoSummary, refreshTodos }}>

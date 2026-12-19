@@ -5,7 +5,13 @@ export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 export const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
 
 export const fmtShortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
@@ -34,13 +40,13 @@ export function corridorStatus(
   min: number | null | undefined,
   max: number | null | undefined,
   acceptMin?: number | null,
-  acceptMax?: number | null,
+  acceptMax?: number | null
 ): Status {
   if (value == null || (min == null && max == null)) return 'unknown'
   if ((min == null || value >= min) && (max == null || value <= max)) return 'ok'
   if (acceptMin != null && value < acceptMin) return 'low'
   if (acceptMax != null && value > acceptMax) return 'high'
-  return (value > (max ?? Number.POSITIVE_INFINITY)) ? 'warn' : value < (min ?? Number.NEGATIVE_INFINITY) ? 'warn' : 'ok'
+  return value > (max ?? Number.POSITIVE_INFINITY) ? 'warn' : value < (min ?? Number.NEGATIVE_INFINITY) ? 'warn' : 'ok'
 }
 
 export const statusLabel: Record<Status, string> = {
@@ -48,7 +54,7 @@ export const statusLabel: Record<Status, string> = {
   warn: 'grenzwertig',
   low: 'zu niedrig',
   high: 'zu hoch',
-  unknown: '–',
+  unknown: '–'
 }
 export const fmtPause = (s: string) => (s.length === 10 ? fmtDate(s + 'T00:00:00') : fmtDateTime(s))
 

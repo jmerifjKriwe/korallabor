@@ -96,7 +96,14 @@ export type Overview = {
   suggestions: Suggestion[]
   recent: Measurement[]
   today: string
-  consumption: { parameter_key: string; perDay: number; products: string[]; short: string; label: string; unit: string }[]
+  consumption: {
+    parameter_key: string
+    perDay: number
+    products: string[]
+    short: string
+    label: string
+    unit: string
+  }[]
   reminder: Reminder
 }
 

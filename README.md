@@ -7,8 +7,8 @@ verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 
 ![Übersicht](docs/screenshots/dashboard.png)
 
-| Messungen | Dosierung |
-| --- | --- |
+| Messungen                                    | Dosierung                                    |
+| -------------------------------------------- | -------------------------------------------- |
 | ![Messungen](docs/screenshots/messungen.png) | ![Dosierung](docs/screenshots/dosierung.png) |
 
 ## Voraussetzungen
@@ -29,12 +29,12 @@ verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 
 ## Konfiguration
 
-| Variable | Standard | Bedeutung |
-| --- | --- | --- |
-| `PORT` | `3001` | HTTP-Port des Servers |
-| `KORALLABOR_DEMO` | – | `1` legt auch in Produktion Demo-Daten an |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | automatisch erzeugt in `data/vapid.json` | Schlüssel für Push-Benachrichtigungen |
-| `VAPID_SUBJECT` | `mailto:korallabor@localhost` | Kontaktadresse für den Push-Dienst |
+| Variable                                | Standard                                 | Bedeutung                                 |
+| --------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| `PORT`                                  | `3001`                                   | HTTP-Port des Servers                     |
+| `KORALLABOR_DEMO`                       | –                                        | `1` legt auch in Produktion Demo-Daten an |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | automatisch erzeugt in `data/vapid.json` | Schlüssel für Push-Benachrichtigungen     |
+| `VAPID_SUBJECT`                         | `mailto:korallabor@localhost`            | Kontaktadresse für den Push-Dienst        |
 
 ## Container (Docker)
 

@@ -31,7 +31,7 @@ const ALIASES = {
   cr: ['cr', 'chrom', 'chromium'],
   v: ['v', 'vanadium'],
   rb: ['rb', 'rubidium'],
-  se: ['se', 'selen', 'selenium'],
+  se: ['se', 'selen', 'selenium']
 }
 
 const LOOKUP = {}
@@ -45,14 +45,25 @@ export function parseLabText(text, catalog = {}) {
   for (const raw of lines) {
     const line = raw.trim()
     if (!line) continue
-    const m = line.match(/^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°\- ]{0,30}?)\s*[:=]?\s+([<>]?)\s*([-+]?\d+(?:[.,]\d+)?)\s*([a-zA-Zµ°öäüÖÄÜ\/]*)/)
-    if (!m) { unknown.push(line); continue }
+    const m = line.match(
+      /^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°\- ]{0,30}?)\s*[:=]?\s+([<>]?)\s*([-+]?\d+(?:[.,]\d+)?)\s*([a-zA-Zµ°öäüÖÄÜ/]*)/
+    )
+    if (!m) {
+      unknown.push(line)
+      continue
+    }
     const token = m[1].trim().toLowerCase()
     const key = LOOKUP[token] || LOOKUP[token.split(/[\s-]/)[0]]
-    if (!key) { unknown.push(line); continue }
+    if (!key) {
+      unknown.push(line)
+      continue
+    }
     const cmp = m[2]
     let value = Number(m[3].replace(',', '.'))
-    if (!Number.isFinite(value)) { unknown.push(line); continue }
+    if (!Number.isFinite(value)) {
+      unknown.push(line)
+      continue
+    }
     const lineUnit = (m[4] || '').toLowerCase()
     const paramUnit = String(catalog[key]?.unit || '').toLowerCase()
     if (lineUnit.startsWith('mg') && paramUnit === 'µg/l') value = value * 1000
@@ -70,17 +81,60 @@ export function parseLabText(text, catalog = {}) {
 // Osmose-Analysen: einfache Tabelle mit Element-Symbol, Name und Wert/Zelle.
 
 const SYMBOL_TO_KEY = {
-  Ca: 'ca', Mg: 'mg', K: 'k', Sr: 'sr', I: 'i', B: 'b', Br: 'br', F: 'f', S: 's', P: 'p',
-  Ba: 'ba', Li: 'li', Mo: 'mo', Mn: 'mn', Fe: 'fe', Co: 'co', Ni: 'ni', Cu: 'cu', Zn: 'zn',
-  Cr: 'cr', V: 'v', Rb: 'rb', Se: 'se',
+  Ca: 'ca',
+  Mg: 'mg',
+  K: 'k',
+  Sr: 'sr',
+  I: 'i',
+  B: 'b',
+  Br: 'br',
+  F: 'f',
+  S: 's',
+  P: 'p',
+  Ba: 'ba',
+  Li: 'li',
+  Mo: 'mo',
+  Mn: 'mn',
+  Fe: 'fe',
+  Co: 'co',
+  Ni: 'ni',
+  Cu: 'cu',
+  Zn: 'zn',
+  Cr: 'cr',
+  V: 'v',
+  Rb: 'rb',
+  Se: 'se'
 }
 
 const ANCHOR_TO_KEY = {
-  Salinity: 'sal', pH: 'ph', Carbonatehardness: 'kh',
-  Sulfur: 's', Potassium: 'k', Boron: 'b', Magnesium: 'mg', Calcium: 'ca', Strontium: 'sr',
-  Bromine: 'br', Fluoride: 'f', Iodine: 'i', Nitrate: 'no3', Phosphor: 'p', OrthoPhosphat: 'po4',
-  Zinc: 'zn', Vanadium: 'v', Copper: 'cu', Nickel: 'ni', Molybdenum: 'mo', Barium: 'ba',
-  Cobalt: 'co', Chromium: 'cr', Iron: 'fe', Lithium: 'li', Manganese: 'mn', Selenium: 'se', Rubidium: 'rb',
+  Salinity: 'sal',
+  pH: 'ph',
+  Carbonatehardness: 'kh',
+  Sulfur: 's',
+  Potassium: 'k',
+  Boron: 'b',
+  Magnesium: 'mg',
+  Calcium: 'ca',
+  Strontium: 'sr',
+  Bromine: 'br',
+  Fluoride: 'f',
+  Iodine: 'i',
+  Nitrate: 'no3',
+  Phosphor: 'p',
+  OrthoPhosphat: 'po4',
+  Zinc: 'zn',
+  Vanadium: 'v',
+  Copper: 'cu',
+  Nickel: 'ni',
+  Molybdenum: 'mo',
+  Barium: 'ba',
+  Cobalt: 'co',
+  Chromium: 'cr',
+  Iron: 'fe',
+  Lithium: 'li',
+  Manganese: 'mn',
+  Selenium: 'se',
+  Rubidium: 'rb'
 }
 
 function convertUnit(value, lineUnit, paramUnit) {
@@ -100,7 +154,9 @@ function parseMeta(html) {
     return m ? m[1] : null
   }
   const taken = text.match(/Entnahmedatum:\s*(\d{2})\.(\d{2})\.(\d{4})/)
-  const measuredAt = taken ? new Date(Number(taken[3]), Number(taken[2]) - 1, Number(taken[1]), 12, 0, 0).toISOString() : null
+  const measuredAt = taken
+    ? new Date(Number(taken[3]), Number(taken[2]) - 1, Number(taken[1]), 12, 0, 0).toISOString()
+    : null
   const vol = grab('Volumen in Litern')
   return {
     kind,
@@ -110,7 +166,7 @@ function parseMeta(html) {
     location: (text.match(/Entnahmestelle:\s*(.+?)\s+(?:Volumen|Entnahmedatum|Probeneingang)/) || [])[1] || null,
     volumeLiters: vol ? Number(vol.replace(',', '.')) : null,
     measuredAt,
-    analysisDate: (text.match(/Analysedatum:\s*([\d.]+)/) || [])[1] || null,
+    analysisDate: (text.match(/Analysedatum:\s*([\d.]+)/) || [])[1] || null
   }
 }
 
@@ -121,11 +177,15 @@ export function parseShareHtml(html, catalog = {}) {
   const seen = new Set()
 
   if (meta.kind === 'osmosis') {
-    const rowRe = /<td width="20%"><strong>([^<]+)<\/strong><\/td>\s*<td width="33%">\s*([^<]*)<\/td>\s*<td>([\s\S]*?)<\/td>/g
+    const rowRe =
+      /<td width="20%"><strong>([^<]+)<\/strong><\/td>\s*<td width="33%">\s*([^<]*)<\/td>\s*<td>([\s\S]*?)<\/td>/g
     for (const m of html.matchAll(rowRe)) {
       const symbol = m[1].trim()
       const name = m[2].trim()
-      const cell = m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      const cell = m[3]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
       const key = SYMBOL_TO_KEY[symbol]
       const numMatch = cell.match(/(-?\d+(?:[.,]\d+)?)/)
       const value = numMatch ? Number(numMatch[1].replace(',', '.')) : 0
@@ -163,13 +223,17 @@ export function parseShareHtml(html, catalog = {}) {
     // Nullwerte aus den Übersichts-Charts ergänzen (nicht nachweisbare Elemente haben kein Gauge)
     const labelsById = {}
     for (const m of html.matchAll(/var\s+labels_(\w+)\s*=\s*\[([^\]]*)\]/g)) {
-      labelsById[m[1]] = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
-        .map((x) => x[1].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))))
+      labelsById[m[1]] = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) =>
+        x[1].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+      )
     }
     for (const m of html.matchAll(/var\s+measuredValues_(\w+)\s*=\s*\[([^\]]*)\]/g)) {
       const labels = labelsById[m[1]]
       if (!labels) continue
-      const values = m[2].split(',').map((s) => s.trim()).map((s) => (s === '' ? null : Number(s)))
+      const values = m[2]
+        .split(',')
+        .map((s) => s.trim())
+        .map((s) => (s === '' ? null : Number(s)))
       labels.forEach((label, i) => {
         const key = SYMBOL_TO_KEY[label]
         if (!key || seen.has(key)) return
@@ -190,12 +254,14 @@ export async function fetchShareAnalysis(sampleNumber, catalog = {}) {
   const url = 'https://lab.faunamarin.de/de/share/analysis/' + nr
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) KorallaborDev', 'Accept-Language': 'de' },
-    redirect: 'follow',
+    redirect: 'follow'
   })
   if (!res.ok) throw new Error('Fauna-Marin-Seite antwortete mit HTTP ' + res.status)
   const html = await res.text()
-  if (!/share\/analysis|Meerwasser-Analyse|Osmosewasser-Analyse/.test(html)) throw new Error('Analyse ' + nr + ' nicht gefunden')
+  if (!/share\/analysis|Meerwasser-Analyse|Osmosewasser-Analyse/.test(html))
+    throw new Error('Analyse ' + nr + ' nicht gefunden')
   const parsed = parseShareHtml(html, catalog)
-  if (parsed.entries.length === 0 && parsed.unknown.length === 0) throw new Error('Auf der Seite wurden keine Messwerte gefunden')
+  if (parsed.entries.length === 0 && parsed.unknown.length === 0)
+    throw new Error('Auf der Seite wurden keine Messwerte gefunden')
   return parsed
 }

@@ -23,7 +23,17 @@ execSync('npm run build', { stdio: 'inherit' })
 
 console.log('▸ Dateien zusammenstellen …')
 cpSync('dist', staging + '/dist', { recursive: true })
-for (const f of ['index.js', 'db.js', 'suggest.js', 'labparse.js', 'csvimport.js', 'todos.js', 'push.js', 'reminders.js', 'reminder-logic.js']) {
+for (const f of [
+  'index.js',
+  'db.js',
+  'suggest.js',
+  'labparse.js',
+  'csvimport.js',
+  'todos.js',
+  'push.js',
+  'reminders.js',
+  'reminder-logic.js'
+]) {
   cpSync(`server/${f}`, `${staging}/server/${f}`)
 }
 for (const f of ['package.json', 'package-lock.json', 'README.md', 'LICENSE']) {
@@ -45,5 +55,7 @@ if (publish) {
   console.log(`▸ Tag ${gitTag} und GitHub-Release (der Tag-Push startet den Container-Workflow) …`)
   execSync(`git tag -a ${gitTag} -m "Korallabor ${version}"`)
   execSync(`git push origin ${gitTag}`, { stdio: 'inherit' })
-  execSync(`gh release create ${gitTag} ${archive} --title "Korallabor ${version}" --generate-notes`, { stdio: 'inherit' })
+  execSync(`gh release create ${gitTag} ${archive} --title "Korallabor ${version}" --generate-notes`, {
+    stdio: 'inherit'
+  })
 }

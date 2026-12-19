@@ -1,13 +1,13 @@
-import express from 'express'
 import path from 'node:path'
-import { db, seed, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU } from './db.js'
-import { buildSuggestions } from './suggest.js'
-import { parseLabText, fetchShareAnalysis } from './labparse.js'
+import express from 'express'
 import { parseAquaCalculatorCsv } from './csvimport.js'
-import { RHYTHMS, completeTodo, daysUntil, todoStatus } from './todos.js'
-import { TOPICS, publicKey, subscribe, unsubscribe, topicsFor, setTopics, sendTest } from './push.js'
-import { startReminderScheduler } from './reminders.js'
+import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
+import { fetchShareAnalysis, parseLabText } from './labparse.js'
 import { resolveDistDir } from './paths.js'
+import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
+import { startReminderScheduler } from './reminders.js'
+import { buildSuggestions } from './suggest.js'
+import { completeTodo, daysUntil, RHYTHMS, todoStatus } from './todos.js'
 
 seed()
 
@@ -21,9 +21,14 @@ const todayStr = () => new Date().toISOString().slice(0, 10)
 const nowIso = () => new Date().toISOString()
 
 function aquariumOr404(id, res) {
-  const aq = db.prepare(`SELECT a.*, s.brand AS salt_brand, s.name AS salt_name, s.factor AS salt_factor
-    FROM aquariums a LEFT JOIN salts s ON s.id = a.salt_id WHERE a.id = ?`).get(id)
-  if (!aq) { res.status(404).json({ error: 'Aquarium nicht gefunden' }); return null }
+  const aq = db
+    .prepare(`SELECT a.*, s.brand AS salt_brand, s.name AS salt_name, s.factor AS salt_factor
+    FROM aquariums a LEFT JOIN salts s ON s.id = a.salt_id WHERE a.id = ?`)
+    .get(id)
+  if (!aq) {
+    res.status(404).json({ error: 'Aquarium nicht gefunden' })
+    return null
+  }
   return aq
 }
 
@@ -32,23 +37,27 @@ const catalogByKey = () => Object.fromEntries(PARAMETER_CATALOG.map((p) => [p.ke
 function catalogMap() {
   const map = {}
   const cat = catalogByKey()
-  for (const row of db.prepare('SELECT * FROM parameters').all()) map[row.key] = { ...row, optimal: cat[row.key]?.optimal ?? null }
+  for (const row of db.prepare('SELECT * FROM parameters').all())
+    map[row.key] = { ...row, optimal: cat[row.key]?.optimal ?? null }
   return map
 }
 
 function corridorMap(aquariumId) {
   const map = {}
-  for (const row of db.prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ?').all(aquariumId)) map[row.parameter_key] = row
+  for (const row of db.prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ?').all(aquariumId))
+    map[row.parameter_key] = row
   return map
 }
 
 function lastByParam(aquariumId) {
   const map = {}
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(`
     SELECT m.* FROM measurements m
     JOIN (SELECT parameter_key, MAX(measured_at) AS mx FROM measurements WHERE aquarium_id = ? AND medium = 'tank' GROUP BY parameter_key) t
       ON m.parameter_key = t.parameter_key AND m.measured_at = t.mx
-    WHERE m.aquarium_id = ? AND m.medium = 'tank'`).all(aquariumId, aquariumId)
+    WHERE m.aquarium_id = ? AND m.medium = 'tank'`)
+    .all(aquariumId, aquariumId)
   for (const r of rows) map[r.parameter_key] = r
   return map
 }
@@ -63,7 +72,11 @@ function linksByProduct() {
 
 function historyByParam(aquariumId, days = 60) {
   const since = new Date(Date.now() - days * 864e5).toISOString()
-  const rows = db.prepare("SELECT parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at").all(aquariumId, since)
+  const rows = db
+    .prepare(
+      "SELECT parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at"
+    )
+    .all(aquariumId, since)
   const map = {}
   for (const r of rows) (map[r.parameter_key] ||= []).push(r)
   return map
@@ -71,7 +84,9 @@ function historyByParam(aquariumId, days = 60) {
 
 function entriesByProduct(days = 60) {
   const since = new Date(Date.now() - days * 864e5).toISOString()
-  const rows = db.prepare('SELECT product_id, amount_ml, dosed_at FROM dosing_entries WHERE dosed_at >= ? ORDER BY dosed_at').all(since)
+  const rows = db
+    .prepare('SELECT product_id, amount_ml, dosed_at FROM dosing_entries WHERE dosed_at >= ? ORDER BY dosed_at')
+    .all(since)
   const map = {}
   for (const r of rows) (map[r.product_id] ||= []).push(r)
   return map
@@ -87,11 +102,13 @@ function suggestionsFor(aquariumId) {
     catalogByKey: catalogMap(),
     today: todayStr(),
     historyByParam: historyByParam(aquariumId),
-    entriesByProduct: entriesByProduct(),
+    entriesByProduct: entriesByProduct()
   })
 }
 
-function normalizePause(s) { return s && s.length === 10 ? s + 'T23:59:59' : s }
+function normalizePause(s) {
+  return s && s.length === 10 ? s + 'T23:59:59' : s
+}
 
 // Trägt fällige Dosen des Dosierplans automatisch ins Log ein.
 // plan_slots verhindert Doppel-Einträge und das Wiederauferstehen gelöschter Einträge.
@@ -100,7 +117,9 @@ function materializePlan() {
   const products = db.prepare('SELECT * FROM dosing_products WHERE auto_plan = 1 AND daily_target_ml > 0').all()
   const slotExists = db.prepare('SELECT 1 FROM plan_slots WHERE product_id = ? AND slot = ? LIMIT 1')
   const addSlot = db.prepare('INSERT OR IGNORE INTO plan_slots (product_id, slot) VALUES (?, ?)')
-  const addEntry = db.prepare("INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, 'Plan')")
+  const addEntry = db.prepare(
+    "INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, 'Plan')"
+  )
   const dayStart = new Date(now)
   dayStart.setUTCHours(0, 0, 0, 0)
   for (const p of products) {
@@ -124,10 +143,25 @@ function dosingFor(aquariumId) {
   const links = db.prepare('SELECT * FROM dosing_links').all()
   const today = todayStr()
   return products.map((p) => {
-    const todaySum = db.prepare(`SELECT COALESCE(SUM(amount_ml), 0) AS ml FROM dosing_entries WHERE product_id = ? AND substr(dosed_at, 1, 10) = ?`).get(p.id, today).ml
-    const history = db.prepare(`SELECT substr(dosed_at, 1, 10) AS day, SUM(amount_ml) AS ml FROM dosing_entries WHERE product_id = ? GROUP BY day ORDER BY day DESC LIMIT 30`).all(p.id).reverse()
-    const last = db.prepare('SELECT amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 1').get(p.id)
-    const recentEntries = db.prepare('SELECT id, amount_ml, dosed_at, note FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 5').all(p.id)
+    const todaySum = db
+      .prepare(
+        `SELECT COALESCE(SUM(amount_ml), 0) AS ml FROM dosing_entries WHERE product_id = ? AND substr(dosed_at, 1, 10) = ?`
+      )
+      .get(p.id, today).ml
+    const history = db
+      .prepare(
+        `SELECT substr(dosed_at, 1, 10) AS day, SUM(amount_ml) AS ml FROM dosing_entries WHERE product_id = ? GROUP BY day ORDER BY day DESC LIMIT 30`
+      )
+      .all(p.id)
+      .reverse()
+    const last = db
+      .prepare('SELECT amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 1')
+      .get(p.id)
+    const recentEntries = db
+      .prepare(
+        'SELECT id, amount_ml, dosed_at, note FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 5'
+      )
+      .all(p.id)
     return {
       ...p,
       links: links.filter((l) => l.product_id === p.id),
@@ -136,7 +170,7 @@ function dosingFor(aquariumId) {
       last: last || null,
       recentEntries,
       perDose: p.daily_target_ml / Math.max(1, p.doses_per_day || 1),
-      pausedActive: !!p.paused_until && normalizePause(p.paused_until) >= nowIso(),
+      pausedActive: !!p.paused_until && normalizePause(p.paused_until) >= nowIso()
     }
   })
 }
@@ -150,23 +184,33 @@ function serializeParameter(row, aq) {
     acceptable_max: row.acceptable_max ?? cat?.acceptMax ?? null,
     corridor_min: row.corridor_min ?? cat?.min ?? null,
     corridor_max: row.corridor_max ?? cat?.max ?? null,
-    salt_id: aq?.salt_id ?? null,
+    salt_id: aq?.salt_id ?? null
   }
 }
 
 // ---- Aquarien ----
 app.get('/api/aquariums', (req, res) => {
-  res.json(db.prepare(`SELECT a.*, s.brand AS salt_brand, s.name AS salt_name FROM aquariums a LEFT JOIN salts s ON s.id = a.salt_id ORDER BY a.id`).all())
+  res.json(
+    db
+      .prepare(
+        `SELECT a.*, s.brand AS salt_brand, s.name AS salt_name FROM aquariums a LEFT JOIN salts s ON s.id = a.salt_id ORDER BY a.id`
+      )
+      .all()
+  )
 })
 
 app.post('/api/aquariums', (req, res) => {
   const { name, volume_liters, salt_id, reminder_days } = req.body || {}
   if (!name) return res.status(400).json({ error: 'Name fehlt' })
-  const r = db.prepare('INSERT INTO aquariums (name, volume_liters, salt_id, reminder_days) VALUES (?, ?, ?, ?)')
+  const r = db
+    .prepare('INSERT INTO aquariums (name, volume_liters, salt_id, reminder_days) VALUES (?, ?, ?, ?)')
     .run(name, Number(volume_liters) || 100, salt_id ?? null, Number(reminder_days) || 7)
   const id = Number(r.lastInsertRowid)
-  const ins = db.prepare('INSERT OR IGNORE INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max, acceptable_min, acceptable_max) VALUES (?, ?, ?, ?, ?, ?)')
-  for (const p of PARAMETER_CATALOG) ins.run(id, p.key, p.min ?? null, p.max ?? null, p.acceptMin ?? null, p.acceptMax ?? null)
+  const ins = db.prepare(
+    'INSERT OR IGNORE INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max, acceptable_min, acceptable_max) VALUES (?, ?, ?, ?, ?, ?)'
+  )
+  for (const p of PARAMETER_CATALOG)
+    ins.run(id, p.key, p.min ?? null, p.max ?? null, p.acceptMin ?? null, p.acceptMax ?? null)
   res.status(201).json(db.prepare('SELECT * FROM aquariums WHERE id = ?').get(id))
 })
 
@@ -179,7 +223,7 @@ app.put('/api/aquariums/:id', (req, res) => {
     volume_liters != null ? Number(volume_liters) : aq.volume_liters,
     salt_id !== undefined ? salt_id : aq.salt_id,
     reminder_days != null ? Number(reminder_days) : aq.reminder_days,
-    aq.id,
+    aq.id
   )
   res.json(db.prepare('SELECT * FROM aquariums WHERE id = ?').get(aq.id))
 })
@@ -188,10 +232,12 @@ app.put('/api/aquariums/:id', (req, res) => {
 app.get('/api/aquariums/:id/parameters', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(`
     SELECT p.*, ap.corridor_min, ap.corridor_max, ap.acceptable_min, ap.acceptable_max
     FROM parameters p LEFT JOIN aquarium_parameters ap ON ap.parameter_key = p.key AND ap.aquarium_id = ?
-    ORDER BY p.sort`).all(aq.id)
+    ORDER BY p.sort`)
+    .all(aq.id)
   res.json(rows.map((r) => serializeParameter(r, aq)))
 })
 
@@ -199,15 +245,24 @@ app.put('/api/aquariums/:id/parameters/:key', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   const { corridor_min, corridor_max, acceptable_min, acceptable_max } = req.body || {}
-  const cur = db.prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ? AND parameter_key = ?').get(aq.id, req.params.key) || {}
+  const cur =
+    db
+      .prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ? AND parameter_key = ?')
+      .get(aq.id, req.params.key) || {}
   db.prepare(`INSERT INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max, acceptable_min, acceptable_max) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(aquarium_id, parameter_key) DO UPDATE SET corridor_min = excluded.corridor_min, corridor_max = excluded.corridor_max, acceptable_min = excluded.acceptable_min, acceptable_max = excluded.acceptable_max`)
-    .run(aq.id, req.params.key,
-      corridor_min !== undefined ? corridor_min : cur.corridor_min ?? null,
-      corridor_max !== undefined ? corridor_max : cur.corridor_max ?? null,
-      acceptable_min !== undefined ? acceptable_min : cur.acceptable_min ?? null,
-      acceptable_max !== undefined ? acceptable_max : cur.acceptable_max ?? null)
-  res.json(db.prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ? AND parameter_key = ?').get(aq.id, req.params.key))
+    ON CONFLICT(aquarium_id, parameter_key) DO UPDATE SET corridor_min = excluded.corridor_min, corridor_max = excluded.corridor_max, acceptable_min = excluded.acceptable_min, acceptable_max = excluded.acceptable_max`).run(
+    aq.id,
+    req.params.key,
+    corridor_min !== undefined ? corridor_min : (cur.corridor_min ?? null),
+    corridor_max !== undefined ? corridor_max : (cur.corridor_max ?? null),
+    acceptable_min !== undefined ? acceptable_min : (cur.acceptable_min ?? null),
+    acceptable_max !== undefined ? acceptable_max : (cur.acceptable_max ?? null)
+  )
+  res.json(
+    db
+      .prepare('SELECT * FROM aquarium_parameters WHERE aquarium_id = ? AND parameter_key = ?')
+      .get(aq.id, req.params.key)
+  )
 })
 
 // ---- Messungen ----
@@ -217,10 +272,22 @@ app.get('/api/aquariums/:id/measurements', (req, res) => {
   const { parameter, days, limit, source, medium } = req.query
   const where = ['aquarium_id = ?']
   const args = [aq.id]
-  if (parameter) { where.push('parameter_key = ?'); args.push(String(parameter)) }
-  if (source) { where.push('source = ?'); args.push(String(source)) }
-  if (medium) { where.push('medium = ?'); args.push(String(medium)) }
-  if (days) { where.push('measured_at >= ?'); args.push(new Date(Date.now() - Number(days) * 864e5).toISOString()) }
+  if (parameter) {
+    where.push('parameter_key = ?')
+    args.push(String(parameter))
+  }
+  if (source) {
+    where.push('source = ?')
+    args.push(String(source))
+  }
+  if (medium) {
+    where.push('medium = ?')
+    args.push(String(medium))
+  }
+  if (days) {
+    where.push('measured_at >= ?')
+    args.push(new Date(Date.now() - Number(days) * 864e5).toISOString())
+  }
   let sql = `SELECT * FROM measurements WHERE ${where.join(' AND ')} ORDER BY measured_at DESC`
   if (limit) sql += ' LIMIT ' + Math.max(1, Math.min(1000, Number(limit)))
   res.json(db.prepare(sql).all(...args))
@@ -230,11 +297,14 @@ app.post('/api/aquariums/:id/measurements', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   const { measured_at, note, entries, source, reference, medium } = req.body || {}
-  if (!Array.isArray(entries) || entries.length === 0) return res.status(400).json({ error: 'Keine Messwerte übergeben' })
+  if (!Array.isArray(entries) || entries.length === 0)
+    return res.status(400).json({ error: 'Keine Messwerte übergeben' })
   const at = measured_at || nowIso()
   const src = source === 'lab' ? 'lab' : 'manual'
   const med = medium === 'osmosis' ? 'osmosis' : 'tank'
-  const ins = db.prepare('INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+  const ins = db.prepare(
+    'INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  )
   const ids = []
   for (const e of entries) {
     if (e.value == null || e.value === '' || Number.isNaN(Number(e.value))) continue
@@ -285,10 +355,13 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
   } else {
     return res.status(400).json({ error: 'Weder Analyse-Text noch Proben-Nummer übergeben' })
   }
-  if (entries.length === 0) return res.status(400).json({ error: 'Keine bekannten Messwerte im Text gefunden', unknown })
+  if (entries.length === 0)
+    return res.status(400).json({ error: 'Keine bekannten Messwerte im Text gefunden', unknown })
   const at = measured_at || nowIso()
   const med = medium === 'osmosis' ? 'osmosis' : 'tank'
-  const ins = db.prepare(`INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, 'lab', ?, ?)`)
+  const ins = db.prepare(
+    `INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference, medium) VALUES (?, ?, ?, ?, ?, 'lab', ?, ?)`
+  )
   const ids = []
   for (const e of entries) {
     const note = e.belowLimit ? 'unter Nachweisgrenze' : null
@@ -323,18 +396,25 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
     last: dates[dates.length - 1] ?? null,
     perParameter,
     mappedColumns: parsed.mappedColumns,
-    skippedRows: parsed.skippedRows.length,
+    skippedRows: parsed.skippedRows.length
   }
 
   if (dryRun) return res.json({ dryRun: true, ...summary, sample: parsed.records.slice(0, 8) })
 
-  const exists = db.prepare('SELECT 1 FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND measured_at = ? AND value = ? LIMIT 1')
-  const ins = db.prepare("INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, medium) VALUES (?, ?, ?, ?, 'Aqua Calculator-Import', 'manual', 'tank')")
+  const exists = db.prepare(
+    'SELECT 1 FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND measured_at = ? AND value = ? LIMIT 1'
+  )
+  const ins = db.prepare(
+    "INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, medium) VALUES (?, ?, ?, ?, 'Aqua Calculator-Import', 'manual', 'tank')"
+  )
   let inserted = 0
   let duplicates = 0
   for (const r of parsed.records) {
     for (const [key, v] of Object.entries(r.values)) {
-      if (exists.get(aq.id, key, r.measured_at, v)) { duplicates++; continue }
+      if (exists.get(aq.id, key, r.measured_at, v)) {
+        duplicates++
+        continue
+      }
       ins.run(aq.id, key, v, r.measured_at)
       inserted++
     }
@@ -351,10 +431,23 @@ app.get('/api/aquariums/:id/dosing', (req, res) => {
 })
 
 app.post('/api/dosing/products', (req, res) => {
-  const { aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } = req.body || {}
+  const { aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } =
+    req.body || {}
   if (!aquarium_id || !name) return res.status(400).json({ error: 'aquarium_id und name sind Pflicht' })
-  const r = db.prepare('INSERT INTO dosing_products (aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(aquarium_id, name, kind === 'additional' ? 'additional' : 'linked', Number(daily_target_ml) || 0, Math.max(1, Number(doses_per_day) || 1), auto_plan === 0 || auto_plan === false ? 0 : 1, paused_until || null, note || null)
+  const r = db
+    .prepare(
+      'INSERT INTO dosing_products (aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+    .run(
+      aquarium_id,
+      name,
+      kind === 'additional' ? 'additional' : 'linked',
+      Number(daily_target_ml) || 0,
+      Math.max(1, Number(doses_per_day) || 1),
+      auto_plan === 0 || auto_plan === false ? 0 : 1,
+      paused_until || null,
+      note || null
+    )
   const id = Number(r.lastInsertRowid)
   const ins = db.prepare('INSERT INTO dosing_links (product_id, parameter_key, effect_per_ml) VALUES (?, ?, ?)')
   for (const l of links || []) ins.run(id, l.parameter_key, Number(l.effect_per_ml) || 0)
@@ -366,16 +459,18 @@ app.put('/api/dosing/products/:id', (req, res) => {
   if (!p) return res.status(404).json({ error: 'Komponente nicht gefunden' })
   const { name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } = req.body || {}
   const nextAuto = auto_plan != null ? (auto_plan ? 1 : 0) : (p.auto_plan ?? 1)
-  const nextDoses = doses_per_day != null ? Math.max(1, Number(doses_per_day)) : (p.doses_per_day || 1)
-  db.prepare('UPDATE dosing_products SET name = ?, kind = ?, daily_target_ml = ?, doses_per_day = ?, auto_plan = ?, paused_until = ?, note = ? WHERE id = ?').run(
+  const nextDoses = doses_per_day != null ? Math.max(1, Number(doses_per_day)) : p.doses_per_day || 1
+  db.prepare(
+    'UPDATE dosing_products SET name = ?, kind = ?, daily_target_ml = ?, doses_per_day = ?, auto_plan = ?, paused_until = ?, note = ? WHERE id = ?'
+  ).run(
     name ?? p.name,
     (kind ?? p.kind) === 'additional' ? 'additional' : 'linked',
     daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml,
     nextDoses,
     nextAuto,
-    paused_until !== undefined ? (paused_until || null) : p.paused_until,
+    paused_until !== undefined ? paused_until || null : p.paused_until,
     note !== undefined ? note : p.note,
-    p.id,
+    p.id
   )
   if (nextAuto === 1 && !Number(p.auto_plan)) {
     // Beim Einschalten heute nichts rückwirkend buchen - sonst stünden bereits manuell
@@ -409,10 +504,14 @@ app.post('/api/dosing/products/:id/entries', (req, res) => {
   if (amount_ml == null) return res.status(400).json({ error: 'amount_ml fehlt' })
   // Doppelklick-Schutz: identische Menge innerhalb von 3 Sekunden nicht doppelt speichern
   const cutoff = new Date(Date.now() - 3000).toISOString()
-  const recent = db.prepare('SELECT * FROM dosing_entries WHERE product_id = ? AND amount_ml = ? AND dosed_at >= ? ORDER BY id DESC LIMIT 1')
+  const recent = db
+    .prepare(
+      'SELECT * FROM dosing_entries WHERE product_id = ? AND amount_ml = ? AND dosed_at >= ? ORDER BY id DESC LIMIT 1'
+    )
     .get(p.id, Number(amount_ml), cutoff)
   if (recent) return res.json({ ...recent, deduplicated: true })
-  const r = db.prepare('INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, ?)')
+  const r = db
+    .prepare('INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, ?)')
     .run(p.id, Number(amount_ml), dosed_at || nowIso(), note || null)
   res.status(201).json(db.prepare('SELECT * FROM dosing_entries WHERE id = ?').get(Number(r.lastInsertRowid)))
 })
@@ -439,7 +538,9 @@ app.post('/api/dosing/products/:id/apply-suggestion', (req, res) => {
     pausedUntil = new Date(Date.now() + Number(pauseDays) * 864e5).toISOString()
   }
   db.prepare('UPDATE dosing_products SET daily_target_ml = ?, paused_until = ? WHERE id = ?').run(
-    daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml, pausedUntil, p.id,
+    daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml,
+    pausedUntil,
+    p.id
   )
   res.json(db.prepare('SELECT * FROM dosing_products WHERE id = ?').get(p.id))
 })
@@ -452,7 +553,8 @@ app.get('/api/salts', (req, res) => {
 app.post('/api/salts', (req, res) => {
   const { brand, name, factor, note } = req.body || {}
   if (!brand || !name) return res.status(400).json({ error: 'Marke und Name sind Pflicht' })
-  const r = db.prepare('INSERT INTO salts (brand, name, factor, note) VALUES (?, ?, ?, ?)')
+  const r = db
+    .prepare('INSERT INTO salts (brand, name, factor, note) VALUES (?, ?, ?, ?)')
     .run(brand, name, Number(factor) || SALT_GRAMS_PER_LITER_PER_PSU, note || null)
   res.status(201).json(db.prepare('SELECT * FROM salts WHERE id = ?').get(Number(r.lastInsertRowid)))
 })
@@ -465,7 +567,13 @@ app.delete('/api/salts/:id', (req, res) => {
 app.get('/api/aquariums/:id/water-changes', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  res.json(db.prepare(`SELECT w.*, s.brand AS salt_brand, s.name AS salt_name FROM water_changes w LEFT JOIN salts s ON s.id = w.salt_id WHERE w.aquarium_id = ? ORDER BY w.changed_at DESC`).all(aq.id))
+  res.json(
+    db
+      .prepare(
+        `SELECT w.*, s.brand AS salt_brand, s.name AS salt_name FROM water_changes w LEFT JOIN salts s ON s.id = w.salt_id WHERE w.aquarium_id = ? ORDER BY w.changed_at DESC`
+      )
+      .all(aq.id)
+  )
 })
 
 app.post('/api/aquariums/:id/water-changes', (req, res) => {
@@ -473,8 +581,19 @@ app.post('/api/aquariums/:id/water-changes', (req, res) => {
   if (!aq) return
   const { liters, salt_id, salinity_before, salinity_after, note, changed_at } = req.body || {}
   if (liters == null) return res.status(400).json({ error: 'liters fehlt' })
-  const r = db.prepare('INSERT INTO water_changes (aquarium_id, liters, salt_id, salinity_before, salinity_after, note, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(aq.id, Number(liters), salt_id ?? aq.salt_id ?? null, salinity_before ?? null, salinity_after ?? null, note || null, changed_at || nowIso())
+  const r = db
+    .prepare(
+      'INSERT INTO water_changes (aquarium_id, liters, salt_id, salinity_before, salinity_after, note, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )
+    .run(
+      aq.id,
+      Number(liters),
+      salt_id ?? aq.salt_id ?? null,
+      salinity_before ?? null,
+      salinity_after ?? null,
+      note || null,
+      changed_at || nowIso()
+    )
   res.status(201).json(db.prepare('SELECT * FROM water_changes WHERE id = ?').get(Number(r.lastInsertRowid)))
 })
 
@@ -492,7 +611,12 @@ app.get('/api/aquariums/:id/todos', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   const today = todayStr()
-  res.json(db.prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, id').all(aq.id).map((t) => serializeTodo(t, today)))
+  res.json(
+    db
+      .prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, id')
+      .all(aq.id)
+      .map((t) => serializeTodo(t, today))
+  )
 })
 
 app.post('/api/aquariums/:id/todos', (req, res) => {
@@ -503,9 +627,12 @@ app.post('/api/aquariums/:id/todos', (req, res) => {
   if (rhythm != null && !RHYTHMS.includes(rhythm)) return res.status(400).json({ error: 'Unbekannter Rhythmus' })
   const md = mode === 'fixed' ? 'fixed' : 'interval'
   const today = todayStr()
-  const anchor = md === 'fixed' ? (anchor_at || next_due_at || today) : null
+  const anchor = md === 'fixed' ? anchor_at || next_due_at || today : null
   const due = next_due_at || anchor || today
-  const r = db.prepare('INSERT INTO todos (aquarium_id, title, note, rhythm, mode, anchor_at, next_due_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  const r = db
+    .prepare(
+      'INSERT INTO todos (aquarium_id, title, note, rhythm, mode, anchor_at, next_due_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )
     .run(aq.id, title, note || null, rhythm || 'weekly', md, anchor, due)
   res.status(201).json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(Number(r.lastInsertRowid))))
 })
@@ -520,8 +647,9 @@ app.put('/api/todos/:id', (req, res) => {
   let anchor = anchor_at !== undefined ? anchor_at : t.anchor_at
   if (md === 'fixed' && !anchor) anchor = due
   if (md === 'interval') anchor = null
-  db.prepare('UPDATE todos SET title = ?, note = ?, rhythm = ?, mode = ?, anchor_at = ?, next_due_at = ? WHERE id = ?')
-    .run(title ?? t.title, note !== undefined ? note : t.note, rhythm ?? t.rhythm, md, anchor, due, t.id)
+  db.prepare(
+    'UPDATE todos SET title = ?, note = ?, rhythm = ?, mode = ?, anchor_at = ?, next_due_at = ? WHERE id = ?'
+  ).run(title ?? t.title, note !== undefined ? note : t.note, rhythm ?? t.rhythm, md, anchor, due, t.id)
   res.json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(t.id)))
 })
 
@@ -530,7 +658,11 @@ app.post('/api/todos/:id/complete', (req, res) => {
   if (!t) return res.status(404).json({ error: 'Aufgabe nicht gefunden' })
   const today = todayStr()
   const { next_due_at, last_done_at } = completeTodo(t, today)
-  db.prepare('UPDATE todos SET next_due_at = ?, last_done_at = ?, done_count = done_count + 1 WHERE id = ?').run(next_due_at, last_done_at, t.id)
+  db.prepare('UPDATE todos SET next_due_at = ?, last_done_at = ?, done_count = done_count + 1 WHERE id = ?').run(
+    next_due_at,
+    last_done_at,
+    t.id
+  )
   res.json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(t.id)))
 })
 
@@ -541,8 +673,10 @@ app.delete('/api/todos/:id', (req, res) => {
 
 // ---- Übersicht ----
 function consumptionFor(aquariumId) {
-  const rows = db.prepare(`SELECT d.name, d.daily_target_ml, d.paused_until, l.parameter_key, l.effect_per_ml
-    FROM dosing_products d JOIN dosing_links l ON l.product_id = d.id WHERE d.aquarium_id = ?`).all(aquariumId)
+  const rows = db
+    .prepare(`SELECT d.name, d.daily_target_ml, d.paused_until, l.parameter_key, l.effect_per_ml
+    FROM dosing_products d JOIN dosing_links l ON l.product_id = d.id WHERE d.aquarium_id = ?`)
+    .all(aquariumId)
   const today = todayStr()
   const map = {}
   for (const r of rows) {
@@ -557,7 +691,7 @@ function consumptionFor(aquariumId) {
     ...e,
     short: cat[e.parameter_key]?.short ?? e.parameter_key,
     label: cat[e.parameter_key]?.label ?? e.parameter_key,
-    unit: cat[e.parameter_key]?.unit ?? '',
+    unit: cat[e.parameter_key]?.unit ?? ''
   }))
 }
 
@@ -565,18 +699,31 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
   materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(`
     SELECT p.*, ap.corridor_min, ap.corridor_max, ap.acceptable_min, ap.acceptable_max
     FROM parameters p LEFT JOIN aquarium_parameters ap ON ap.parameter_key = p.key AND ap.aquarium_id = ?
-    ORDER BY p.sort`).all(aq.id)
+    ORDER BY p.sort`)
+    .all(aq.id)
   const last = lastByParam(aq.id)
   const params = rows.map((p) => {
-    const spark = db.prepare("SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14").all(aq.id, p.key).reverse()
+    const spark = db
+      .prepare(
+        "SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
+      )
+      .all(aq.id, p.key)
+      .reverse()
     return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
   })
-  const recent = db.prepare("SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10").all(aq.id)
+  const recent = db
+    .prepare(
+      "SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"
+    )
+    .all(aq.id)
   const lastMeasurementAt = recent[0]?.measured_at ?? null
-  const nextDueAt = lastMeasurementAt ? new Date(new Date(lastMeasurementAt).getTime() + aq.reminder_days * 864e5).toISOString() : null
+  const nextDueAt = lastMeasurementAt
+    ? new Date(new Date(lastMeasurementAt).getTime() + aq.reminder_days * 864e5).toISOString()
+    : null
   res.json({
     aquarium: aq,
     parameters: params,
@@ -585,12 +732,17 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     recent,
     today: todayStr(),
     consumption: consumptionFor(aq.id),
-    reminder: { days: aq.reminder_days, lastMeasurementAt, nextDueAt, due: nextDueAt ? nextDueAt <= nowIso() : true },
+    reminder: { days: aq.reminder_days, lastMeasurementAt, nextDueAt, due: nextDueAt ? nextDueAt <= nowIso() : true }
   })
 })
 
 app.get('/api/parameters', (req, res) => {
-  res.json(db.prepare('SELECT * FROM parameters ORDER BY sort').all().map((r) => ({ ...r, ...catalogByKey()[r.key] })))
+  res.json(
+    db
+      .prepare('SELECT * FROM parameters ORDER BY sort')
+      .all()
+      .map((r) => ({ ...r, ...catalogByKey()[r.key] }))
+  )
 })
 
 app.get('/api/ready2reef', (req, res) => {

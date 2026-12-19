@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Aquarium, Salt as SaltType, WaterChange } from '../types'
 import { fmtDate, fmtDateTime, fmtNum } from '../lib/format'
+import type { Aquarium, Salt as SaltType, WaterChange } from '../types'
 
 const DEFAULT_FACTOR = 1.1142857142857
 
@@ -23,7 +23,12 @@ export default function Salt() {
   async function load() {
     if (!selectedId) return
     try {
-      const [aqList, sl, wc, params] = await Promise.all([api.aquariums(), api.salts(), api.waterChanges(selectedId), api.parameters(selectedId)])
+      const [aqList, sl, wc, params] = await Promise.all([
+        api.aquariums(),
+        api.salts(),
+        api.waterChanges(selectedId),
+        api.parameters(selectedId)
+      ])
       const mine = aqList.find((a) => a.id === selectedId) || null
       setAq(mine)
       setSalts(sl)
@@ -43,7 +48,9 @@ export default function Salt() {
     }
   }
 
-  useEffect(() => { load() }, [selectedId])
+  useEffect(() => {
+    load()
+  }, [selectedId])
 
   const num = (s: string) => Number(s.replace(',', '.'))
   const cur = num(current)
@@ -58,10 +65,16 @@ export default function Salt() {
       result = { tone: 'ok', text: 'Salinität passt zum Zielwert – nichts zu tun.' }
     } else if (tgt > cur) {
       const grams = (tgt - cur) * vol * factor
-      result = { tone: 'low', text: `${fmtNum(grams, 0)} g Salz (${selectedSalt ? `${selectedSalt.brand} ${selectedSalt.name}` : 'gewähltes Salz'}) langsam in ${fmtNum(vol, 0)} l aufgelöst zugeben.` }
+      result = {
+        tone: 'low',
+        text: `${fmtNum(grams, 0)} g Salz (${selectedSalt ? `${selectedSalt.brand} ${selectedSalt.name}` : 'gewähltes Salz'}) langsam in ${fmtNum(vol, 0)} l aufgelöst zugeben.`
+      }
     } else {
       const liters = ((cur - tgt) * vol) / cur
-      result = { tone: 'high', text: `Salinität senken: ca. ${fmtNum(liters, 1)} l Wasser durch Osmosewasser ersetzen (Wasserwechsel).` }
+      result = {
+        tone: 'high',
+        text: `Salinität senken: ca. ${fmtNum(liters, 1)} l Wasser durch Osmosewasser ersetzen (Wasserwechsel).`
+      }
     }
   }
 
@@ -74,7 +87,7 @@ export default function Salt() {
         salt_id: saltId ? Number(saltId) : null,
         salinity_before: Number.isFinite(cur) ? cur : null,
         salinity_after: Number.isFinite(tgt) ? tgt : null,
-        note: wcNote || undefined,
+        note: wcNote || undefined
       })
       setWcLiters('')
       setWcNote('')
@@ -95,7 +108,10 @@ export default function Salt() {
       <div className="page-head">
         <div>
           <h1>Salz &amp; Wasserwechsel</h1>
-          <div className="sub">{aq ? `${aq.name} · ${fmtNum(aq.volume_liters, 0)} Liter` : ''} · Salinität angleichen nach dem Fauna-Marin-Salzrechner</div>
+          <div className="sub">
+            {aq ? `${aq.name} · ${fmtNum(aq.volume_liters, 0)} Liter` : ''} · Salinität angleichen nach dem
+            Fauna-Marin-Salzrechner
+          </div>
         </div>
       </div>
 
@@ -106,8 +122,17 @@ export default function Salt() {
           <div className="form-grid">
             <div className="field">
               <label>Ist-Salinität (psu)</label>
-              <input className="input" value={current} onChange={(e) => setCurrent(e.target.value)} inputMode="decimal" />
-              {lastSalAt && <div className="muted" style={{ fontSize: 12 }}>letzte Messung vom {fmtDate(lastSalAt)}</div>}
+              <input
+                className="input"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+                inputMode="decimal"
+              />
+              {lastSalAt && (
+                <div className="muted" style={{ fontSize: 12 }}>
+                  letzte Messung vom {fmtDate(lastSalAt)}
+                </div>
+              )}
             </div>
             <div className="field">
               <label>Ziel-Salinität (psu)</label>
@@ -121,12 +146,18 @@ export default function Salt() {
               <label>Salz</label>
               <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
                 <option value="">– Standardfaktor –</option>
-                {salts.map((s) => <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>)}
+                {salts.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.brand} · {s.name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
           {result && <div className={'callout ' + result.tone}>{result.text}</div>}
-          {!result && <div className="empty">Werte eingeben, um die Salzmenge oder den Wasserwechsel zu berechnen.</div>}
+          {!result && (
+            <div className="empty">Werte eingeben, um die Salzmenge oder den Wasserwechsel zu berechnen.</div>
+          )}
         </div>
 
         <form className="card" onSubmit={addChange}>
@@ -135,37 +166,76 @@ export default function Salt() {
           <div className="form-grid">
             <div className="field">
               <label>Menge (Liter)</label>
-              <input className="input" value={wcLiters} onChange={(e) => setWcLiters(e.target.value)} inputMode="decimal" placeholder="z. B. 24" />
+              <input
+                className="input"
+                value={wcLiters}
+                onChange={(e) => setWcLiters(e.target.value)}
+                inputMode="decimal"
+                placeholder="z. B. 24"
+              />
             </div>
             <div className="field">
               <label>Salz</label>
               <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
                 <option value="">– kein Salz –</option>
-                {salts.map((s) => <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>)}
+                {salts.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.brand} · {s.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
               <label>Notiz</label>
-              <input className="input" value={wcNote} onChange={(e) => setWcNote(e.target.value)} placeholder="optional" />
+              <input
+                className="input"
+                value={wcNote}
+                onChange={(e) => setWcNote(e.target.value)}
+                placeholder="optional"
+              />
             </div>
           </div>
-          <button className="btn primary" type="submit">Wechsel speichern</button>
+          <button className="btn primary" type="submit">
+            Wechsel speichern
+          </button>
           <div className="table-scroll">
-          <table className="tbl" style={{ marginTop: 12 }}>
-            <thead><tr><th>Datum</th><th className="num">Liter</th><th>Salz</th><th>Salinität</th><th /></tr></thead>
-            <tbody>
-              {changes.map((w) => (
-                <tr key={w.id}>
-                  <td className="muted">{fmtDateTime(w.changed_at)}</td>
-                  <td className="num">{fmtNum(w.liters, 0)} l</td>
-                  <td>{w.salt_brand ? `${w.salt_brand} ${w.salt_name}` : '–'}</td>
-                  <td className="muted">{w.salinity_before != null ? `${fmtNum(w.salinity_before)} → ${fmtNum(w.salinity_after)} psu` : '–'}</td>
-                  <td className="num"><button className="btn ghost small danger" type="button" onClick={() => removeChange(w.id)}>Löschen</button></td>
+            <table className="tbl" style={{ marginTop: 12 }}>
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th className="num">Liter</th>
+                  <th>Salz</th>
+                  <th>Salinität</th>
+                  <th />
                 </tr>
-              ))}
-              {changes.length === 0 && <tr><td colSpan={5} className="muted">Noch keine Wasserwechsel erfasst.</td></tr>}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {changes.map((w) => (
+                  <tr key={w.id}>
+                    <td className="muted">{fmtDateTime(w.changed_at)}</td>
+                    <td className="num">{fmtNum(w.liters, 0)} l</td>
+                    <td>{w.salt_brand ? `${w.salt_brand} ${w.salt_name}` : '–'}</td>
+                    <td className="muted">
+                      {w.salinity_before != null
+                        ? `${fmtNum(w.salinity_before)} → ${fmtNum(w.salinity_after)} psu`
+                        : '–'}
+                    </td>
+                    <td className="num">
+                      <button className="btn ghost small danger" type="button" onClick={() => removeChange(w.id)}>
+                        Löschen
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {changes.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="muted">
+                      Noch keine Wasserwechsel erfasst.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </form>
 
@@ -174,7 +244,10 @@ export default function Salt() {
           <ul className="muted" style={{ fontSize: 13, margin: 0, paddingLeft: 18 }}>
             <li>Beim Erhöhen Salz langsam und aufgelöst zugeben – nie direkt ins Becken schütten.</li>
             <li>Zum Senken wird Beckenwasser durch Osmosewasser ersetzt; das Volumen bleibt dabei gleich.</li>
-            <li>Der Faktor {fmtNum(DEFAULT_FACTOR, 4)} g/l/psu stammt aus dem Fauna-Marin-Rechner; salzspezifische Abweichungen lassen sich pro Salz einstellen.</li>
+            <li>
+              Der Faktor {fmtNum(DEFAULT_FACTOR, 4)} g/l/psu stammt aus dem Fauna-Marin-Rechner; salzspezifische
+              Abweichungen lassen sich pro Salz einstellen.
+            </li>
             <li>Die Faustformel ist eine Schätzung – immer mit der Spindel oder dem Refraktometer nachmessen.</li>
           </ul>
         </div>

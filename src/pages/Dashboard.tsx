@@ -2,12 +2,21 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Measurement, Overview, Todo } from '../types'
-import ParameterTile from '../components/ParameterTile'
 import CorridorChart from '../components/CorridorChart'
 import ParameterModal from '../components/ParameterModal'
-import { corridorStatus, fmtDate, fmtDateTime, fmtDaysUntil, fmtNum, fmtPause, fmtRelative, statusLabel } from '../lib/format'
+import ParameterTile from '../components/ParameterTile'
+import {
+  corridorStatus,
+  fmtDate,
+  fmtDateTime,
+  fmtDaysUntil,
+  fmtNum,
+  fmtPause,
+  fmtRelative,
+  statusLabel
+} from '../lib/format'
 import { rhythmLabel } from '../lib/todos'
+import type { Measurement, Overview, Todo } from '../types'
 
 export default function Dashboard() {
   const { selectedId, refreshTodos } = useAquarium()
@@ -54,9 +63,15 @@ export default function Dashboard() {
     await refreshTodos()
   }
 
-  useEffect(() => { load() }, [selectedId])
-  useEffect(() => { loadSeries() }, [selectedId, chartParam])
-  useEffect(() => { loadTodos() }, [selectedId])
+  useEffect(() => {
+    load()
+  }, [selectedId])
+  useEffect(() => {
+    loadSeries()
+  }, [selectedId, chartParam])
+  useEffect(() => {
+    loadTodos()
+  }, [selectedId])
 
   async function applySuggestion(productId: number, daily_target_ml: number, pauseDays: number) {
     await api.applySuggestion(productId, { daily_target_ml, pauseDays })
@@ -80,7 +95,10 @@ export default function Dashboard() {
   const measuredCount = ov.parameters.filter((p) => p.last).length
   const todoOpen = todos.filter((t) => t.status !== 'pending').length
   const todoOverdue = todos.filter((t) => t.status === 'overdue').length
-  const shownTodos = [...todos.filter((t) => t.status !== 'pending'), ...todos.filter((t) => t.status === 'pending')].slice(0, 3)
+  const shownTodos = [
+    ...todos.filter((t) => t.status !== 'pending'),
+    ...todos.filter((t) => t.status === 'pending')
+  ].slice(0, 3)
 
   return (
     <>
@@ -91,20 +109,29 @@ export default function Dashboard() {
           <h1>Übersicht</h1>
           <div className="sub">
             {ov.aquarium.name} · {fmtNum(ov.aquarium.volume_liters, 0)} Liter
-            {ov.aquarium.salt_name && <> · Salz: {ov.aquarium.salt_brand} {ov.aquarium.salt_name}</>}
+            {ov.aquarium.salt_name && (
+              <>
+                {' '}
+                · Salz: {ov.aquarium.salt_brand} {ov.aquarium.salt_name}
+              </>
+            )}
             {ov.recent[0] && <> · letzte Messung {fmtRelative(ov.recent[0].measured_at)}</>}
           </div>
         </div>
         <div className="row">
           <span className="badge ok">{measuredCount} Parameter mit Wert</span>
-          <span className={'badge ' + (outside > 0 ? 'high' : 'ok')}>{outside > 0 ? `${outside} außerhalb des Korridors` : 'alles im Korridor'}</span>
+          <span className={'badge ' + (outside > 0 ? 'high' : 'ok')}>
+            {outside > 0 ? `${outside} außerhalb des Korridors` : 'alles im Korridor'}
+          </span>
         </div>
       </div>
 
       {ov.reminder.due && (
         <div className="callout low" style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
           <span>Messung fällig – das Erinnerungsintervall ({ov.reminder.days} Tage) ist erreicht.</span>
-          <button className="btn small" onClick={() => navigate('/messung/neu')}>Jetzt messen</button>
+          <button className="btn small" onClick={() => navigate('/messung/neu')}>
+            Jetzt messen
+          </button>
         </div>
       )}
 
@@ -112,7 +139,15 @@ export default function Dashboard() {
         {ov.parameters
           .filter((p) => p.last || p.corridor_min != null || p.corridor_max != null)
           .map((p) => (
-            <ParameterTile key={p.key} p={p} selected={p.key === chartParam} onClick={() => { setChartParam(p.key); setDetailKey(p.key) }} />
+            <ParameterTile
+              key={p.key}
+              p={p}
+              selected={p.key === chartParam}
+              onClick={() => {
+                setChartParam(p.key)
+                setDetailKey(p.key)
+              }}
+            />
           ))}
       </div>
 
@@ -122,10 +157,15 @@ export default function Dashboard() {
             <div className="row">
               <div>
                 <h2>{chartMeta ? `${chartMeta.short} · ${chartMeta.label}` : chartParam} – Verlauf</h2>
-                <div className="card-sub">letzte 90 Tage · grün = Korridor, gelb = akzeptabler Bereich{chartMeta?.optimal != null ? ', gestrichelt = Optimalwert' : ''}</div>
+                <div className="card-sub">
+                  letzte 90 Tage · grün = Korridor, gelb = akzeptabler Bereich
+                  {chartMeta?.optimal != null ? ', gestrichelt = Optimalwert' : ''}
+                </div>
               </div>
               <span className="spacer" />
-              <button className="btn small ghost" onClick={() => navigate('/messungen')}>Alle Messungen</button>
+              <button className="btn small ghost" onClick={() => navigate('/messungen')}>
+                Alle Messungen
+              </button>
             </div>
             <CorridorChart
               data={[...series].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
@@ -142,27 +182,55 @@ export default function Dashboard() {
             <h2>Letzte Messungen</h2>
             <div className="card-sub">die zuletzt erfassten Werte</div>
             <div className="table-scroll">
-            <table className="tbl">
-              <thead>
-                <tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Datum</th></tr>
-              </thead>
-              <tbody>
-                {ov.recent.map((m) => {
-                  const meta = metaByKey[m.parameter_key]
-                  const st = corridorStatus(m.value, meta?.corridor_min, meta?.corridor_max, meta?.acceptable_min, meta?.acceptable_max)
-                  return (
-                    <tr key={m.id}>
-                      <td>{meta ? `${meta.short} · ${meta.label}` : m.parameter_key}</td>
-                      <td className="num">{fmtNum(m.value)} {meta?.unit}</td>
-                      <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
-                      <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
-                      <td className="muted">{fmtDateTime(m.measured_at)}</td>
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th className="num">Wert</th>
+                    <th>Status</th>
+                    <th>Quelle</th>
+                    <th>Datum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ov.recent.map((m) => {
+                    const meta = metaByKey[m.parameter_key]
+                    const st = corridorStatus(
+                      m.value,
+                      meta?.corridor_min,
+                      meta?.corridor_max,
+                      meta?.acceptable_min,
+                      meta?.acceptable_max
+                    )
+                    return (
+                      <tr key={m.id}>
+                        <td>{meta ? `${meta.short} · ${meta.label}` : m.parameter_key}</td>
+                        <td className="num">
+                          {fmtNum(m.value)} {meta?.unit}
+                        </td>
+                        <td>
+                          <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>
+                        </td>
+                        <td>
+                          {m.source === 'lab' ? (
+                            <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span>
+                          ) : (
+                            <span className="muted">manuell</span>
+                          )}
+                        </td>
+                        <td className="muted">{fmtDateTime(m.measured_at)}</td>
+                      </tr>
+                    )
+                  })}
+                  {ov.recent.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="muted">
+                        Noch keine Messungen.
+                      </td>
                     </tr>
-                  )
-                })}
-                {ov.recent.length === 0 && <tr><td colSpan={5} className="muted">Noch keine Messungen.</td></tr>}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -178,22 +246,41 @@ export default function Dashboard() {
             <div className="stack" style={{ gap: 10 }}>
               {shownTodos.map((t) => (
                 <div key={t.id} className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
-                  <span className={'dot ' + (t.status === 'due' ? 'low' : t.status === 'overdue' ? 'high' : 'unknown')} />
+                  <span
+                    className={'dot ' + (t.status === 'due' ? 'low' : t.status === 'overdue' ? 'high' : 'unknown')}
+                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{t.title}</div>
-                    <div style={{ fontSize: 12, color: t.status === 'overdue' ? 'var(--danger)' : t.status === 'due' ? 'var(--warn)' : 'var(--muted)' }}>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color:
+                          t.status === 'overdue' ? 'var(--danger)' : t.status === 'due' ? 'var(--warn)' : 'var(--muted)'
+                      }}
+                    >
                       {rhythmLabel[t.rhythm]} · {fmtDaysUntil(t.days_until)}
                     </div>
                   </div>
                   {t.status !== 'pending' && (
-                    <button className="btn small" onClick={() => completeTodo(t)}>Erledigt</button>
+                    <button className="btn small" onClick={() => completeTodo(t)}>
+                      Erledigt
+                    </button>
                   )}
                 </div>
               ))}
               {shownTodos.length === 0 && <div className="empty">Keine Aufgaben – alles erledigt.</div>}
             </div>
             <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-              <a href="#" onClick={(e) => { e.preventDefault(); navigate('/aufgaben') }} style={{ fontSize: 13 }}>Alle Aufgaben →</a>
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/aufgaben')
+                }}
+                style={{ fontSize: 13 }}
+              >
+                Alle Aufgaben →
+              </a>
             </div>
           </div>
 
@@ -215,11 +302,18 @@ export default function Dashboard() {
                   </div>
                   <div>{s.message}</div>
                   <div className="row" style={{ marginTop: 10 }}>
-                    <button className="btn primary small" onClick={() => applySuggestion(s.productId, s.suggestedTarget, s.pauseDays)}>
+                    <button
+                      className="btn primary small"
+                      onClick={() => applySuggestion(s.productId, s.suggestedTarget, s.pauseDays)}
+                    >
                       Übernehmen
                     </button>
-                    <button className="btn ghost small" onClick={() => navigate('/dosierung')}>Anpassen</button>
-                    <span className="muted" style={{ fontSize: 11 }}>Messung {fmtRelative(s.measuredAt)}</span>
+                    <button className="btn ghost small" onClick={() => navigate('/dosierung')}>
+                      Anpassen
+                    </button>
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      Messung {fmtRelative(s.measuredAt)}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -240,11 +334,15 @@ export default function Dashboard() {
                         {fmtNum(d.todayMl, 1)} / {fmtNum(d.daily_target_ml, 1)} ml
                       </span>
                     </div>
-                    <div className="progress" style={{ margin: '6px 0' }}><span style={{ width: pct + '%' }} /></div>
+                    <div className="progress" style={{ margin: '6px 0' }}>
+                      <span style={{ width: pct + '%' }} />
+                    </div>
                     <div className="row">
                       {d.pausedActive && <span className="badge low">pausiert bis {fmtPause(d.paused_until!)}</span>}
                       <span className="spacer" />
-                      <button className="btn small" onClick={() => quickDose(d.id, d.daily_target_ml || 1)}>+ Dosis</button>
+                      <button className="btn small" onClick={() => quickDose(d.id, d.daily_target_ml || 1)}>
+                        + Dosis
+                      </button>
                     </div>
                   </div>
                 )
@@ -255,7 +353,9 @@ export default function Dashboard() {
 
           <div className="card">
             <h2>Verbrauch (aus Dosierung)</h2>
-            <div className="card-sub">Tageswirkung der aktiven Dosierung – bei stabilen Werten entspricht das dem Verbrauch des Beckens.</div>
+            <div className="card-sub">
+              Tageswirkung der aktiven Dosierung – bei stabilen Werten entspricht das dem Verbrauch des Beckens.
+            </div>
             <div className="stack" style={{ gap: 6 }}>
               {ov.consumption.map((c) => {
                 const spark = metaByKey[c.parameter_key]?.spark ?? []
@@ -265,15 +365,19 @@ export default function Dashboard() {
                 const trendColor = trend === '↑' ? '#ff9391' : trend === '↓' ? '#f5c76a' : '#45dfa4'
                 return (
                   <div className="kv" key={c.parameter_key} title={c.products.join(', ')}>
-                    <span className="k">{c.short} · {c.label}</span>
+                    <span className="k">
+                      {c.short} · {c.label}
+                    </span>
                     <span className="mono">
-                      <span style={{ color: trendColor, marginRight: 6 }}>{trend}</span>
-                      +{fmtNum(c.perDay, 3)} {c.unit}/Tag
+                      <span style={{ color: trendColor, marginRight: 6 }}>{trend}</span>+{fmtNum(c.perDay, 3)} {c.unit}
+                      /Tag
                     </span>
                   </div>
                 )
               })}
-              {ov.consumption.length === 0 && <div className="empty">Keine verknüpfte Dosierung – kein Verbrauch ableitbar.</div>}
+              {ov.consumption.length === 0 && (
+                <div className="empty">Keine verknüpfte Dosierung – kein Verbrauch ableitbar.</div>
+              )}
             </div>
           </div>
         </div>

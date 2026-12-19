@@ -1,5 +1,5 @@
-import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { test } from 'node:test'
 import { parseLabText, parseShareHtml } from './labparse.js'
 
 test('parseLabText: erkennt Alias-Namen und rechnet mg/l in µg/l um', () => {

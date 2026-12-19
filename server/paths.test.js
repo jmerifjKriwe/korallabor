@@ -1,6 +1,6 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
+import test from 'node:test'
 import { resolveDataDir, resolveDistDir } from './paths.js'
 
 test('KORALLABOR_DATA_DIR überschreibt den Datenpfad', () => {
