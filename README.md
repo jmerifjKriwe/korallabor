@@ -82,6 +82,11 @@ GitHub-Release hoch. Der Tag-Push startet außerdem den Container-Workflow
 (`.github/workflows/publish.yml`), der das Image nach GHCR lädt – ohne eigenen
 Registry-Token, weil GitHub Actions seinen `GITHUB_TOKEN` mitbringt.
 
+Ohne lokale Schritte geht es über GitHub Actions: Actions → Release →
+Run workflow. Der Workflow (`.github/workflows/release.yml`) erhöht die Version
+(patch/minor/major), merged den Bump per PR – `main` ist geschützt –, setzt den
+Tag und erstellt das Release mit Archiv und automatisch generierten Notes.
+
 Ein Release installieren: Archiv entpacken, dann `npm ci --omit=dev` und `npm start`
 – oder das passende Image aus der Container Registry ziehen (siehe oben).
 

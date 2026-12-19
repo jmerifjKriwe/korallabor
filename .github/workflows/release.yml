@@ -1,0 +1,91 @@
+name: Release
+
+# Manueller Release über "Run workflow": erhöht die Version, setzt den Tag und
+# erstellt das GitHub-Release mit automatischen Notes und Archiv.
+# main ist per Ruleset geschützt (PR-Pflicht), daher geht der Versions-Bump
+# über einen Release-Branch mit PR und Merge statt per direktem Push.
+# Der Tag-Push startet publish.yml, das das Docker-Image nach GHCR lädt.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Versionssprung
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Abhängigkeiten installieren und testen
+        run: |
+          npm ci
+          npm test
+
+      - name: Version erhöhen und Release-Branch pushen
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$BUMP" --no-git-tag-version
+          version=$(node -p "require('./package.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          git switch -c "release/v$version"
+          git commit -am "Release v$version"
+          git push origin "release/v$version"
+
+      - name: PR öffnen und mergen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="release/v$VERSION"
+          gh pr create --base main --head "$branch" \
+            --title "Release v$VERSION" \
+            --body "Versions-Bump auf v$VERSION, erstellt vom Release-Workflow."
+          # Mergeability wird asynchron berechnet; kurz warten statt sofort zu scheitern.
+          for _ in $(seq 1 30); do
+            mergeable=$(gh pr view "$branch" --json mergeable --jq .mergeable)
+            [ "$mergeable" != UNKNOWN ] && break
+            sleep 2
+          done
+          gh pr merge "$branch" --squash --delete-branch
+
+      - name: Archiv vom gemergten Stand bauen und Tag setzen
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git switch -C main origin/main
+          npm ci
+          npm run release
+          git tag -a "v$VERSION" -m "Korallabor $VERSION"
+          git push origin "v$VERSION"
+
+      - name: GitHub-Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" "release/korallabor-$VERSION.tar.gz" \
+            --title "Korallabor $VERSION" --generate-notes
