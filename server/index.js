@@ -2,7 +2,7 @@ import express from 'express'
 import path from 'node:path'
 import { db, seed, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU } from './db.js'
 import { buildSuggestions } from './suggest.js'
-import { parseLabText } from './labparse.js'
+import { parseLabText, fetchShareAnalysis } from './labparse.js'
 
 seed()
 
@@ -189,11 +189,34 @@ app.post('/api/lab/parse', (req, res) => {
   res.json(parseLabText(text, catalogMap()))
 })
 
-app.post('/api/aquariums/:id/lab-import', (req, res) => {
+app.get('/api/lab/share/:sample', async (req, res) => {
+  try {
+    res.json(await fetchShareAnalysis(req.params.sample))
+  } catch (e) {
+    res.status(404).json({ error: String(e.message || e) })
+  }
+})
+
+app.post('/api/aquariums/:id/lab-import', async (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const { text, sample_number, measured_at } = req.body || {}
-  const { entries, unknown } = parseLabText(text, catalogMap())
+  const { text, sample_number, measured_at: atInput } = req.body || {}
+  let entries, unknown
+  let measured_at = atInput
+  if (text && String(text).trim()) {
+    ;({ entries, unknown } = parseLabText(text, catalogMap()))
+  } else if (sample_number) {
+    try {
+      const share = await fetchShareAnalysis(sample_number)
+      entries = share.entries
+      unknown = share.unknown
+      if (!measured_at && share.meta.measuredAt) measured_at = share.meta.measuredAt
+    } catch (e) {
+      return res.status(404).json({ error: String(e.message || e) })
+    }
+  } else {
+    return res.status(400).json({ error: 'Weder Analyse-Text noch Proben-Nummer übergeben' })
+  }
   if (entries.length === 0) return res.status(400).json({ error: 'Keine bekannten Messwerte im Text gefunden', unknown })
   const at = measured_at || nowIso()
   const ins = db.prepare(`INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, note, source, reference) VALUES (?, ?, ?, ?, ?, 'lab', ?)`)

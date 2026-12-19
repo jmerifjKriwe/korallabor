@@ -19,6 +19,7 @@ export default function MeasurementForm() {
   const [sampleNr, setSampleNr] = useState('')
   const [labText, setLabText] = useState('')
   const [parsed, setParsed] = useState<LabParse | null>(null)
+  const [shareMeta, setShareMeta] = useState<{ sampleId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } | null>(null)
   const [importing, setImporting] = useState(false)
 
   useEffect(() => {
@@ -52,7 +53,17 @@ export default function MeasurementForm() {
   async function checkLab() {
     setError('')
     try {
-      setParsed(await api.parseLab(labText))
+      if (labText.trim()) {
+        setParsed(await api.parseLab(labText))
+        setShareMeta(null)
+      } else if (sampleNr.trim()) {
+        const share = await api.shareLab(sampleNr.trim())
+        setParsed({ entries: share.entries, unknown: share.unknown })
+        setShareMeta(share.meta)
+        if (share.meta.measuredAt) setAt(toLocalInput(new Date(share.meta.measuredAt)))
+      } else {
+        setError('Bitte Proben-Nummer eingeben oder Analyse-Text einfügen.')
+      }
     } catch (e: any) {
       setError(e.message)
     }
@@ -62,7 +73,10 @@ export default function MeasurementForm() {
     if (!selectedId) return
     setImporting(true)
     try {
-      await api.labImport(selectedId, { text: labText, sample_number: sampleNr || undefined, measured_at: new Date(at).toISOString() })
+      const body = labText.trim()
+        ? { text: labText, sample_number: sampleNr || undefined, measured_at: new Date(at).toISOString() }
+        : { sample_number: sampleNr, measured_at: new Date(at).toISOString() }
+      await api.labImport(selectedId, body)
       navigate('/messungen')
     } catch (e: any) {
       setError(e.message)
@@ -123,8 +137,9 @@ export default function MeasurementForm() {
         <div className="card" style={{ maxWidth: 820 }}>
           <h2>Laboranalyse importieren</h2>
           <div className="callout" style={{ marginBottom: 14 }}>
-            Ein direkter Download aus dem Fauna-Marin-Lab ({'lab.faunamarin.de'}) ist von außen nicht möglich – die Analyse-Seite verlangt Login und Sicherheitscode.
-            Kopiere stattdessen die Werte aus deinem Analysebericht in das Textfeld: Zeilen wie <em>„Ca 432 mg/l"</em> oder <em>„Ba 14 µg/l"</em> werden automatisch erkannt und zugeordnet.
+            Gib deine Proben-Nummer ein – die App lädt die öffentliche Share-Seite deiner Analyse
+            ({'lab.faunamarin.de/de/share/analysis/<nr>'}) und liest alle Werte aus. Alternativ kannst du den
+            Analyse-Text aus deinem Bericht einfügen (Zeilen wie <em>„Ca 432 mg/l"</em>).
           </div>
           <div className="form-grid">
             <div className="field">
@@ -144,7 +159,7 @@ export default function MeasurementForm() {
             />
           </div>
           <div className="row" style={{ marginBottom: 14 }}>
-            <button className="btn" onClick={checkLab} disabled={!labText.trim()}>Prüfen</button>
+            <button className="btn" onClick={checkLab} disabled={!labText.trim() && !sampleNr.trim()}>Prüfen</button>
             <button className="btn primary" onClick={importLab} disabled={!parsed || parsed.entries.length === 0 || importing}>
               {importing ? 'Importiere …' : `Importieren (${parsed?.entries.length ?? 0} Werte)`}
             </button>
@@ -152,6 +167,14 @@ export default function MeasurementForm() {
           </div>
           {parsed && (
             <>
+              {shareMeta && (
+                <p className="muted" style={{ fontSize: 12 }}>
+                  Share-Seite: Proben-ID {shareMeta.sampleId ?? '–'}
+                  {shareMeta.location ? ` · ${shareMeta.location}` : ''}
+                  {shareMeta.volumeLiters ? ` · ${shareMeta.volumeLiters} l` : ''}
+                  {shareMeta.measuredAt ? ` · Entnahme ${new Date(shareMeta.measuredAt).toLocaleDateString('de-DE')}` : ''}
+                </p>
+              )}
               {parsed.entries.length === 0 && <div className="callout high">Keine bekannten Messwerte erkannt – prüfe das Format des Textes.</div>}
               {parsed.entries.length > 0 && (
                 <table className="tbl">

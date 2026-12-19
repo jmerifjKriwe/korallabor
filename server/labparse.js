@@ -63,3 +63,101 @@ export function parseLabText(text, catalog = {}) {
   }
   return { entries, unknown }
 }
+
+// ---- Import über die öffentliche Share-Seite ----
+// https://lab.faunamarin.de/de/share/analysis/<nr> rendert jede Messwert-Sektion
+// mit einem Gauge-Script "gauge.set(<wert>)". Anker-Namen ordnen wir dem Katalog zu.
+
+const ANCHOR_TO_KEY = {
+  Salinity: 'sal',
+  pH: 'ph',
+  Carbonatehardness: 'kh',
+  Sulfur: 's',
+  Potassium: 'k',
+  Boron: 'b',
+  Magnesium: 'mg',
+  Calcium: 'ca',
+  Strontium: 'sr',
+  Bromine: 'br',
+  Fluoride: 'f',
+  Iodine: 'i',
+  Nitrate: 'no3',
+  Phosphor: 'p',
+  OrthoPhosphat: 'po4',
+  Zinc: 'zn',
+  Vanadium: 'v',
+  Copper: 'cu',
+  Nickel: 'ni',
+  Molybdenum: 'mo',
+  Barium: 'ba',
+  Cobalt: 'co',
+  Chromium: 'cr',
+  Iron: 'fe',
+  Lithium: 'li',
+  Manganese: 'mn',
+  Selenium: 'se',
+  Rubidium: 'rb',
+}
+
+function parseShareHtml(html) {
+  const anchors = [...html.matchAll(/<a class="anchor" name="([^"]+)"><\/a>/g)]
+  const entries = []
+  const unknown = []
+  const seen = new Set()
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i]
+    const end = i + 1 < anchors.length ? anchors[i + 1].index : Math.min(html.length, a.index + 8000)
+    const chunk = html.slice(a.index, end)
+    const g = chunk.match(/gauge\.set\((-?[\d.]+)\)/)
+    if (!g) continue
+    const value = Number(g[1])
+    if (!Number.isFinite(value)) continue
+    const belowLimit = /Nicht nachweisbar/i.test(chunk.slice(0, 1200))
+    const key = ANCHOR_TO_KEY[a[1]]
+    if (key) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      entries.push({ parameter_key: key, value, belowLimit })
+    } else {
+      unknown.push(a[1] + ': ' + value)
+    }
+  }
+
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  const grab = (label) => {
+    const m = text.match(new RegExp(label + '\\s*:?\\s*([^\\s]+)'))
+    return m ? m[1] : null
+  }
+  const taken = text.match(/Entnahmedatum:\s*(\d{2})\.(\d{2})\.(\d{4})/)
+  const measuredAt = taken ? new Date(Number(taken[3]), Number(taken[2]) - 1, Number(taken[1]), 12, 0, 0).toISOString() : null
+  const vol = grab('Volumen in Litern')
+
+  return {
+    entries,
+    unknown,
+    meta: {
+      sampleId: grab('Proben-ID'),
+      analysisId: grab('Analysen ID'),
+      location: (text.match(/Entnahmestelle:\s*(.+?)\s+(?:Volumen|Entnahmedatum|Probeneingang)/) || [])[1] || null,
+      volumeLiters: vol ? Number(vol.replace(',', '.')) : null,
+      measuredAt,
+      analysisDate: (text.match(/Analysedatum:\s*([\d.]+)/) || [])[1] || null,
+    },
+  }
+}
+
+export async function fetchShareAnalysis(sampleNumber) {
+  const nr = String(sampleNumber).trim()
+  if (!/^\d{1,10}$/.test(nr)) throw new Error('Proben-Nummer ist nicht numerisch')
+  const url = 'https://lab.faunamarin.de/de/share/analysis/' + nr
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) KorallaborDev', 'Accept-Language': 'de' },
+    redirect: 'follow',
+  })
+  if (!res.ok) throw new Error('Fauna-Marin-Seite antwortete mit HTTP ' + res.status)
+  const html = await res.text()
+  if (!/share\/analysis|Meerwasser-Analyse/.test(html)) throw new Error('Analyse ' + nr + ' nicht gefunden')
+  const parsed = parseShareHtml(html)
+  if (parsed.entries.length === 0 && parsed.unknown.length === 0) throw new Error('Auf der Seite wurden keine Messwerte gefunden')
+  return parsed
+}

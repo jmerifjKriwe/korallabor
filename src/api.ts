@@ -34,8 +34,12 @@ export const api = {
     req<{ inserted: number }>(`/aquariums/${id}/measurements`, { method: 'POST', body: JSON.stringify(body) }),
   deleteMeasurement: (mid: number) => req(`/measurements/${mid}`, { method: 'DELETE' }),
   parseLab: (text: string) => req<LabParse>('/lab/parse', { method: 'POST', body: JSON.stringify({ text }) }),
-  labImport: (id: number, body: { text: string; sample_number?: string; measured_at?: string }) =>
+  labImport: (id: number, body: { text?: string; sample_number?: string; measured_at?: string }) =>
     req<{ inserted: number; entries: LabParse['entries']; unknown: string[] }>(`/aquariums/${id}/lab-import`, { method: 'POST', body: JSON.stringify(body) }),
+  shareLab: (sample: string) =>
+    req<LabParse & { meta: { sampleId: string | null; analysisId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } }>(
+      `/lab/share/${encodeURIComponent(sample)}`,
+    ),
   dosing: (id: number) => req<DosingProduct[]>(`/aquariums/${id}/dosing`),
   createProduct: (body: { aquarium_id: number; name: string; kind: string; daily_target_ml: number; links: { parameter_key: string; effect_per_ml: number }[] }) =>
     req<DosingProduct>('/dosing/products', { method: 'POST', body: JSON.stringify(body) }),
