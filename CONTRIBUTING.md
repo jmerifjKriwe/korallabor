@@ -69,7 +69,10 @@ npm run release -- --docker  # zusätzlich das Docker-Image lokal bauen
 npm run release -- --publish # Tag + GitHub-Release; der Tag-Push startet den Container-Workflow
 ```
 
-Für `--publish` muss `gh` eingerichtet sein. Das Image wird nicht vom Rechner
+Für `--publish` muss `gh` eingerichtet sein. Alternativ geht das
+Release über GitHub Actions (Actions → Release → Run workflow): Der Workflow
+`.github/workflows/release.yml` erhöht die Version, merged den Bump per PR
+(`main` ist geschützt), setzt den Tag und erstellt das Release mit Notes. Das Image wird nicht vom Rechner
 hochgeladen: `.github/workflows/publish.yml` baut es bei Tag-Push in GitHub
 Actions und pusht es mit dem automatischen `GITHUB_TOKEN` nach
 `ghcr.io/jmerifjkriwe/korallabor` (`permissions: packages: write`) – ein eigener
