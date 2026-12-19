@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Einstellungen – Korallabor</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#c4e7ff",
+            "surface": "#09151c",
+            "surface-tint": "#7bd0ff",
+            "surface-container": "#162129",
+            "tertiary": "#ffbcba",
+            "secondary-fixed": "#68fcbf",
+            "surface-variant": "#2b363f",
+            "on-primary-fixed-variant": "#004c69",
+            "secondary": "#45dfa4",
+            "on-primary-fixed": "#001e2c",
+            "surface-container-lowest": "#050f17",
+            "primary": "#8ed5ff",
+            "surface-bright": "#303a43",
+            "on-tertiary-container": "#841a22",
+            "on-tertiary-fixed-variant": "#881d24",
+            "on-surface": "#d8e4ef",
+            "inverse-surface": "#d8e4ef",
+            "error-container": "#93000a",
+            "primary-container": "#38bdf8",
+            "on-secondary-fixed": "#002114",
+            "on-secondary-container": "#00452e",
+            "on-background": "#d8e4ef",
+            "on-error-container": "#ffdad6",
+            "on-secondary": "#003825",
+            "secondary-fixed-dim": "#45dfa4",
+            "on-tertiary-fixed": "#410006",
+            "surface-container-low": "#121d25",
+            "inverse-primary": "#00668a",
+            "surface-dim": "#09151c",
+            "on-surface-variant": "#bdc8d1",
+            "error": "#ffb4ab",
+            "tertiary-container": "#ff9391",
+            "on-tertiary": "#670211",
+            "on-error": "#690005",
+            "tertiary-fixed": "#ffdad8",
+            "tertiary-fixed-dim": "#ffb3b0",
+            "primary-fixed-dim": "#7bd0ff",
+            "on-primary": "#00354a",
+            "inverse-on-surface": "#27323a",
+            "surface-container-highest": "#2b363f",
+            "on-primary-container": "#004965",
+            "outline-variant": "#3e484f",
+            "outline": "#87929a",
+            "surface-container-high": "#202b34",
+            "secondary-container": "#00bd85",
+            "on-secondary-fixed-variant": "#005137",
+            "background": "#09151c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "display-lg-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "display-lg": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "500" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-low dark:bg-surface-container-low sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<div class="flex items-center gap-10">
+<a class="flex items-center gap-2.5 text-headline-sm font-headline-sm text-on-surface dark:text-on-surface font-bold tracking-tight" href="#">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span>Korallabor</span>
+</a>
+<nav aria-label="Hauptnavigation" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Messungen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dosierung</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Korallen</a>
+<a aria-current="page" class="text-primary dark:text-primary font-label-lg text-label-lg border-b-2 border-primary dark:border-primary pb-1 px-2 pt-1 transition-all duration-200" href="#">Einstellungen</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center gap-2 bg-surface-container-high text-on-surface border border-outline-variant/60 hover:border-primary/40 px-3 py-1.5 rounded-lg font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Riff 240 L · 240 Liter</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<button aria-label="Benachrichtigungen" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+</button>
+<button class="inline-flex items-center gap-1.5 bg-primary-container hover:bg-primary text-on-primary-fixed px-4 py-2 rounded-lg font-label-lg text-label-lg font-semibold transition-all duration-200 active:scale-[0.98]" type="button">
+<span>+ Messung erfassen</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-space-xl">
+<!-- Page Header -->
+<div class="mb-space-xl">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Einstellungen</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Aquarium, Zielkorridore und App-Präferenzen verwalten</p>
+</div>
+<!-- 12-Column Fluid Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Karte 1: Aquarium -->
+<section class="lg:col-span-5 bg-surface-container border border-outline-variant/40 rounded-xl p-space-lg flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-lg">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Aquarium</h2>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">water</span>
+</div>
+<div class="space-y-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="aquarium-name">Name</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-3.5 py-2.5 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="aquarium-name" type="text" value="Riff 240 L"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="aquarium-volume">Wasservolumen</label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-lowest border border-outline-variant/60 rounded-lg pl-3.5 pr-16 py-2.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="aquarium-volume" type="number" value="240"/>
+<span class="absolute right-3.5 font-body-sm text-body-sm text-on-surface-variant pointer-events-none">Liter</span>
+</div>
+</div>
+</div>
+<div class="mt-space-lg pt-space-md border-t border-outline-variant/30">
+<button class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-primary hover:text-primary-fixed transition-colors" id="add-aquarium-btn" type="button">
+<span>+ weiteres Aquarium hinzufügen</span>
+</button>
+</div>
+</div>
+<p class="mt-space-md font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Hinweis: Alle Messwerte, Dosierungen und Korallen-Daten werden pro Aquarium getrennt gespeichert.
+        </p>
+</section>
+<!-- Karte 2: Korridor pro Messwert (große Karte) -->
+<section class="lg:col-span-7 bg-surface-container border border-outline-variant/40 rounded-xl p-space-lg">
+<div class="flex items-center justify-between mb-space-lg">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Korridor pro Messwert</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Zielbereiche für automatische Status-Bewertung</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">tune</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/40">
+<th class="pb-3 font-label-md text-label-md text-on-surface-variant">Parameter</th>
+<th class="pb-3 font-label-md text-label-md text-on-surface-variant">Einheit</th>
+<th class="pb-3 font-label-md text-label-md text-on-surface-variant text-right">Min</th>
+<th class="pb-3 font-label-md text-label-md text-on-surface-variant text-right">Max</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/25">
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Karbonathärte (KH)</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">°dH</td>
+<td class="py-2.5 text-right">
+<input aria-label="Karbonathärte Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="7,0"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Karbonathärte Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="9,0"/>
+</td>
+</tr>
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Calcium (Ca)</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">mg/l</td>
+<td class="py-2.5 text-right">
+<input aria-label="Calcium Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="400"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Calcium Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="450"/>
+</td>
+</tr>
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Magnesium (Mg)</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">mg/l</td>
+<td class="py-2.5 text-right">
+<input aria-label="Magnesium Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="1250"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Magnesium Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="1400"/>
+</td>
+</tr>
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Salinität</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">psu</td>
+<td class="py-2.5 text-right">
+<input aria-label="Salinität Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="34,5"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Salinität Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="35,5"/>
+</td>
+</tr>
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Nitrat (NO₃)</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">mg/l</td>
+<td class="py-2.5 text-right">
+<input aria-label="Nitrat Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="2,0"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Nitrat Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="10,0"/>
+</td>
+</tr>
+<tr class="h-12">
+<td class="py-2.5 font-body-md text-body-md text-on-surface">Phosphat (PO₄)</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant">mg/l</td>
+<td class="py-2.5 text-right">
+<input aria-label="Phosphat Min" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="0,03"/>
+</td>
+<td class="py-2.5 text-right">
+<input aria-label="Phosphat Max" class="w-20 text-right bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2.5 py-1.5 font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" type="text" value="0,10"/>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="mt-space-lg flex justify-end">
+<button class="bg-primary-container hover:bg-primary text-on-primary-fixed px-4 py-2 rounded-lg font-label-lg text-label-lg font-semibold transition-all duration-200 active:scale-[0.98]" id="save-corridors-btn" type="button">
+            Änderungen speichern
+          </button>
+</div>
+</section>
+<!-- Karte 3: Darstellung -->
+<section class="lg:col-span-6 bg-surface-container border border-outline-variant/40 rounded-xl p-space-lg">
+<div class="flex items-center justify-between mb-space-lg">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Darstellung</h2>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">language</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="select-language">Sprache</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-3.5 py-2.5 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="select-language">
+<option selected="" value="de">Deutsch</option>
+<option value="en">English</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="select-units">Einheiten</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-3.5 py-2.5 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="select-units">
+<option selected="" value="metric">Metrisch (°dH, mg/l, Liter)</option>
+<option value="imperial">Imperial (dKH, ppm, Gallonen)</option>
+</select>
+</div>
+</div>
+</section>
+<!-- Karte 4: Daten -->
+<section class="lg:col-span-6 bg-surface-container border border-outline-variant/40 rounded-xl p-space-lg flex flex-col justify-between">
+<div class="flex items-start justify-between gap-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Daten</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+              Exportieren Sie die vollständige Mess- und Dosierhistorie des ausgewählten Aquariums zur Sicherung oder Auswertung in Tabellenkalkulationen.
+            </p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0">download</span>
+</div>
+<div class="mt-space-lg">
+<button class="inline-flex items-center gap-2 bg-surface-container-high hover:bg-surface-bright text-on-surface border border-outline-variant/60 px-4 py-2.5 rounded-lg font-label-lg text-label-lg transition-all duration-200 active:scale-[0.98]" id="export-csv-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">table_view</span>
+<span>Daten exportieren (CSV)</span>
+</button>
+</div>
+</section>
+</div>
+</main>
+<!-- Subtle Toast Feedback -->
+<div class="fixed bottom-6 right-6 bg-surface-container-high border border-primary/40 text-on-surface px-4 py-3 rounded-xl font-body-md text-body-md flex items-center gap-2.5 opacity-0 pointer-events-none transition-opacity duration-300 z-50" id="toast">
+<span class="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
+<span id="toast-message">Gespeichert</span>
+</div>
+<script>
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    let toastTimeout;
+
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+
+    document.getElementById('save-corridors-btn').addEventListener('click', () => {
+      showToast('Zielkorridore für Riff 240 L gespeichert.');
+    });
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      showToast('CSV-Export für Riff 240 L wird vorbereitet.');
+    });
+
+    document.getElementById('add-aquarium-btn').addEventListener('click', () => {
+      showToast('Neues Aquarium-Profil anlegen.');
+    });
+  </script>
+</body></html>

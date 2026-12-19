@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Korallabor – Messung erfassen</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#00bd85",
+            "on-error-container": "#ffdad6",
+            "on-secondary": "#003825",
+            "on-tertiary-fixed": "#410006",
+            "surface-container": "#162129",
+            "secondary": "#45dfa4",
+            "on-secondary-container": "#00452e",
+            "background": "#09151c",
+            "on-surface-variant": "#bdc8d1",
+            "on-background": "#d8e4ef",
+            "on-tertiary": "#670211",
+            "on-primary": "#00354a",
+            "on-tertiary-container": "#841a22",
+            "inverse-primary": "#00668a",
+            "tertiary-fixed": "#ffdad8",
+            "inverse-surface": "#d8e4ef",
+            "primary-fixed": "#c4e7ff",
+            "secondary-fixed": "#68fcbf",
+            "error": "#ffb4ab",
+            "surface-bright": "#303a43",
+            "outline": "#87929a",
+            "on-primary-container": "#004965",
+            "primary-fixed-dim": "#7bd0ff",
+            "on-surface": "#d8e4ef",
+            "tertiary-container": "#ff9391",
+            "surface-dim": "#09151c",
+            "tertiary": "#ffbcba",
+            "surface-container-high": "#202b34",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-container-low": "#121d25",
+            "primary": "#8ed5ff",
+            "surface-container-lowest": "#050f17",
+            "primary-container": "#38bdf8",
+            "surface-tint": "#7bd0ff",
+            "outline-variant": "#3e484f",
+            "on-secondary-fixed": "#002114",
+            "inverse-on-surface": "#27323a",
+            "secondary-fixed-dim": "#45dfa4",
+            "on-primary-fixed": "#001e2c",
+            "on-tertiary-fixed-variant": "#881d24",
+            "tertiary-fixed-dim": "#ffb3b0",
+            "surface-variant": "#2b363f",
+            "on-primary-fixed-variant": "#004c69",
+            "surface": "#09151c",
+            "on-error": "#690005",
+            "surface-container-highest": "#2b363f",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "display-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-lg-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "title-lg": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-low dark:bg-surface-container-low sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<!-- Brand & Primary Nav -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 text-headline-sm font-headline-sm text-on-surface dark:text-on-surface tracking-tight font-bold" href="#">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span>Korallabor</span>
+</a>
+<nav aria-label="Hauptnavigation" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">Dashboard</a>
+<a aria-current="page" class="text-primary dark:text-primary font-label-lg text-label-lg border-b-2 border-primary dark:border-primary pb-1 transition-all duration-200 active:scale-[0.98]" href="#">Messungen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">Dosierung</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">Korallen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">Einstellungen</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<!-- Tank Selector -->
+<button class="hidden sm:flex items-center gap-2 bg-surface-container-high text-on-surface border border-outline-variant/40 rounded-lg px-3 py-1.5 text-label-lg font-label-lg hover:bg-surface-variant transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Riffbecken 450L</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Notification Icon -->
+<button aria-label="Benachrichtigungen" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<!-- Primary Action -->
+<button class="flex items-center gap-1.5 bg-primary-container text-on-primary-fixed hover:bg-primary rounded-lg px-4 py-2 text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Messung erfassen</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-space-xl">
+<!-- Page Header -->
+<div class="mb-space-lg">
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Messung erfassen</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-space-xs">Neue Wasserwerte für Riffbecken 450L dokumentieren</p>
+</div>
+<!-- Two-Column Layout (2/3 Form, 1/3 Recent Measurements) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column: Measurement Form -->
+<section class="lg:col-span-8 bg-surface-container rounded-xl border border-outline-variant/40 p-space-lg">
+<form class="space-y-space-lg" id="measurement-form">
+<!-- Date & Time Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md pb-space-md border-b border-outline-variant/30">
+<div>
+<label class="block text-label-md font-label-md text-on-surface-variant mb-space-xs" for="measure-date">Datum</label>
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg px-3.5 py-2.5 text-body-md font-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="measure-date" type="date" value="2025-05-18"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface-variant mb-space-xs" for="measure-time">Uhrzeit</label>
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg px-3.5 py-2.5 text-body-md font-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="measure-time" type="time" value="08:30"/>
+</div>
+</div>
+<!-- 6 Water Parameters Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<!-- Karbonathärte (KH) -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-kh">Karbonathärte (KH)</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-kh" placeholder="8,2" step="0.1" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">°dH</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 7,0–9,0</p>
+</div>
+<!-- Calcium (Ca) -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-ca">Calcium (Ca)</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-ca" placeholder="425" step="1" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">mg/l</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 400–450</p>
+</div>
+<!-- Magnesium (Mg) -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-mg">Magnesium (Mg)</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-mg" placeholder="1320" step="1" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">mg/l</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 1250–1400</p>
+</div>
+<!-- Salinität -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-salinity">Salinität</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-salinity" placeholder="35,0" step="0.1" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">psu</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 34,5–35,5</p>
+</div>
+<!-- Nitrat (NO₃) -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-no3">Nitrat (NO₃)</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-no3" placeholder="5,0" step="0.1" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">mg/l</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 2,0–10,0</p>
+</div>
+<!-- Phosphat (PO₄) -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="param-po4">Phosphat (PO₄)</label>
+<div class="relative flex items-center">
+<input class="w-full bg-background border border-outline-variant/50 rounded-lg pl-3.5 pr-14 py-2.5 text-body-lg font-body-lg text-on-surface tabular-nums placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="param-po4" placeholder="0,05" step="0.01" type="number"/>
+<span class="absolute right-3.5 text-body-sm font-body-sm text-on-surface-variant pointer-events-none">mg/l</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-space-xs">Korridor 0,03–0,10</p>
+</div>
+</div>
+<!-- Notes Textarea -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-space-xs" for="measure-notes">Notizen zur Messung (optional)</label>
+<textarea class="w-full bg-background border border-outline-variant/50 rounded-lg px-3.5 py-2.5 text-body-md font-body-md text-on-surface placeholder:text-outline/50 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all resize-none" id="measure-notes" placeholder="z. B. Wasserwechsel vor der Messung durchgeführt..." rows="3"></textarea>
+</div>
+<!-- Form Actions -->
+<div class="flex items-center justify-end gap-space-md pt-space-sm">
+<button class="bg-surface-container-high text-on-surface border border-outline-variant/40 hover:bg-surface-variant rounded-lg px-5 py-2.5 text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" id="btn-cancel" type="button">
+              Abbrechen
+            </button>
+<button class="bg-primary-container text-on-primary-fixed hover:bg-primary rounded-lg px-6 py-2.5 text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" type="submit">
+              Speichern
+            </button>
+</div>
+</form>
+</section>
+<!-- Right Column: Recently Measured -->
+<aside class="lg:col-span-4 bg-surface-container rounded-xl border border-outline-variant/40 p-space-lg">
+<div class="flex items-center justify-between mb-space-md pb-space-sm border-b border-outline-variant/30">
+<h2 class="text-title-lg font-title-lg text-on-surface">Zuletzt gemessen</h2>
+<span class="text-label-md font-label-md text-on-surface-variant">vor 3 Tagen</span>
+</div>
+<div class="divide-y divide-outline-variant/20">
+<!-- KH -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-error shrink-0" title="Über Korridor"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">KH</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">9,6 <span class="text-on-surface-variant text-body-sm">°dH</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-error" fill="none" viewbox="0 0 56 20">
+<polyline points="2,15 14,14 26,11 38,9 54,4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+<!-- Calcium -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Im Korridor"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">Calcium</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">420 <span class="text-on-surface-variant text-body-sm">mg/l</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-secondary" fill="none" viewbox="0 0 56 20">
+<polyline points="2,10 14,11 26,9 38,10 54,10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+<!-- Magnesium -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0" title="Leicht niedrig"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">Magnesium</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">1280 <span class="text-on-surface-variant text-body-sm">mg/l</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-outline" fill="none" viewbox="0 0 56 20">
+<polyline points="2,6 14,8 26,10 38,12 54,15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+<!-- Salinität -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Im Korridor"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">Salinität</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">35,0 <span class="text-on-surface-variant text-body-sm">psu</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-secondary" fill="none" viewbox="0 0 56 20">
+<polyline points="2,10 14,10 26,9 38,10 54,10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+<!-- Nitrat -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Im Korridor"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">Nitrat</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">4,0 <span class="text-on-surface-variant text-body-sm">mg/l</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-secondary" fill="none" viewbox="0 0 56 20">
+<polyline points="2,11 14,10 26,10 38,9 54,10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+<!-- Phosphat -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Im Korridor"></span>
+<span class="text-body-md font-body-md text-on-surface truncate">Phosphat</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="text-body-md font-body-md font-medium text-on-surface tabular-nums">0,06 <span class="text-on-surface-variant text-body-sm">mg/l</span></span>
+<svg aria-hidden="true" class="w-14 h-5 text-secondary" fill="none" viewbox="0 0 56 20">
+<polyline points="2,10 14,9 26,11 38,10 54,10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></polyline>
+</svg>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<!-- Subtle Toast Feedback -->
+<div class="fixed bottom-6 right-6 bg-surface-container-high border border-primary-container/40 text-on-surface px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 opacity-0 pointer-events-none transition-opacity duration-300" id="toast">
+<span class="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
+<span class="text-body-md font-body-md">Messung erfolgreich gespeichert.</span>
+</div>
+<script>
+    const form = document.getElementById('measurement-form');
+    const toast = document.getElementById('toast');
+    const cancelBtn = document.getElementById('btn-cancel');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      form.reset();
+    });
+  </script>
+</body></html>

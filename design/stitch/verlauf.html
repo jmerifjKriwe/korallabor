@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Korallabor – Parameterverlauf</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#ff9391",
+            "inverse-primary": "#00668a",
+            "background": "#09151c",
+            "on-primary": "#00354a",
+            "primary": "#8ed5ff",
+            "surface": "#09151c",
+            "primary-container": "#38bdf8",
+            "secondary-fixed-dim": "#45dfa4",
+            "on-surface-variant": "#bdc8d1",
+            "on-primary-fixed": "#001e2c",
+            "on-error": "#690005",
+            "secondary": "#45dfa4",
+            "secondary-fixed": "#68fcbf",
+            "on-secondary": "#003825",
+            "surface-container-high": "#202b34",
+            "surface-container-low": "#121d25",
+            "surface-bright": "#303a43",
+            "on-primary-container": "#004965",
+            "outline": "#87929a",
+            "on-surface": "#d8e4ef",
+            "on-background": "#d8e4ef",
+            "surface-variant": "#2b363f",
+            "surface-container-lowest": "#050f17",
+            "on-error-container": "#ffdad6",
+            "primary-fixed-dim": "#7bd0ff",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-dim": "#09151c",
+            "primary-fixed": "#c4e7ff",
+            "on-tertiary-fixed": "#410006",
+            "on-tertiary": "#670211",
+            "on-secondary-fixed": "#002114",
+            "on-tertiary-fixed-variant": "#881d24",
+            "on-primary-fixed-variant": "#004c69",
+            "surface-tint": "#7bd0ff",
+            "surface-container": "#162129",
+            "inverse-on-surface": "#27323a",
+            "on-tertiary-container": "#841a22",
+            "outline-variant": "#3e484f",
+            "on-secondary-container": "#00452e",
+            "tertiary-fixed-dim": "#ffb3b0",
+            "inverse-surface": "#d8e4ef",
+            "surface-container-highest": "#2b363f",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "secondary-container": "#00bd85",
+            "tertiary": "#ffbcba",
+            "tertiary-fixed": "#ffdad8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "display-lg-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-lg": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09151c;
+      color: #d8e4ef;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-low dark:bg-surface-container-low sticky top-0 z-40 w-full">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<!-- Left: Brand + Tank Selector -->
+<div class="flex items-center gap-6">
+<a class="flex items-center gap-2.5" href="#">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-on-surface tracking-tight font-bold">Korallabor</span>
+</a>
+<button class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-body-sm font-body-sm text-on-surface transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">water_drop</span>
+<span>Riff 240 L · 240 Liter</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Center: Navigation Links -->
+<nav class="hidden md:flex items-center gap-7 h-full">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-colors py-1" href="#">Dashboard</a>
+<a class="text-primary dark:text-primary font-label-lg text-label-lg border-b-2 border-primary dark:border-primary pb-1" href="#">Messungen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-colors py-1" href="#">Dosierung</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-colors py-1" href="#">Korallen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-colors py-1" href="#">Einstellungen</a>
+</nav>
+<!-- Right: Notifications + Primary Action -->
+<div class="flex items-center gap-3">
+<button aria-label="Benachrichtigungen" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-tertiary-container"></span>
+</button>
+<button class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-semibold hover:bg-primary transition-all duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Messung erfassen</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-8 space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col gap-1">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Parameterverlauf</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Langzeitentwicklung und Zielkorridore der Wasserwerte</p>
+</div>
+<!-- Filter Bar -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<!-- Parameter Pill Chips -->
+<div class="flex flex-wrap items-center gap-2" id="parameter-filters">
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-primary-container text-on-primary-fixed font-semibold transition-all duration-200" data-param="KH" type="button">KH</button>
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200" data-param="Calcium" type="button">Calcium</button>
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200" data-param="Magnesium" type="button">Magnesium</button>
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200" data-param="Salinität" type="button">Salinität</button>
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200" data-param="Nitrat" type="button">Nitrat</button>
+<button class="param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200" data-param="Phosphat" type="button">Phosphat</button>
+</div>
+<!-- Segmented Timeframe Selector -->
+<div class="inline-flex items-center p-1 rounded-lg bg-surface-container-low border border-outline-variant/40" id="timeframe-filters">
+<button class="time-chip px-3.5 py-1.5 rounded-md font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200" data-days="7" type="button">7 Tage</button>
+<button class="time-chip px-3.5 py-1.5 rounded-md font-label-md text-label-md bg-surface-container-high text-on-surface font-semibold transition-all duration-200" data-days="30" type="button">30 Tage</button>
+<button class="time-chip px-3.5 py-1.5 rounded-md font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200" data-days="90" type="button">90 Tage</button>
+</div>
+</div>
+<!-- Main Chart Card -->
+<section class="bg-surface-container-low border border-outline-variant/40 rounded-xl p-6">
+<!-- Card Header & Legend -->
+<div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+<div>
+<h2 class="font-title-lg text-title-lg text-on-surface">Karbonathärte (KH) – 30 Tage</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Einheit: °dH · Zielkorridor: 7,0–9,0 °dH</p>
+</div>
+<div class="flex flex-wrap items-center gap-5 font-label-md text-label-md text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded-sm bg-secondary/20 border border-secondary/50 inline-block"></span>
+<span>Korridor (7,0–9,0 °dH)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span>Im Korridor</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container inline-block"></span>
+<span>Außerhalb</span>
+</div>
+</div>
+</div>
+<!-- Line Chart Container -->
+<div class="relative w-full h-80">
+<!-- Floating Tooltip Bubble -->
+<div class="absolute right-6 top-2 z-20 bg-surface-container-high border border-tertiary-container/40 rounded-lg px-3.5 py-2 shadow-lg pointer-events-none">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-tertiary-container inline-block"></span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">Heute, 08:30 · <strong class="text-tertiary-container">9,6 °dH</strong> · +0,6 über Ziel</span>
+</div>
+</div>
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 1000 300">
+<!-- Y-Axis Gridlines (6.0 to 10.0 °dH) -->
+<!-- y=20 (10.0), y=80 (9.0), y=140 (8.0), y=200 (7.0), y=260 (6.0) -->
+<line stroke="#3e484f" stroke-dasharray="4 4" stroke-opacity="0.35" x1="56" x2="980" y1="20" y2="20"></line>
+<line stroke="#45dfa4" stroke-dasharray="4 4" stroke-opacity="0.35" x1="56" x2="980" y1="80" y2="80"></line>
+<line stroke="#3e484f" stroke-dasharray="4 4" stroke-opacity="0.35" x1="56" x2="980" y1="140" y2="140"></line>
+<line stroke="#45dfa4" stroke-dasharray="4 4" stroke-opacity="0.35" x1="56" x2="980" y1="200" y2="200"></line>
+<line stroke="#3e484f" stroke-dasharray="4 4" stroke-opacity="0.35" x1="56" x2="980" y1="260" y2="260"></line>
+<!-- Target Corridor Band (7.0 to 9.0 °dH -> y=80 to y=200) -->
+<rect fill="#45dfa4" fill-opacity="0.10" height="120" width="924" x="56" y="80"></rect>
+<!-- Y-Axis Labels -->
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="end" x="44" y="24">10,0</text>
+<text fill="#45dfa4" font-family="Inter, sans-serif" font-size="12" text-anchor="end" x="44" y="84">9,0</text>
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="end" x="44" y="144">8,0</text>
+<text fill="#45dfa4" font-family="Inter, sans-serif" font-size="12" text-anchor="end" x="44" y="204">7,0</text>
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="end" x="44" y="264">6,0</text>
+<!-- X-Axis Labels -->
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="start" x="56" y="288">Vor 30 Tagen</text>
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" x="364" y="288">Vor 20 Tagen</text>
+<text fill="#87929a" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" x="672" y="288">Vor 10 Tagen</text>
+<text fill="#d8e4ef" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="end" x="980" y="288">Heute</text>
+<!-- Data Line -->
+<!-- Points:
+               1. (56, 128) -> 8.2
+               2. (148, 140) -> 8.0
+               3. (240, 152) -> 7.8 (Min)
+               4. (332, 134) -> 8.1
+               5. (424, 122) -> 8.3
+               6. (516, 110) -> 8.5
+               7. (608, 116) -> 8.4
+               8. (700, 98)  -> 8.7
+               9. (792, 68)  -> 9.2 (Outside)
+               10. (884, 56) -> 9.4 (Outside)
+               11. (976, 44) -> 9.6 (Outside, Max, Latest)
+          -->
+<polyline fill="none" points="56,128 148,140 240,152 332,134 424,122 516,110 608,116 700,98 792,68 884,56 976,44" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Data Points: In Corridor (Aqua/Green) -->
+<circle cx="56" cy="128" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="148" cy="140" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="240" cy="152" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="332" cy="134" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="424" cy="122" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="516" cy="110" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="608" cy="116" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="700" cy="98" fill="#38bdf8" r="4.5" stroke="#121d25" stroke-width="2"></circle>
+<!-- Data Points: Outside Corridor (Coral Red) -->
+<circle cx="792" cy="68" fill="#ff9391" r="5" stroke="#121d25" stroke-width="2"></circle>
+<circle cx="884" cy="56" fill="#ff9391" r="5" stroke="#121d25" stroke-width="2"></circle>
+<!-- Highlighted Latest Point -->
+<circle cx="976" cy="44" fill="#ff9391" fill-opacity="0.22" r="9"></circle>
+<circle cx="976" cy="44" fill="#ff9391" r="5.5" stroke="#121d25" stroke-width="2"></circle>
+</svg>
+</div>
+</section>
+<!-- KPI Statistics Row (4 Equal Cards) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Minimum -->
+<div class="bg-surface-container-low border border-outline-variant/40 rounded-xl p-6 flex flex-col justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Minimum</span>
+<div class="mt-3 flex items-baseline gap-1.5">
+<span class="font-headline-lg text-headline-lg text-on-surface tabular-nums">7,8</span>
+<span class="font-body-md text-body-md text-on-surface-variant">°dH</span>
+</div>
+<span class="mt-2 font-body-sm text-body-sm text-outline">12.02.2025</span>
+</div>
+<!-- Maximum -->
+<div class="bg-surface-container-low border border-tertiary-container/30 rounded-xl p-6 flex flex-col justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Maximum</span>
+<div class="mt-3 flex items-baseline gap-1.5">
+<span class="font-headline-lg text-headline-lg text-tertiary-container tabular-nums">9,6</span>
+<span class="font-body-md text-body-md text-tertiary-container/80">°dH</span>
+</div>
+<span class="mt-2 font-body-sm text-body-sm text-outline">Heute, 08:30</span>
+</div>
+<!-- Durchschnitt -->
+<div class="bg-surface-container-low border border-outline-variant/40 rounded-xl p-6 flex flex-col justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Durchschnitt</span>
+<div class="mt-3 flex items-baseline gap-1.5">
+<span class="font-headline-lg text-headline-lg text-on-surface tabular-nums">8,4</span>
+<span class="font-body-md text-body-md text-on-surface-variant">°dH</span>
+</div>
+<span class="mt-2 font-body-sm text-body-sm text-outline">Ø über 30 Tage</span>
+</div>
+<!-- Letzte Messung -->
+<div class="bg-surface-container-low border border-outline-variant/40 rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Letzte Messung</span>
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-container/15 text-tertiary-container border border-tertiary-container/30">zu hoch</span>
+</div>
+<div class="mt-3 flex items-baseline gap-1.5">
+<span class="font-headline-lg text-headline-lg text-on-surface tabular-nums">9,6</span>
+<span class="font-body-md text-body-md text-on-surface-variant">°dH</span>
+</div>
+<span class="mt-2 font-body-sm text-body-sm text-outline">Heute, 08:30</span>
+</div>
+</section>
+<!-- Recent Measurements Table -->
+<section class="bg-surface-container-low border border-outline-variant/40 rounded-xl overflow-hidden">
+<div class="px-6 py-5 border-b border-outline-variant/30 flex items-center justify-between">
+<h3 class="font-title-lg text-title-lg text-on-surface">Letzte Messungen</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Karbonathärte (KH) · Ziel 7,0–9,0 °dH</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/30 text-on-surface-variant font-label-md text-label-md">
+<th class="py-3.5 px-6 font-medium">Datum</th>
+<th class="py-3.5 px-6 font-medium text-right">Wert</th>
+<th class="py-3.5 px-6 font-medium text-right">Abweichung / Zielbereich</th>
+<th class="py-3.5 px-6 font-medium text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 font-body-md text-body-md">
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Heute, 08:30</td>
+<td class="py-3.5 px-6 text-right font-semibold text-tertiary-container tabular-nums">9,6 °dH</td>
+<td class="py-3.5 px-6 text-right text-tertiary-container tabular-nums">+0,6 °dH über Ziel</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-tertiary-container">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+                  zu hoch
+                </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Vor 3 Tagen, 19:15</td>
+<td class="py-3.5 px-6 text-right font-semibold text-tertiary-container tabular-nums">9,4 °dH</td>
+<td class="py-3.5 px-6 text-right text-tertiary-container tabular-nums">+0,4 °dH über Ziel</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-tertiary-container">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+                  zu hoch
+                </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Vor 6 Tagen, 09:00</td>
+<td class="py-3.5 px-6 text-right font-semibold text-tertiary-container tabular-nums">9,2 °dH</td>
+<td class="py-3.5 px-6 text-right text-tertiary-container tabular-nums">+0,2 °dH über Ziel</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-tertiary-container">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+                  zu hoch
+                </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Vor 10 Tagen, 18:45</td>
+<td class="py-3.5 px-6 text-right font-semibold text-on-surface tabular-nums">8,7 °dH</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant tabular-nums">im Zielbereich (7,0–9,0)</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-secondary">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                  im Korridor
+                </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Vor 18 Tagen, 08:20</td>
+<td class="py-3.5 px-6 text-right font-semibold text-on-surface tabular-nums">8,3 °dH</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant tabular-nums">im Zielbereich (7,0–9,0)</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-secondary">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                  im Korridor
+                </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/60 transition-colors">
+<td class="py-3.5 px-6 text-on-surface">Vor 25 Tagen, 20:10</td>
+<td class="py-3.5 px-6 text-right font-semibold text-on-surface tabular-nums">7,8 °dH</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant tabular-nums">im Zielbereich (7,0–9,0)</td>
+<td class="py-3.5 px-6 text-right">
+<span class="inline-flex items-center gap-2 font-label-md text-label-md text-secondary">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                  im Korridor
+                </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<script>
+    // Interactive pill selection for Parameter & Timeframe filters
+    document.querySelectorAll('.param-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.param-chip').forEach((el) => {
+          el.className = 'param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-high hover:text-on-surface transition-all duration-200';
+        });
+        btn.className = 'param-chip px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-primary-container text-on-primary-fixed font-semibold transition-all duration-200';
+      });
+    });
+
+    document.querySelectorAll('.time-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.time-chip').forEach((el) => {
+          el.className = 'time-chip px-3.5 py-1.5 rounded-md font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200';
+        });
+        btn.className = 'time-chip px-3.5 py-1.5 rounded-md font-label-md text-label-md bg-surface-container-high text-on-surface font-semibold transition-all duration-200';
+      });
+    });
+  </script>
+</body></html>

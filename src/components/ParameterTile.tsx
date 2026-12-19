@@ -1,0 +1,26 @@
+import type { Parameter } from '../types'
+import { corridorStatus, fmtNum } from '../lib/format'
+import Sparkline from './Sparkline'
+
+const COLORS: Record<string, string> = { ok: '#45dfa4', low: '#f5c76a', high: '#ff9391', unknown: '#87929a' }
+
+export default function ParameterTile({ p, selected, onClick }: { p: Parameter; selected?: boolean; onClick?: () => void }) {
+  const status = corridorStatus(p.last?.value, p.corridor_min, p.corridor_max)
+  const corridor = p.corridor_min != null || p.corridor_max != null
+    ? `Korridor ${fmtNum(p.corridor_min)}–${fmtNum(p.corridor_max)} ${p.unit}`
+    : 'Kein Korridor gesetzt'
+  return (
+    <div className={'card param-tile' + (selected ? ' selected' : '')} onClick={onClick}>
+      <div className="label">
+        <span className={'dot ' + status} />
+        {p.short} · {p.label}
+      </div>
+      <div className="value">
+        {fmtNum(p.last?.value)}
+        <span className="unit">{p.unit}</span>
+      </div>
+      <div className="corridor">{corridor}</div>
+      <Sparkline data={p.spark} color={COLORS[status]} />
+    </div>
+  )
+}

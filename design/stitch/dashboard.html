@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Korallabor – Riffaquarium Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#bdc8d1",
+            "on-tertiary-fixed-variant": "#881d24",
+            "on-tertiary-fixed": "#410006",
+            "on-primary-container": "#004965",
+            "on-error": "#690005",
+            "surface": "#09151c",
+            "outline-variant": "#3e484f",
+            "secondary": "#45dfa4",
+            "tertiary-container": "#ff9391",
+            "inverse-surface": "#d8e4ef",
+            "error": "#ffb4ab",
+            "tertiary-fixed": "#ffdad8",
+            "tertiary-fixed-dim": "#ffb3b0",
+            "inverse-on-surface": "#27323a",
+            "on-tertiary": "#670211",
+            "primary": "#8ed5ff",
+            "on-background": "#d8e4ef",
+            "surface-container-high": "#202b34",
+            "surface-container-lowest": "#050f17",
+            "primary-container": "#38bdf8",
+            "tertiary": "#ffbcba",
+            "outline": "#87929a",
+            "on-secondary": "#003825",
+            "surface-variant": "#2b363f",
+            "surface-tint": "#7bd0ff",
+            "on-secondary-container": "#00452e",
+            "surface-container-low": "#121d25",
+            "on-secondary-fixed": "#002114",
+            "on-surface": "#d8e4ef",
+            "on-primary-fixed": "#001e2c",
+            "surface-bright": "#303a43",
+            "background": "#09151c",
+            "on-secondary-fixed-variant": "#005137",
+            "primary-fixed": "#c4e7ff",
+            "secondary-fixed": "#68fcbf",
+            "on-primary": "#00354a",
+            "secondary-container": "#00bd85",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#841a22",
+            "inverse-primary": "#00668a",
+            "on-primary-fixed-variant": "#004c69",
+            "surface-container-highest": "#2b363f",
+            "secondary-fixed-dim": "#45dfa4",
+            "primary-fixed-dim": "#7bd0ff",
+            "error-container": "#93000a",
+            "surface-dim": "#09151c",
+            "surface-container": "#162129"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "display-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "title-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "display-lg-mobile": ["Inter"],
+            "headline-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 w-full bg-surface-container-low dark:bg-surface-container-low">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<!-- Left: Brand + Aquarium Selector -->
+<div class="flex items-center gap-6">
+<a class="flex items-center gap-2.5 group" href="#">
+<svg class="w-6 h-6 text-primary-container transition-transform duration-200 group-hover:scale-105" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24">
+<path d="M12 21v-7"></path>
+<path d="M12 14c0-3.5-3-5-5-8"></path>
+<path d="M12 14c0-4 2.5-6.5 5-9"></path>
+<path d="M12 11c-1.5-2-4-2.5-5.5-2"></path>
+<path d="M14.5 9.5c1.5-1 3.5-1 4.5-.5"></path>
+<path d="M9 21h6"></path>
+</svg>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-on-surface tracking-tight font-bold">Korallabor</span>
+</a>
+<!-- Aquarium Dropdown Pill -->
+<button class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-all duration-200 border border-outline-variant/50 font-label-md text-label-md" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Riff 240 L · 240 Liter</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<!-- Center: Navigation Links (Desktop) -->
+<nav aria-label="Hauptnavigation" class="hidden md:flex items-center gap-7">
+<a class="text-primary dark:text-primary font-label-lg text-label-lg border-b-2 border-primary dark:border-primary pb-1 transition-all duration-200" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2.5 py-1 rounded-lg transition-all duration-200" href="#">Messungen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2.5 py-1 rounded-lg transition-all duration-200" href="#">Dosierung</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2.5 py-1 rounded-lg transition-all duration-200" href="#">Korallen</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface px-2.5 py-1 rounded-lg transition-all duration-200" href="#">Einstellungen</a>
+</nav>
+<!-- Right: Notifications + Primary Action -->
+<div class="flex items-center gap-3">
+<button aria-label="Benachrichtigungen" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-tertiary-container"></span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-all duration-200 active:scale-[0.98] font-label-lg text-label-lg font-semibold" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="add">add</span>
+<span>Messung erfassen</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Dashboard Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-10">
+<!-- Section 1: Messwert-Karten (3x2 Grid) -->
+<section aria-labelledby="parameters-heading">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface" id="parameters-heading">Wasserparameter</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Aktuelle Messwerte und Zielkorridore · Letzte Aktualisierung heute, 08:30 Uhr</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+<!-- Card 1: KH (zu hoch) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Karbonathärte (KH)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/10 text-tertiary border border-tertiary/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+              zu hoch
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">9,6</span>
+<span class="font-body-md text-body-md text-on-surface-variant">°dH</span>
+</div>
+<!-- Sparkline rising above corridor -->
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="20" rx="2" width="112" x="0" y="18"></rect>
+<polyline points="4,32 22,30 40,27 58,24 76,17 94,11 108,6" stroke="#ffbcba" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="6" fill="#ffbcba" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[25%] width-[50%] w-1/2 h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[88%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-tertiary ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 7,0–9,0 °dH</span>
+<span class="text-tertiary font-medium">+0,6 über Ziel</span>
+</div>
+</div>
+</article>
+<!-- Card 2: Calcium (im Korridor) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Calcium (Ca)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              im Korridor
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">420</span>
+<span class="font-body-md text-body-md text-on-surface-variant">mg/l</span>
+</div>
+<!-- Sparkline steady -->
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="20" rx="2" width="112" x="0" y="14"></rect>
+<polyline points="4,25 22,23 40,26 58,24 76,22 94,24 108,23" stroke="#45dfa4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="23" fill="#45dfa4" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[25%] w-1/2 h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[45%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-secondary ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 400–450 mg/l</span>
+<span class="text-secondary font-medium">Stabil</span>
+</div>
+</div>
+</article>
+<!-- Card 3: Magnesium (niedrig) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Magnesium (Mg)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed/10 text-primary-fixed border border-primary-fixed/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-fixed"></span>
+              niedrig
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">1280</span>
+<span class="font-body-md text-body-md text-on-surface-variant">mg/l</span>
+</div>
+<!-- Sparkline slightly dipping -->
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="22" rx="2" width="112" x="0" y="12"></rect>
+<polyline points="4,22 22,24 40,26 58,28 76,30 94,31 108,33" stroke="#c4e7ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="33" fill="#c4e7ff" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[25%] w-1/2 h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[28%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-primary-fixed ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 1250–1400 mg/l</span>
+<span class="text-primary-fixed font-medium">Leicht fallend</span>
+</div>
+</div>
+</article>
+<!-- Card 4: Salinität (im Korridor) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Salinität</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              im Korridor
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">35,0</span>
+<span class="font-body-md text-body-md text-on-surface-variant">psu</span>
+</div>
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="20" rx="2" width="112" x="0" y="14"></rect>
+<polyline points="4,24 22,24 40,23 58,24 76,25 94,24 108,24" stroke="#45dfa4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="24" fill="#45dfa4" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[25%] w-1/2 h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[50%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-secondary ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 34,5–35,5 psu</span>
+<span class="text-secondary font-medium">Optimal</span>
+</div>
+</div>
+</article>
+<!-- Card 5: Nitrat (im Korridor) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Nitrat (NO₃)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              im Korridor
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">4,0</span>
+<span class="font-body-md text-body-md text-on-surface-variant">mg/l</span>
+</div>
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="20" rx="2" width="112" x="0" y="14"></rect>
+<polyline points="4,22 22,25 40,24 58,26 76,25 94,26 108,25" stroke="#45dfa4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="25" fill="#45dfa4" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[20%] w-[55%] h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[38%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-secondary ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 2,0–10,0 mg/l</span>
+<span class="text-secondary font-medium">Stabil</span>
+</div>
+</div>
+</article>
+<!-- Card 6: Phosphat (im Korridor) -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Phosphat (PO₄)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/30 font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              im Korridor
+            </span>
+</div>
+<div class="flex items-end justify-between gap-4">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface tabular-nums">0,06</span>
+<span class="font-body-md text-body-md text-on-surface-variant">mg/l</span>
+</div>
+<svg class="w-28 h-12 overflow-visible" fill="none" viewbox="0 0 112 48">
+<rect fill="rgba(69, 223, 164, 0.08)" height="20" rx="2" width="112" x="0" y="14"></rect>
+<polyline points="4,26 22,25 40,27 58,24 76,23 94,25 108,24" stroke="#45dfa4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="108" cy="24" fill="#45dfa4" r="3.5"></circle>
+</svg>
+</div>
+<div class="space-y-2">
+<div class="relative h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="absolute left-[25%] w-1/2 h-full bg-secondary/25 border-x border-secondary/50"></div>
+<div class="absolute left-[48%] top-0 w-2.5 h-2.5 -mt-0.5 rounded-full bg-secondary ring-2 ring-surface-container"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Korridor 0,03–0,10 mg/l</span>
+<span class="text-secondary font-medium">Optimal</span>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- Section 2: Hauptbereich (8/4 Split) -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+<!-- Left (8 cols): KH-Verlauf – 30 Tage -->
+<article class="xl:col-span-8 bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">KH-Verlauf – 30 Tage</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Karbonathärte in °dH mit Zielkorridor (7,0–9,0 °dH)</p>
+</div>
+<div class="flex items-center gap-5 font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-3 rounded bg-secondary/20 border border-secondary/40"></span>
+              Korridor
+            </span>
+<span class="inline-flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+              Messwert
+            </span>
+<span class="inline-flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+              Über Korridor
+            </span>
+</div>
+</div>
+<!-- SVG Line Chart -->
+<div class="w-full overflow-x-auto">
+<svg class="w-full min-w-[540px] h-72" fill="none" viewbox="0 0 720 260">
+<!-- Y-Axis Gridlines & Labels -->
+<!-- Range: 6.0 (y=220) to 10.0 (y=20) -> 50px per 1.0 °dH -->
+<g class="text-on-surface-variant" fill="#87929a" font-family="Inter, sans-serif" font-size="11">
+<!-- 10.0 °dH -->
+<line stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" x1="48" x2="700" y1="20" y2="20"></line>
+<text text-anchor="end" x="40" y="24">10,0</text>
+<!-- 9.0 °dH (Top of corridor) -->
+<line stroke="rgba(69,223,164,0.25)" x1="48" x2="700" y1="70" y2="70"></line>
+<text text-anchor="end" x="40" y="74">9,0</text>
+<!-- 8.0 °dH -->
+<line stroke="rgba(255,255,255,0.05)" stroke-dasharray="4 4" x1="48" x2="700" y1="120" y2="120"></line>
+<text text-anchor="end" x="40" y="124">8,0</text>
+<!-- 7.0 °dH (Bottom of corridor) -->
+<line stroke="rgba(69,223,164,0.25)" x1="48" x2="700" y1="170" y2="170"></line>
+<text text-anchor="end" x="40" y="174">7,0</text>
+<!-- 6.0 °dH -->
+<line stroke="rgba(255,255,255,0.06)" x1="48" x2="700" y1="220" y2="220"></line>
+<text text-anchor="end" x="40" y="224">6,0</text>
+</g>
+<!-- Green Corridor Band (7.0 to 9.0 °dH -> y=70 to y=170) -->
+<rect fill="rgba(69, 223, 164, 0.08)" height="100" width="652" x="48" y="70"></rect>
+<!-- Main Line (within corridor) -->
+<polyline points="56,130 110,125 164,128 218,120 272,115 326,118 380,110 434,105 488,95 542,82 596,60" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Elevated Line Segment (outside corridor: 9.2 -> 9.4 -> 9.6) -->
+<polyline points="596,60 644,50 692,40" stroke="#ffbcba" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Data Points inside corridor -->
+<circle cx="56" cy="130" fill="#38bdf8" r="3.5"></circle>
+<circle cx="164" cy="128" fill="#38bdf8" r="3.5"></circle>
+<circle cx="272" cy="115" fill="#38bdf8" r="3.5"></circle>
+<circle cx="380" cy="110" fill="#38bdf8" r="3.5"></circle>
+<circle cx="488" cy="95" fill="#38bdf8" r="3.5"></circle>
+<circle cx="542" cy="82" fill="#38bdf8" r="3.5"></circle>
+<!-- Highlighted Data Points outside corridor -->
+<circle cx="596" cy="60" fill="#ffbcba" r="4.5" stroke="#162129" stroke-width="2"></circle>
+<circle cx="644" cy="50" fill="#ffbcba" r="4.5" stroke="#162129" stroke-width="2"></circle>
+<circle cx="692" cy="40" fill="#ffbcba" r="5.5" stroke="#162129" stroke-width="2"></circle>
+<!-- Value Callout for latest point -->
+<g transform="translate(658, 12)">
+<rect fill="#202b34" height="20" rx="6" stroke="rgba(255, 188, 186, 0.4)" width="44" x="0" y="0"></rect>
+<text fill="#ffbcba" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="22" y="14">9,6</text>
+</g>
+<!-- X-Axis Labels -->
+<g fill="#87929a" font-family="Inter, sans-serif" font-size="11">
+<text text-anchor="start" x="56" y="246">Vor 30 Tagen</text>
+<text text-anchor="middle" x="268" y="246">Vor 20 Tagen</text>
+<text text-anchor="middle" x="480" y="246">Vor 10 Tagen</text>
+<text fill="#d8e4ef" font-weight="500" text-anchor="end" x="692" y="246">Heute</text>
+</g>
+</svg>
+</div>
+</article>
+<!-- Right (4 cols): Stacked Cards -->
+<div class="xl:col-span-4 flex flex-col gap-6">
+<!-- Card: Dosierung heute -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col gap-5">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Dosierung heute</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Automatik aktiv</span>
+</div>
+<div class="space-y-4">
+<!-- Entry 1 -->
+<div class="space-y-2">
+<div class="flex items-center justify-between font-body-md text-body-md">
+<span class="text-on-surface">Ready2Reef 1 · Karbonathärte</span>
+<span class="text-on-surface-variant tabular-nums font-medium">12 ml / 12 ml</span>
+</div>
+<div class="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full w-full rounded-full bg-primary-container"></div>
+</div>
+</div>
+<!-- Entry 2 -->
+<div class="space-y-2">
+<div class="flex items-center justify-between font-body-md text-body-md">
+<span class="text-on-surface">Ready2Reef 2 · Calcium</span>
+<span class="text-on-surface-variant tabular-nums font-medium">8 ml / 8 ml</span>
+</div>
+<div class="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full w-full rounded-full bg-primary-container"></div>
+</div>
+</div>
+<!-- Entry 3 -->
+<div class="space-y-2">
+<div class="flex items-center justify-between font-body-md text-body-md">
+<span class="text-on-surface">Ready2Reef 3 · Magnesium</span>
+<span class="text-on-surface-variant tabular-nums font-medium">0 ml / 4 ml</span>
+</div>
+<div class="h-2 w-full rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full w-0 rounded-full bg-primary-container"></div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card: Vorschläge -->
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between gap-5 flex-1">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Vorschläge</h2>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/10 text-tertiary border border-tertiary/30 font-label-sm text-label-sm">
+                KH zu hoch
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Dosierung Ready2Reef 1 um 2,0 ml/Tag reduzieren und 2 Tage aussetzen.
+            </p>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<button class="flex-1 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-all duration-200 active:scale-[0.98] font-label-lg text-label-lg font-semibold text-center" type="button">
+              Übernehmen
+            </button>
+<button class="flex-1 px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/60 hover:bg-surface-variant transition-all duration-200 active:scale-[0.98] font-label-lg text-label-lg text-center" type="button">
+              Anpassen
+            </button>
+</div>
+</article>
+</div>
+</section>
+<!-- Section 3: Letzte Messungen -->
+<section aria-labelledby="recent-measurements-heading">
+<article class="bg-surface-container rounded-xl border border-outline-variant/40 p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="recent-measurements-heading">Letzte Messungen</h2>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Alle anzeigen</a>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/30 text-on-surface-variant font-label-md text-label-md">
+<th class="py-3 pr-4 font-medium">Datum</th>
+<th class="py-3 px-4 font-medium">Parameter / Wert</th>
+<th class="py-3 px-4 font-medium">Zielbereich</th>
+<th class="py-3 pl-4 font-medium text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 font-body-md text-body-md">
+<tr class="h-12 hover:bg-surface-container-high/40 transition-colors">
+<td class="py-3 pr-4 text-on-surface-variant tabular-nums">Heute, 08:30</td>
+<td class="py-3 px-4 text-on-surface font-medium tabular-nums">KH · 9,6 °dH</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">7,0–9,0 °dH</td>
+<td class="py-3 pl-4 text-right">
+<span class="inline-flex items-center justify-end gap-2 text-tertiary font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                    zu hoch
+                  </span>
+</td>
+</tr>
+<tr class="h-12 hover:bg-surface-container-high/40 transition-colors">
+<td class="py-3 pr-4 text-on-surface-variant tabular-nums">Gestern, 19:15</td>
+<td class="py-3 px-4 text-on-surface font-medium tabular-nums">Calcium · 420 mg/l</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">400–450 mg/l</td>
+<td class="py-3 pl-4 text-right">
+<span class="inline-flex items-center justify-end gap-2 text-secondary font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                    im Korridor
+                  </span>
+</td>
+</tr>
+<tr class="h-12 hover:bg-surface-container-high/40 transition-colors">
+<td class="py-3 pr-4 text-on-surface-variant tabular-nums">Gestern, 19:10</td>
+<td class="py-3 px-4 text-on-surface font-medium tabular-nums">Magnesium · 1280 mg/l</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">1250–1400 mg/l</td>
+<td class="py-3 pl-4 text-right">
+<span class="inline-flex items-center justify-end gap-2 text-primary-fixed font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-primary-fixed"></span>
+                    niedrig
+                  </span>
+</td>
+</tr>
+<tr class="h-12 hover:bg-surface-container-high/40 transition-colors">
+<td class="py-3 pr-4 text-on-surface-variant tabular-nums">14. Mai, 18:45</td>
+<td class="py-3 px-4 text-on-surface font-medium tabular-nums">Phosphat · 0,06 mg/l</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">0,03–0,10 mg/l</td>
+<td class="py-3 pl-4 text-right">
+<span class="inline-flex items-center justify-end gap-2 text-secondary font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                    im Korridor
+                  </span>
+</td>
+</tr>
+<tr class="h-12 hover:bg-surface-container-high/40 transition-colors">
+<td class="py-3 pr-4 text-on-surface-variant tabular-nums">13. Mai, 20:00</td>
+<td class="py-3 px-4 text-on-surface font-medium tabular-nums">Salinität · 35,0 psu</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">34,5–35,5 psu</td>
+<td class="py-3 pl-4 text-right">
+<span class="inline-flex items-center justify-end gap-2 text-secondary font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                    im Korridor
+                  </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</article>
+</section>
+</main>
+</body></html>

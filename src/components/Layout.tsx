@@ -1,0 +1,54 @@
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAquarium } from '../App'
+
+function CoralLogo() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 29V16" stroke="#8ed5ff" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M16 18c-2-4-7-4-7-9 0-2 1-3.5 2.5-3.5S14 7 14 9c0 2 1 3 2 4" stroke="#45dfa4" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M16 20c2-4 7-4 7-9 0-2-1-3.5-2.5-3.5S18 9 18 11c0 2-1 3-2 4" stroke="#8ed5ff" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M16 24c-1.5-2.5-5-2.8-5-6" stroke="#ff9391" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export default function Layout() {
+  const { aquariums, selectedId, select } = useAquarium()
+  const navigate = useNavigate()
+  const current = aquariums.find((a) => a.id === selectedId)
+
+  return (
+    <>
+      <header className="app-header">
+        <Link to="/" className="brand" style={{ color: 'inherit' }}>
+          <CoralLogo />
+          Korallabor
+        </Link>
+        {aquariums.length > 0 && (
+          <div className="aqua-switch">
+            <select value={selectedId ?? ''} onChange={(e) => select(Number(e.target.value))}>
+              {aquariums.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} · {a.volume_liters} l
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <nav className="nav">
+          <NavLink to="/" end>Übersicht</NavLink>
+          <NavLink to="/messungen">Messungen</NavLink>
+          <NavLink to="/dosierung">Dosierung</NavLink>
+          <NavLink to="/einstellungen">Einstellungen</NavLink>
+          <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => navigate('/messung/neu')}>
+            + Messung erfassen
+          </button>
+        </nav>
+      </header>
+      <main className="page">
+        {current && <Outlet />}
+        {!current && <p className="muted">Kein Aquarium vorhanden – lege eins in den Einstellungen an.</p>}
+      </main>
+    </>
+  )
+}
