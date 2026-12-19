@@ -56,8 +56,11 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
         dailyTarget: p.daily_target_ml,
       })
 
+      // Anpassungen zielen aufs Optimum, nicht nur auf den Korridorrand.
+      const goal = meta.optimal ?? (min + max) / 2
+
       if (value > max) {
-        const overshoot = value - max
+        const overshoot = value - goal
         const dailyEffect = p.daily_target_ml * effect
         let maintenance
         let pauseDays
@@ -73,7 +76,7 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
           basis = 'Faustregel, zu wenig Messhistorie'
         }
         const dosesSkipped = Math.ceil(pauseDays * (p.doses_per_day || 1))
-        const parts = [`${meta.short} ist zu hoch: ${fmtNum(value)}${unit} statt maximal ${fmtNum(max)}${unit}.`]
+        const parts = [`${meta.short} ist zu hoch: ${fmtNum(value)}${unit}, Optimum ${fmtNum(goal)}${unit}.`]
         const pauseText = pauseDays >= 1
           ? `${pauseDays === 1 ? '1 Tag' : fmtNum(pauseDays, 1) + ' Tage'} pausieren`
           : `${Math.round(pauseDays * 24)} Stunden pausieren`
@@ -89,7 +92,7 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
           message: parts.join(' '),
         })
       } else if (value < min) {
-        const deficit = min - value
+        const deficit = goal - value
         const increase = effect > 0 ? deficit / effect : 0
         let target = r1(p.daily_target_ml + increase)
         let basis = 'Faustregel'
@@ -97,7 +100,7 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
           const fromEstimate = r1(est.consumedPerDay / effect)
           if (fromEstimate > target) { target = fromEstimate; basis = `Schätzung aus Verbrauch der letzten ${est.days} Tage` }
         }
-        const parts = [`${meta.short} ist zu niedrig: ${fmtNum(value)}${unit} statt mindestens ${fmtNum(min)}${unit}.`]
+        const parts = [`${meta.short} ist zu niedrig: ${fmtNum(value)}${unit}, Optimum ${fmtNum(goal)}${unit}.`]
         if (increase > 0) parts.push(`Dosierung um ${fmtNum(r1(increase), 1)} ml/Tag erhöhen (auf ${fmtNum(target, 1)} ml/Tag, ${basis}).`)
         suggestions.push({
           productId: p.id, productName: p.name, parameterKey: l.parameter_key, parameterLabel: meta.label,

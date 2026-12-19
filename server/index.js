@@ -25,7 +25,8 @@ const catalogByKey = () => Object.fromEntries(PARAMETER_CATALOG.map((p) => [p.ke
 
 function catalogMap() {
   const map = {}
-  for (const row of db.prepare('SELECT * FROM parameters').all()) map[row.key] = row
+  const cat = catalogByKey()
+  for (const row of db.prepare('SELECT * FROM parameters').all()) map[row.key] = { ...row, optimal: cat[row.key]?.optimal ?? null }
   return map
 }
 

@@ -15,7 +15,7 @@ const base = {
 test('zu hoch ohne Historie: Faustregel mit Pause', () => {
   const [s] = buildSuggestions({ ...base, lastByParam: { kh: { value: 9.6, measured_at: '2026-12-18T09:00:00Z' } } })
   assert.equal(s.severity, 'high')
-  assert.equal(s.pauseDays, 1)
+  assert.equal(s.pauseDays, 2.67)
   assert.equal(s.suggestedTarget, 0)
   assert.match(s.message, /KH ist zu hoch/)
   assert.match(s.message, /pausieren/)
@@ -25,7 +25,7 @@ test('zu hoch ohne Historie: Faustregel mit Pause', () => {
 
 test('zu hoch mit Historie: Verbrauch geschätzt, danach sinnvolle Dosiermenge', () => {
   // 12 ml/Tag × 0,05 = 0,6 °dKH/Tag dosiert; KH stieg in 7 Tagen 7,8 → 8,5 (+0,1/Tag)
-  // ⇒ Verbrauch ≈ 0,5 °dKH/Tag ⇒ neue Tagesdosis ≈ 10 ml, Pause für 0,5 °dKH Überschuss ≈ 1 Tag
+  // ⇒ Verbrauch ≈ 0,5 °dKH/Tag ⇒ neue Tagesdosis ≈ 10 ml, Pause bis Optimum 7,25: 1,25 / 0,5 = 2,5 Tage
   const historyByParam = { kh: [
     { value: 7.8, measured_at: '2026-12-12T09:00:00Z' },
     { value: 8.5, measured_at: '2026-12-19T09:00:00Z' },
@@ -38,7 +38,7 @@ test('zu hoch mit Historie: Verbrauch geschätzt, danach sinnvolle Dosiermenge',
     entriesByProduct: { 1: [] },
   })
   assert.equal(s.suggestedTarget, 10)
-  assert.equal(s.pauseDays, 1)
+  assert.equal(s.pauseDays, 2.5)
   assert.match(s.message, /10 ml\/Tag/)
   assert.match(s.message, /Schätzung/)
 })
@@ -71,7 +71,7 @@ test('fraktionale Pause: halber Tag bei 24 Dosen', () => {
   const [s] = buildSuggestions({
     ...base,
     products,
-    corridorByParam: { kh: { corridor_min: 6.5, corridor_max: 8.2 } },
+    corridorByParam: { kh: { corridor_min: 8, corridor_max: 8.4 } },
     lastByParam: { kh: { value: 8.5, measured_at: '2026-12-19T09:00:00Z' } },
     historyByParam,
     entriesByProduct: { 1: [] },
@@ -86,7 +86,7 @@ test('zu niedrig: erhöht die Dosierung', () => {
   const [s] = buildSuggestions({ ...base, lastByParam: { kh: { value: 6.5, measured_at: '2026-12-18T09:00:00Z' } } })
   assert.equal(s.severity, 'low')
   assert.equal(s.pauseDays, 0)
-  assert.equal(s.suggestedTarget, 22)
+  assert.equal(s.suggestedTarget, 42)
   assert.match(s.message, /KH ist zu niedrig/)
 })
 
