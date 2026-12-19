@@ -625,6 +625,11 @@ app.post('/api/push/test', async (req, res) => {
   }
 })
 
+// Unbekannte API-Routen als JSON beantworten statt mit Express' HTML-Fehlerseite.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `Unbekannte API-Route: ${req.method} ${req.originalUrl}` })
+})
+
 // ---- Statisches Frontend (Produktion) ----
 if (process.env.NODE_ENV === 'production') {
   const dist = path.join(process.cwd(), 'dist')

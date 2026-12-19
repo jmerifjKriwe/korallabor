@@ -6,8 +6,10 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
     ...opts,
   })
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || res.statusText)
+    const body = await res.json().catch(() => null)
+    if (body?.error) throw new Error(body.error)
+    if (res.status === 404) throw new Error(`Nicht gefunden: /api${path} – läuft der Server in der aktuellen Version?`)
+    throw new Error(`Serverfehler ${res.status} ${res.statusText} (/api${path})`)
   }
   return res.json()
 }
