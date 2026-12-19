@@ -362,16 +362,30 @@ app.put('/api/dosing/products/:id', (req, res) => {
   const p = db.prepare('SELECT * FROM dosing_products WHERE id = ?').get(req.params.id)
   if (!p) return res.status(404).json({ error: 'Komponente nicht gefunden' })
   const { name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } = req.body || {}
+  const nextAuto = auto_plan != null ? (auto_plan ? 1 : 0) : (p.auto_plan ?? 1)
+  const nextDoses = doses_per_day != null ? Math.max(1, Number(doses_per_day)) : (p.doses_per_day || 1)
   db.prepare('UPDATE dosing_products SET name = ?, kind = ?, daily_target_ml = ?, doses_per_day = ?, auto_plan = ?, paused_until = ?, note = ? WHERE id = ?').run(
     name ?? p.name,
     (kind ?? p.kind) === 'additional' ? 'additional' : 'linked',
     daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml,
-    doses_per_day != null ? Math.max(1, Number(doses_per_day)) : (p.doses_per_day || 1),
-    auto_plan != null ? (auto_plan ? 1 : 0) : (p.auto_plan ?? 1),
+    nextDoses,
+    nextAuto,
     paused_until !== undefined ? (paused_until || null) : p.paused_until,
     note !== undefined ? note : p.note,
     p.id,
   )
+  if (nextAuto === 1 && !Number(p.auto_plan)) {
+    // Beim Einschalten heute nichts rückwirkend buchen - sonst stünden bereits manuell
+    // erfasste Dosen ein zweites Mal als Plan-Eintrag im Log.
+    const dayStart = new Date()
+    dayStart.setUTCHours(0, 0, 0, 0)
+    const mark = db.prepare('INSERT OR IGNORE INTO plan_slots (product_id, slot) VALUES (?, ?)')
+    for (let k = 0; k < nextDoses; k++) {
+      const slotMs = dayStart.getTime() + k * (864e5 / nextDoses)
+      if (slotMs > Date.now()) break
+      mark.run(p.id, new Date(slotMs).toISOString())
+    }
+  }
   if (Array.isArray(links)) {
     db.prepare('DELETE FROM dosing_links WHERE product_id = ?').run(p.id)
     const ins = db.prepare('INSERT INTO dosing_links (product_id, parameter_key, effect_per_ml) VALUES (?, ?, ?)')
