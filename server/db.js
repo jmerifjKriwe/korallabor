@@ -230,7 +230,15 @@ export function seed() {
     return
   }
 
+  // Demo-Daten nur in Entwicklung; im Produktivbetrieb startet die App leer.
+  const demo = process.env.NODE_ENV !== 'production' || process.env.KORALLABOR_DEMO === '1'
   const firstSalt = db.prepare('SELECT id FROM salts ORDER BY id LIMIT 1').get()
+  if (!demo) {
+    db.prepare('INSERT INTO aquariums (name, volume_liters, salt_id) VALUES (?, ?, ?)').run('Mein Aquarium', 100, firstSalt?.id ?? null)
+    ensureAquariumParameterDefaults()
+    return
+  }
+
   const aqua = db.prepare('INSERT INTO aquariums (name, volume_liters, salt_id) VALUES (?, ?, ?)').run('Riff 240 L', 240, firstSalt?.id ?? null)
   const aquariumId = Number(aqua.lastInsertRowid)
   ensureAquariumParameterDefaults()
