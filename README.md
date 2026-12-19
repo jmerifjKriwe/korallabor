@@ -67,6 +67,41 @@ docker compose pull && docker compose up -d
 Eigene Push-Schlüssel oder ein anderer Port: `environment:` in
 `docker-compose.yml` bzw. `-e` und `-p` bei `docker run`.
 
+## Desktop-App (Electron)
+
+Dieselbe App gibt es als Desktop-Anwendung für Windows, macOS und Linux:
+Electron startet den Korallabor-Server im Hintergrund und zeigt ihn in einem
+eigenen Fenster.
+
+Entwicklung:
+
+```bash
+npm install && npm run electron:dev
+```
+
+`electron:dev` baut das Frontend und startet Electron; im Entwicklungsmodus
+nutzt die App das lokale `data/`-Verzeichnis.
+
+Pakete bauen: `npm run electron:build` (nur den entpackten Ordner ohne
+Installer: `npm run electron:build:dir`). Das geht nur auf dem jeweiligen
+Betriebssystem – die CI (`.github/workflows/desktop.yml`) baut bei einem
+Release-Tag alle drei Systeme (Windows: NSIS-Installer, macOS: DMG/ZIP, Linux:
+AppImage) und hängt sie an das GitHub-Release.
+
+Datenablage pro System: Electron legt die Daten unter dem App-Namen ab –
+`%APPDATA%\korallabor` (Windows), `~/Library/Application Support/korallabor`
+(macOS) und `~/.config/korallabor` (Linux). Maßgeblich ist der Name aus der
+`package.json` (`korallabor`); Anwendung und Installer heißen „Korallabor".
+Dort liegen Datenbank und VAPID-Schlüssel – Backup wie beim Docker-Volume:
+einfach das ganze Verzeichnis sichern.
+
+Die Installer sind unsigniert: Windows SmartScreen meldet einen unbekannten
+Herausgeber – „Weitere Informationen" → „Trotzdem ausführen"; unter macOS die
+App im Finder per Rechtsklick → „Öffnen" starten.
+
+Updates laufen über die GitHub-Releases: Die App prüft beim Start und über
+„Hilfe → Nach Updates suchen …". Web- und Docker-Betrieb bleiben unverändert.
+
 ## Daten & Backup
 
 Die Datenbank liegt unter `data/korallabor.db` und ist bewusst nicht im Repository.
