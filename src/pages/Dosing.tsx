@@ -17,7 +17,60 @@ function History({ data }: { data: { day: string; ml: number }[] }) {
   )
 }
 
-function ProductCard({ p, params, today, onChanged }: { p: DosingProduct; params: Parameter[]; today: string; onChanged: () => void }) {
+// Wirkung je ml nach dem Fauna-Marin-Ready2Reef-Rechner (5 ml je 100 l ⇒ 0,28 °dKH, 2 mg/l Ca)
+export function r2rEffect(key: string, volume: number): number {
+  if (!volume || volume <= 0) return 0
+  if (key === 'kh') return (0.28 / 5) * (100 / volume)
+  if (key === 'ca') return (2 / 5) * (100 / volume)
+  return 0
+}
+
+function LinkEditor({
+  params, volume, links, setLinks,
+}: {
+  params: Parameter[]
+  volume: number
+  links: Record<string, { on: boolean; effect: string }>
+  setLinks: (l: Record<string, { on: boolean; effect: string }>) => void
+}) {
+  function applyR2R() {
+    const next = { ...links }
+    for (const key of ['kh', 'ca']) {
+      const eff = r2rEffect(key, volume)
+      if (eff > 0) next[key] = { on: true, effect: String(Math.round(eff * 10000) / 10000) }
+    }
+    setLinks(next)
+  }
+  return (
+    <div className="field">
+      <div className="row" style={{ marginBottom: 6 }}>
+        <label style={{ margin: 0 }}>Verknüpfte Messwerte &amp; Wirkung je ml</label>
+        <span className="spacer" />
+        <button type="button" className="btn small" onClick={applyR2R} title="Wirkung nach dem Fauna-Marin-Rechner für dieses Beckenvolumen einsetzen">
+          Ready2Reef-Werte einsetzen
+        </button>
+      </div>
+      {params.map((x) => {
+        const st = links[x.key] ?? { on: false, effect: '' }
+        return (
+          <div className="row" key={x.key} style={{ marginBottom: 6 }}>
+            <label className="row" style={{ gap: 6, width: 190 }}>
+              <input type="checkbox" checked={st.on} onChange={(e) => setLinks({ ...links, [x.key]: { ...st, on: e.target.checked } })} />
+              {x.short} · {x.label}
+            </label>
+            <input
+              className="input" style={{ width: 120 }} placeholder={`${x.unit}/ml`} value={st.effect} disabled={!st.on}
+              onChange={(e) => setLinks({ ...links, [x.key]: { ...st, effect: e.target.value } })} inputMode="decimal"
+            />
+            {st.on && st.effect && <span className="muted" style={{ fontSize: 11 }}>{x.unit} je ml</span>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function ProductCard({ p, params, today, volume, onChanged }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void }) {
   const [amount, setAmount] = useState(String(p.daily_target_ml || 1))
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(p.name)
@@ -32,6 +85,7 @@ function ProductCard({ p, params, today, onChanged }: { p: DosingProduct; params
   const metaFor = (key: string) => params.find((x) => x.key === key)
   const paused = !!p.paused_until && p.paused_until >= today
   const pct = p.daily_target_ml > 0 ? Math.min(100, (p.todayMl / p.daily_target_ml) * 100) : 0
+  const maxDaily = volume * 0.25
 
   async function dose() {
     const v = Number(amount.replace(',', '.'))
@@ -81,6 +135,12 @@ function ProductCard({ p, params, today, onChanged }: { p: DosingProduct; params
         {p.links.length === 0 && <span className="muted" style={{ fontSize: 12 }}>keinem Messwert zugeordnet</span>}
       </div>
 
+      {p.daily_target_ml > maxDaily && (
+        <div className="callout low" style={{ fontSize: 12, padding: '8px 10px', marginBottom: 8 }}>
+          Tagesmenge über dem Ready2Reef-Maximum von {fmtNum(maxDaily, 1)} ml für {fmtNum(volume, 0)} l.
+        </div>
+      )}
+
       <div className="progress"><span style={{ width: pct + '%' }} /></div>
       <History data={p.history} />
 
@@ -108,33 +168,7 @@ function ProductCard({ p, params, today, onChanged }: { p: DosingProduct; params
               <input className="input" type="date" value={pausedUntil} onChange={(e) => setPausedUntil(e.target.value)} />
             </div>
           </div>
-          <div className="field">
-            <label>Verknüpfte Messwerte &amp; Wirkung je ml</label>
-            {params.map((x) => {
-              const st = links[x.key] ?? { on: false, effect: '' }
-              return (
-                <div className="row" key={x.key} style={{ marginBottom: 6 }}>
-                  <label className="row" style={{ gap: 6, width: 190 }}>
-                    <input
-                      type="checkbox"
-                      checked={st.on}
-                      onChange={(e) => setLinks({ ...links, [x.key]: { ...st, on: e.target.checked } })}
-                    />
-                    {x.short} · {x.label}
-                  </label>
-                  <input
-                    className="input"
-                    style={{ width: 120 }}
-                    placeholder={`${x.unit}/ml`}
-                    value={st.effect}
-                    disabled={!st.on}
-                    onChange={(e) => setLinks({ ...links, [x.key]: { ...st, effect: e.target.value } })}
-                    inputMode="decimal"
-                  />
-                </div>
-              )
-            })}
-          </div>
+          <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />
           <div className="row">
             <button className="btn primary small" onClick={save}>Speichern</button>
             <span className="spacer" />
@@ -146,7 +180,7 @@ function ProductCard({ p, params, today, onChanged }: { p: DosingProduct; params
   )
 }
 
-function NewProduct({ aquariumId, params, onCreated }: { aquariumId: number; params: Parameter[]; onCreated: () => void }) {
+function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: number; params: Parameter[]; volume: number; onCreated: () => void }) {
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'linked' | 'additional'>('linked')
   const [target, setTarget] = useState('10')
@@ -171,7 +205,7 @@ function NewProduct({ aquariumId, params, onCreated }: { aquariumId: number; par
       <div className="form-grid">
         <div className="field">
           <label>Name</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Ready2Reef 1" />
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Ready2Reef" />
         </div>
         <div className="field">
           <label>Art</label>
@@ -185,26 +219,7 @@ function NewProduct({ aquariumId, params, onCreated }: { aquariumId: number; par
           <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
         </div>
       </div>
-      {kind === 'linked' && (
-        <div className="field">
-          <label>Verknüpfte Messwerte &amp; Wirkung je ml</label>
-          {params.map((x) => {
-            const st = links[x.key] ?? { on: false, effect: '' }
-            return (
-              <div className="row" key={x.key} style={{ marginBottom: 6 }}>
-                <label className="row" style={{ gap: 6, width: 190 }}>
-                  <input type="checkbox" checked={st.on} onChange={(e) => setLinks({ ...links, [x.key]: { ...st, on: e.target.checked } })} />
-                  {x.short} · {x.label}
-                </label>
-                <input
-                  className="input" style={{ width: 120 }} placeholder={`${x.unit}/ml`} value={st.effect} disabled={!st.on}
-                  onChange={(e) => setLinks({ ...links, [x.key]: { ...st, effect: e.target.value } })} inputMode="decimal"
-                />
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {kind === 'linked' && <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />}
       <button className="btn primary" type="submit">Anlegen</button>
     </form>
   )
@@ -236,6 +251,7 @@ export default function Dosing() {
   }
 
   if (!ov) return <div className="muted">Lade Dosierung …</div>
+  const volume = ov.aquarium.volume_liters
 
   return (
     <>
@@ -243,7 +259,7 @@ export default function Dosing() {
       <div className="page-head">
         <div>
           <h1>Dosierung</h1>
-          <div className="sub">Komponenten, Tagesmengen und ihre Verknüpfung zu Messwerten</div>
+          <div className="sub">Komponenten, Tagesmengen und ihre Verknüpfung zu Messwerten · Becken {fmtNum(volume, 0)} l</div>
         </div>
       </div>
 
@@ -266,8 +282,8 @@ export default function Dosing() {
       )}
 
       <div className="grid grid-2">
-        {ov.dosing.map((p) => <ProductCard key={p.id} p={p} params={params} today={ov.today} onChanged={load} />)}
-        {selectedId && <NewProduct aquariumId={selectedId} params={params} onCreated={load} />}
+        {ov.dosing.map((p) => <ProductCard key={p.id} p={p} params={params} today={ov.today} volume={volume} onChanged={load} />)}
+        {selectedId && <NewProduct aquariumId={selectedId} params={params} volume={volume} onCreated={load} />}
       </div>
     </>
   )

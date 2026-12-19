@@ -1,32 +1,46 @@
 import { useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Aquarium, Parameter } from '../types'
+import type { Aquarium, Parameter, Salt } from '../types'
 import { fmtNum } from '../lib/format'
 
 export default function Settings() {
   const { selectedId, aquariums, reload, select } = useAquarium()
-  const [current, setCurrent] = useState<Aquarium | null>(null)
   const [params, setParams] = useState<Parameter[]>([])
+  const [salts, setSalts] = useState<Salt[]>([])
   const [name, setName] = useState('')
   const [volume, setVolume] = useState('')
-  const [corridors, setCorridors] = useState<Record<string, { min: string; max: string }>>({})
+  const [saltId, setSaltId] = useState<string>('')
+  const [reminderDays, setReminderDays] = useState('7')
+  const [corridors, setCorridors] = useState<Record<string, { min: string; max: string; amin: string; amax: string }>>({})
   const [newName, setNewName] = useState('')
   const [newVolume, setNewVolume] = useState('100')
+  const [saltBrand, setSaltBrand] = useState('')
+  const [saltName, setSaltName] = useState('')
+  const [saltFactor, setSaltFactor] = useState('')
   const [error, setError] = useState('')
   const [savedHint, setSavedHint] = useState('')
 
   async function load() {
     if (!selectedId) return
     try {
-      const [aq, ps] = await Promise.all([api.aquariums(), api.parameters(selectedId)])
+      const [aq, ps, sl] = await Promise.all([api.aquariums(), api.parameters(selectedId), api.salts()])
       const mine = aq.find((a) => a.id === selectedId) || null
-      setCurrent(mine)
       setName(mine?.name ?? '')
       setVolume(String(mine?.volume_liters ?? ''))
+      setSaltId(mine?.salt_id != null ? String(mine.salt_id) : '')
+      setReminderDays(String(mine?.reminder_days ?? 7))
       setParams(ps)
-      const c: Record<string, { min: string; max: string }> = {}
-      for (const p of ps) c[p.key] = { min: p.corridor_min != null ? String(p.corridor_min) : '', max: p.corridor_max != null ? String(p.corridor_max) : '' }
+      setSalts(sl)
+      const c: Record<string, { min: string; max: string; amin: string; amax: string }> = {}
+      for (const p of ps) {
+        c[p.key] = {
+          min: p.corridor_min != null ? String(p.corridor_min) : '',
+          max: p.corridor_max != null ? String(p.corridor_max) : '',
+          amin: p.acceptable_min != null ? String(p.acceptable_min) : '',
+          amax: p.acceptable_max != null ? String(p.acceptable_max) : '',
+        }
+      }
       setCorridors(c)
       setError('')
     } catch (e: any) {
@@ -41,10 +55,17 @@ export default function Settings() {
     setTimeout(() => setSavedHint(''), 2500)
   }
 
+  const num = (v: string) => (v === '' ? null : Number(v.replace(',', '.')))
+
   async function saveAquarium(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedId) return
-    await api.updateAquarium(selectedId, { name, volume_liters: Number(volume.replace(',', '.')) || 100 })
+    await api.updateAquarium(selectedId, {
+      name,
+      volume_liters: Number(volume.replace(',', '.')) || 100,
+      salt_id: saltId === '' ? null : Number(saltId),
+      reminder_days: Number(reminderDays) || 7,
+    })
     await reload()
     await load()
     flash('Aquarium gespeichert.')
@@ -54,8 +75,8 @@ export default function Settings() {
     if (!selectedId) return
     const c = corridors[key]
     await api.updateCorridor(selectedId, key, {
-      corridor_min: c.min === '' ? null : Number(c.min.replace(',', '.')),
-      corridor_max: c.max === '' ? null : Number(c.max.replace(',', '.')),
+      corridor_min: num(c.min), corridor_max: num(c.max),
+      acceptable_min: num(c.amin), acceptable_max: num(c.amax),
     })
     await load()
     flash('Korridor gespeichert.')
@@ -71,6 +92,23 @@ export default function Settings() {
     flash('Aquarium angelegt.')
   }
 
+  async function addSalt(e: React.FormEvent) {
+    e.preventDefault()
+    if (!saltBrand.trim() || !saltName.trim()) return
+    await api.createSalt({ brand: saltBrand.trim(), name: saltName.trim(), factor: saltFactor ? Number(saltFactor.replace(',', '.')) : undefined })
+    setSaltBrand('')
+    setSaltName('')
+    setSaltFactor('')
+    await load()
+    flash('Salz angelegt.')
+  }
+
+  async function removeSalt(id: number) {
+    if (!confirm('Salz wirklich löschen?')) return
+    await api.deleteSalt(id)
+    await load()
+  }
+
   async function exportData() {
     if (!selectedId) return
     const [ov, ms] = await Promise.all([api.overview(selectedId), api.measurements(selectedId)])
@@ -82,13 +120,17 @@ export default function Settings() {
     URL.revokeObjectURL(a.href)
   }
 
+  const saltOptions = salts.map((s) => (
+    <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>
+  ))
+
   return (
     <>
       {error && <div className="error-banner">{error}</div>}
       <div className="page-head">
         <div>
           <h1>Einstellungen</h1>
-          <div className="sub">Aquarium, Korridore und Daten {savedHint && <span className="badge ok" style={{ marginLeft: 8 }}>{savedHint}</span>}</div>
+          <div className="sub">Aquarium, Korridore, Salze und Daten {savedHint && <span className="badge ok" style={{ marginLeft: 8 }}>{savedHint}</span>}</div>
         </div>
       </div>
 
@@ -100,10 +142,23 @@ export default function Settings() {
             <label>Name</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
+          <div className="form-grid">
+            <div className="field">
+              <label>Wasservolumen (Liter)</label>
+              <input className="input" value={volume} onChange={(e) => setVolume(e.target.value)} inputMode="decimal" />
+              <span className="hint">Netto-Volumen – Basis für Dosier- und Salzberechnungen.</span>
+            </div>
+            <div className="field">
+              <label>Mess-Erinnerung (Tage)</label>
+              <input className="input" value={reminderDays} onChange={(e) => setReminderDays(e.target.value)} inputMode="numeric" />
+            </div>
+          </div>
           <div className="field">
-            <label>Wasservolumen (Liter)</label>
-            <input className="input" value={volume} onChange={(e) => setVolume(e.target.value)} inputMode="decimal" />
-            <span className="hint">Netto-Volumen – Basis für Dosierungsberechnungen.</span>
+            <label>Verwendetes Salz</label>
+            <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
+              <option value="">– kein Salz hinterlegt –</option>
+              {saltOptions}
+            </select>
           </div>
           <button className="btn primary" type="submit">Speichern</button>
           {aquariums.length > 1 && (
@@ -129,38 +184,68 @@ export default function Settings() {
 
         <div className="card" style={{ gridColumn: '1 / -1' }}>
           <h2>Korridor pro Messwert</h2>
-          <div className="card-sub">Zielbereich je Parameter – Grundlage für Status und Vorschläge.</div>
-          <table className="tbl">
-            <thead>
-              <tr><th>Parameter</th><th>Einheit</th><th>Minimum</th><th>Maximum</th><th /></tr>
-            </thead>
+          <div className="card-sub">
+            Grün = guter Bereich (Korridor), gelb = akzeptabler Bereich. Vorgaben folgen dem Fauna-Marin-Werte-Check, wo vorhanden – frei anpassbar.
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead>
+                <tr><th>Parameter</th><th>Einheit</th><th>Min (akzeptabel)</th><th>Min (Korridor)</th><th>Max (Korridor)</th><th>Max (akzeptabel)</th><th /></tr>
+              </thead>
+              <tbody>
+                {params.map((p) => (
+                  <tr key={p.key}>
+                    <td>{p.short} · {p.label}</td>
+                    <td className="muted">{p.unit || '–'}</td>
+                    {(['amin', 'min', 'max', 'amax'] as const).map((field) => (
+                      <td key={field}>
+                        <input
+                          className="input" style={{ width: 92 }} inputMode="decimal"
+                          value={corridors[p.key]?.[field] ?? ''}
+                          onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], [field]: e.target.value } })}
+                        />
+                      </td>
+                    ))}
+                    <td className="num"><button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>Speichern</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <form className="card" onSubmit={addSalt}>
+          <h2>Salze</h2>
+          <div className="card-sub">Auswahl für den Salzrechner – Faktor: Gramm Salz je Liter und psu (Standard 1,1143).</div>
+          <div className="form-grid">
+            <div className="field">
+              <label>Marke</label>
+              <input className="input" value={saltBrand} onChange={(e) => setSaltBrand(e.target.value)} placeholder="z. B. Tropic Marin" />
+            </div>
+            <div className="field">
+              <label>Produkt</label>
+              <input className="input" value={saltName} onChange={(e) => setSaltName(e.target.value)} placeholder="z. B. Pro Reef" />
+            </div>
+            <div className="field">
+              <label>Faktor (g/l/psu)</label>
+              <input className="input" value={saltFactor} onChange={(e) => setSaltFactor(e.target.value)} placeholder="1,1143" inputMode="decimal" />
+            </div>
+          </div>
+          <button className="btn" type="submit">Salz hinzufügen</button>
+          <table className="tbl" style={{ marginTop: 12 }}>
             <tbody>
-              {params.map((p) => (
-                <tr key={p.key}>
-                  <td>{p.short} · {p.label}</td>
-                  <td className="muted">{p.unit || '–'}</td>
-                  <td>
-                    <input
-                      className="input" style={{ width: 110 }} inputMode="decimal"
-                      value={corridors[p.key]?.min ?? ''}
-                      onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], min: e.target.value } })}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="input" style={{ width: 110 }} inputMode="decimal"
-                      value={corridors[p.key]?.max ?? ''}
-                      onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], max: e.target.value } })}
-                    />
-                  </td>
-                  <td className="num"><button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>Speichern</button></td>
+              {salts.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.brand} · {s.name}</td>
+                  <td className="muted num">{fmtNum(s.factor, 4)} g/l/psu</td>
+                  <td className="num"><button className="btn ghost small danger" type="button" onClick={() => removeSalt(s.id)}>Löschen</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </form>
 
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
+        <div className="card">
           <h2>Daten</h2>
           <div className="card-sub">Export als JSON – Messungen, Dosierung und Einstellungen des aktuellen Aquariums.</div>
           <button className="btn" onClick={exportData} type="button">Exportieren</button>

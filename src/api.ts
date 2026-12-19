@@ -1,4 +1,4 @@
-import type { Aquarium, DosingProduct, Measurement, Overview, Parameter, Suggestion } from './types'
+import type { Aquarium, DosingProduct, LabParse, Measurement, Overview, Parameter, Salt, Suggestion, WaterChange } from './types'
 
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch('/api' + path, {
@@ -14,23 +14,28 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
 
 export const api = {
   aquariums: () => req<Aquarium[]>('/aquariums'),
-  createAquarium: (body: { name: string; volume_liters: number }) => req<Aquarium>('/aquariums', { method: 'POST', body: JSON.stringify(body) }),
+  createAquarium: (body: { name: string; volume_liters: number; salt_id?: number | null; reminder_days?: number }) =>
+    req<Aquarium>('/aquariums', { method: 'POST', body: JSON.stringify(body) }),
   updateAquarium: (id: number, body: Partial<Aquarium>) => req<Aquarium>(`/aquariums/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   overview: (id: number) => req<Overview>(`/aquariums/${id}/overview`),
   parameters: (id: number) => req<Parameter[]>(`/aquariums/${id}/parameters`),
-  updateCorridor: (id: number, key: string, body: { corridor_min: number | null; corridor_max: number | null }) =>
+  updateCorridor: (id: number, key: string, body: { corridor_min: number | null; corridor_max: number | null; acceptable_min?: number | null; acceptable_max?: number | null }) =>
     req(`/aquariums/${id}/parameters/${key}`, { method: 'PUT', body: JSON.stringify(body) }),
-  measurements: (id: number, q: { parameter?: string; days?: number; limit?: number } = {}) => {
+  measurements: (id: number, q: { parameter?: string; days?: number; limit?: number; source?: string } = {}) => {
     const params = new URLSearchParams()
     if (q.parameter) params.set('parameter', q.parameter)
     if (q.days) params.set('days', String(q.days))
     if (q.limit) params.set('limit', String(q.limit))
+    if (q.source) params.set('source', q.source)
     const qs = params.toString()
     return req<Measurement[]>(`/aquariums/${id}/measurements${qs ? '?' + qs : ''}`)
   },
-  addMeasurement: (id: number, body: { measured_at?: string; note?: string; entries: { parameter_key: string; value: number }[] }) =>
+  addMeasurement: (id: number, body: { measured_at?: string; note?: string; entries: { parameter_key: string; value: number }[]; source?: string; reference?: string }) =>
     req<{ inserted: number }>(`/aquariums/${id}/measurements`, { method: 'POST', body: JSON.stringify(body) }),
   deleteMeasurement: (mid: number) => req(`/measurements/${mid}`, { method: 'DELETE' }),
+  parseLab: (text: string) => req<LabParse>('/lab/parse', { method: 'POST', body: JSON.stringify({ text }) }),
+  labImport: (id: number, body: { text: string; sample_number?: string; measured_at?: string }) =>
+    req<{ inserted: number; entries: LabParse['entries']; unknown: string[] }>(`/aquariums/${id}/lab-import`, { method: 'POST', body: JSON.stringify(body) }),
   dosing: (id: number) => req<DosingProduct[]>(`/aquariums/${id}/dosing`),
   createProduct: (body: { aquarium_id: number; name: string; kind: string; daily_target_ml: number; links: { parameter_key: string; effect_per_ml: number }[] }) =>
     req<DosingProduct>('/dosing/products', { method: 'POST', body: JSON.stringify(body) }),
@@ -40,4 +45,11 @@ export const api = {
   applySuggestion: (pid: number, body: { daily_target_ml: number; pauseDays: number }) =>
     req<DosingProduct>(`/dosing/products/${pid}/apply-suggestion`, { method: 'POST', body: JSON.stringify(body) }),
   suggestions: (id: number) => req<Suggestion[]>(`/aquariums/${id}/suggestions`),
+  salts: () => req<Salt[]>('/salts'),
+  createSalt: (body: { brand: string; name: string; factor?: number; note?: string }) => req<Salt>('/salts', { method: 'POST', body: JSON.stringify(body) }),
+  deleteSalt: (sid: number) => req(`/salts/${sid}`, { method: 'DELETE' }),
+  waterChanges: (id: number) => req<WaterChange[]>(`/aquariums/${id}/water-changes`),
+  addWaterChange: (id: number, body: { liters: number; salt_id?: number | null; salinity_before?: number | null; salinity_after?: number | null; note?: string }) =>
+    req<WaterChange>(`/aquariums/${id}/water-changes`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteWaterChange: (wid: number) => req(`/water-changes/${wid}`, { method: 'DELETE' }),
 }

@@ -5,7 +5,7 @@ import { api } from '../api'
 import type { Measurement, Overview } from '../types'
 import ParameterTile from '../components/ParameterTile'
 import CorridorChart from '../components/CorridorChart'
-import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtRelative } from '../lib/format'
+import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtRelative, statusLabel } from '../lib/format'
 
 export default function Dashboard() {
   const { selectedId } = useAquarium()
@@ -51,20 +51,38 @@ export default function Dashboard() {
   if (!ov) return <div className="muted">Lade Übersicht …</div>
 
   const chartMeta = ov.parameters.find((p) => p.key === chartParam)
-  const lastMeasurement = ov.recent[0]
+  const metaByKey = Object.fromEntries(ov.parameters.map((p) => [p.key, p]))
+  const outside = ov.parameters.filter((p) => {
+    const s = corridorStatus(p.last?.value, p.corridor_min, p.corridor_max, p.acceptable_min, p.acceptable_max)
+    return s === 'high' || s === 'low' || s === 'warn'
+  }).length
+  const measuredCount = ov.parameters.filter((p) => p.last).length
 
   return (
     <>
       {error && <div className="error-banner">{error}</div>}
+
       <div className="page-head">
         <div>
           <h1>Übersicht</h1>
           <div className="sub">
             {ov.aquarium.name} · {fmtNum(ov.aquarium.volume_liters, 0)} Liter
-            {lastMeasurement && <> · letzte Messung {fmtRelative(lastMeasurement.measured_at)}</>}
+            {ov.aquarium.salt_name && <> · Salz: {ov.aquarium.salt_brand} {ov.aquarium.salt_name}</>}
+            {ov.recent[0] && <> · letzte Messung {fmtRelative(ov.recent[0].measured_at)}</>}
           </div>
         </div>
+        <div className="row">
+          <span className="badge ok">{measuredCount} Parameter mit Wert</span>
+          <span className={'badge ' + (outside > 0 ? 'high' : 'ok')}>{outside > 0 ? `${outside} außerhalb des Korridors` : 'alles im Korridor'}</span>
+        </div>
       </div>
+
+      {ov.reminder.due && (
+        <div className="callout low" style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>Messung fällig – das Erinnerungsintervall ({ov.reminder.days} Tage) ist erreicht.</span>
+          <button className="btn small" onClick={() => navigate('/messung/neu')}>Jetzt messen</button>
+        </div>
+      )}
 
       <div className="grid grid-params" style={{ marginBottom: 16 }}>
         {ov.parameters.map((p) => (
@@ -75,12 +93,21 @@ export default function Dashboard() {
       <div className="grid-dash">
         <div className="stack">
           <div className="card">
-            <h2>{chartMeta ? `${chartMeta.short} · ${chartMeta.label}` : chartParam} – Verlauf</h2>
-            <div className="card-sub">letzte 90 Tage · Korridor grün hinterlegt</div>
+            <div className="row">
+              <div>
+                <h2>{chartMeta ? `${chartMeta.short} · ${chartMeta.label}` : chartParam} – Verlauf</h2>
+                <div className="card-sub">letzte 90 Tage · grün = Korridor, gelb = akzeptabler Bereich{chartMeta?.optimal != null ? ', gestrichelt = Optimalwert' : ''}</div>
+              </div>
+              <span className="spacer" />
+              <button className="btn small ghost" onClick={() => navigate('/messungen')}>Alle Messungen</button>
+            </div>
             <CorridorChart
-              data={series.map((m) => ({ measured_at: m.measured_at, value: m.value }))}
+              data={[...series].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
               min={chartMeta?.corridor_min ?? null}
               max={chartMeta?.corridor_max ?? null}
+              acceptMin={chartMeta?.acceptable_min ?? null}
+              acceptMax={chartMeta?.acceptable_max ?? null}
+              optimal={chartMeta?.optimal ?? null}
               unit={chartMeta?.unit ?? ''}
             />
           </div>
@@ -90,22 +117,23 @@ export default function Dashboard() {
             <div className="card-sub">die zuletzt erfassten Werte</div>
             <table className="tbl">
               <thead>
-                <tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Datum</th></tr>
+                <tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Datum</th></tr>
               </thead>
               <tbody>
                 {ov.recent.map((m) => {
-                  const meta = ov.parameters.find((p) => p.key === m.parameter_key)
-                  const st = corridorStatus(m.value, meta?.corridor_min ?? null, meta?.corridor_max ?? null)
+                  const meta = metaByKey[m.parameter_key]
+                  const st = corridorStatus(m.value, meta?.corridor_min, meta?.corridor_max, meta?.acceptable_min, meta?.acceptable_max)
                   return (
                     <tr key={m.id}>
                       <td>{meta ? `${meta.short} · ${meta.label}` : m.parameter_key}</td>
                       <td className="num">{fmtNum(m.value)} {meta?.unit}</td>
-                      <td><span className={'dot ' + st} /> <span className="muted">{st === 'ok' ? 'im Korridor' : st === 'high' ? 'zu hoch' : st === 'low' ? 'zu niedrig' : '–'}</span></td>
+                      <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
+                      <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
                       <td className="muted">{fmtDateTime(m.measured_at)}</td>
                     </tr>
                   )
                 })}
-                {ov.recent.length === 0 && <tr><td colSpan={4} className="muted">Noch keine Messungen.</td></tr>}
+                {ov.recent.length === 0 && <tr><td colSpan={5} className="muted">Noch keine Messungen.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -134,6 +162,7 @@ export default function Dashboard() {
                       Übernehmen
                     </button>
                     <button className="btn ghost small" onClick={() => navigate('/dosierung')}>Anpassen</button>
+                    <span className="muted" style={{ fontSize: 11 }}>Messung {fmtRelative(s.measuredAt)}</span>
                   </div>
                 </div>
               ))}

@@ -6,6 +6,7 @@ import Measurements from './pages/Measurements'
 import MeasurementForm from './pages/MeasurementForm'
 import Dosing from './pages/Dosing'
 import Settings from './pages/Settings'
+import Salt from './pages/Salt'
 import { api } from './api'
 import type { Aquarium } from './types'
 
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/messungen" element={<Measurements />} />
           <Route path="/messung/neu" element={<MeasurementForm />} />
           <Route path="/dosierung" element={<Dosing />} />
+          <Route path="/salz" element={<Salt />} />
           <Route path="/einstellungen" element={<Settings />} />
           <Route path="*" element={<Dashboard />} />
         </Route>

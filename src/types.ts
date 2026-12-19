@@ -3,6 +3,10 @@ export type Aquarium = {
   name: string
   volume_liters: number
   created_at: string
+  salt_id: number | null
+  salt_brand?: string | null
+  salt_name?: string | null
+  reminder_days: number
 }
 
 export type Measurement = {
@@ -11,6 +15,8 @@ export type Measurement = {
   value: number
   measured_at: string
   note?: string | null
+  source?: 'manual' | 'lab'
+  reference?: string | null
 }
 
 export type Parameter = {
@@ -21,6 +27,9 @@ export type Parameter = {
   sort: number
   corridor_min: number | null
   corridor_max: number | null
+  acceptable_min: number | null
+  acceptable_max: number | null
+  optimal: number | null
   last: Measurement | null
   spark: { value: number; measured_at: string }[]
 }
@@ -63,6 +72,13 @@ export type Suggestion = {
   message: string
 }
 
+export type Reminder = {
+  days: number
+  lastMeasurementAt: string | null
+  nextDueAt: string | null
+  due: boolean
+}
+
 export type Overview = {
   aquarium: Aquarium
   parameters: Parameter[]
@@ -70,4 +86,31 @@ export type Overview = {
   suggestions: Suggestion[]
   recent: Measurement[]
   today: string
+  reminder: Reminder
+}
+
+export type Salt = {
+  id: number
+  brand: string
+  name: string
+  factor: number
+  note: string | null
+}
+
+export type WaterChange = {
+  id: number
+  aquarium_id: number
+  liters: number
+  salt_id: number | null
+  salinity_before: number | null
+  salinity_after: number | null
+  note: string | null
+  changed_at: string
+  salt_brand?: string | null
+  salt_name?: string | null
+}
+
+export type LabParse = {
+  entries: { parameter_key: string; value: number; belowLimit: boolean }[]
+  unknown: string[]
 }

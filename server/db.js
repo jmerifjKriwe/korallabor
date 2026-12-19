@@ -61,27 +61,95 @@ CREATE TABLE IF NOT EXISTS dosing_entries (
   dosed_at TEXT NOT NULL,
   note TEXT
 );
+CREATE TABLE IF NOT EXISTS salts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  brand TEXT NOT NULL,
+  name TEXT NOT NULL,
+  factor REAL NOT NULL DEFAULT 1.1142857142857,
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS water_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  aquarium_id INTEGER NOT NULL REFERENCES aquariums(id) ON DELETE CASCADE,
+  liters REAL NOT NULL,
+  salt_id INTEGER,
+  salinity_before REAL,
+  salinity_after REAL,
+  note TEXT,
+  changed_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_measurements_aqua_param ON measurements(aquarium_id, parameter_key, measured_at);
 CREATE INDEX IF NOT EXISTS idx_dosing_entries_product ON dosing_entries(product_id, dosed_at);
 `)
 
+function addColumn(table, col, def) {
+  try {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`)
+  } catch (e) {
+    if (!/duplicate column/i.test(String(e))) throw e
+  }
+}
+addColumn('aquarium_parameters', 'acceptable_min', 'REAL')
+addColumn('aquarium_parameters', 'acceptable_max', 'REAL')
+addColumn('measurements', 'source', "TEXT NOT NULL DEFAULT 'manual'")
+addColumn('measurements', 'reference', 'TEXT')
+addColumn('aquariums', 'salt_id', 'INTEGER')
+addColumn('aquariums', 'reminder_days', 'INTEGER NOT NULL DEFAULT 7')
+
+// Faustwerte aus dem Fauna-Marin-Rechner (lab.faunamarin.de):
+// Ready2Reef: 5 ml je 100 l heben KH um 0,28 °dKH und Ca um 2 mg/l;
+// Maximaldosis 0,25 ml je Liter und Tag; Salzfaktor 1,114 g je Liter und psu.
+export const READY2REEF = {
+  khPer5mlPer100l: 0.28,
+  caPer5mlPer100l: 2,
+  maxMlPerLiter: 0.25,
+  startMlPerLiter: 0.05,
+}
+export const SALT_GRAMS_PER_LITER_PER_PSU = 1.1142857142857
+
 export const PARAMETER_CATALOG = [
-  { key: 'kh',  short: 'KH',  label: 'Karbonathärte', unit: '°dH',  min: 7.0,  max: 9.0,  sort: 1 },
-  { key: 'ca',  short: 'Ca',  label: 'Calcium',       unit: 'mg/l', min: 400,  max: 450,  sort: 2 },
-  { key: 'mg',  short: 'Mg',  label: 'Magnesium',     unit: 'mg/l', min: 1250, max: 1400, sort: 3 },
-  { key: 'sal', short: 'Sal', label: 'Salinität',     unit: 'psu',  min: 34,   max: 36,   sort: 4 },
-  { key: 'no3', short: 'NO₃', label: 'Nitrat',        unit: 'mg/l', min: 2,    max: 10,   sort: 5 },
-  { key: 'po4', short: 'PO₄', label: 'Phosphat',      unit: 'mg/l', min: 0.02, max: 0.1,  sort: 6 },
-  { key: 'ph',  short: 'pH',  label: 'pH-Wert',       unit: '',     min: 8.0,  max: 8.4,  sort: 7 },
-  { key: 'k',   short: 'K',   label: 'Kalium',        unit: 'mg/l', min: 380,  max: 420,  sort: 8 },
-  { key: 'sr',  short: 'Sr',  label: 'Strontium',     unit: 'mg/l', min: 7,    max: 9,    sort: 9 },
-  { key: 'i',   short: 'I',   label: 'Iod',           unit: 'µg/l', min: 60,   max: 80,   sort: 10 },
+  { key: 'kh',  short: 'KH',  label: 'Karbonathärte',       unit: '°dKH', sort: 1,  min: 6.5,  max: 8.5,  acceptMin: 5.85,  acceptMax: 9.35,  optimal: 7.5 },
+  { key: 'sal', short: 'Sal', label: 'Salinität',           unit: 'psu',  sort: 2,  min: 34,   max: 36,   acceptMin: 33,    acceptMax: 37,    optimal: 35 },
+  { key: 'ph',  short: 'pH',  label: 'pH-Wert',             unit: '',     sort: 3,  min: 7.9,  max: 8.4,  acceptMin: 7.7,   acceptMax: 8.6,   optimal: 8.2 },
+  { key: 'ca',  short: 'Ca',  label: 'Calcium',             unit: 'mg/l', sort: 4,  min: 400,  max: 450,  acceptMin: 360,   acceptMax: 495,   optimal: 425 },
+  { key: 'mg',  short: 'Mg',  label: 'Magnesium',           unit: 'mg/l', sort: 5,  min: 1200, max: 1450, acceptMin: 1080,  acceptMax: 1595,  optimal: 1325 },
+  { key: 'k',   short: 'K',   label: 'Kalium',              unit: 'mg/l', sort: 6,  min: 380,  max: 420,  acceptMin: 342,   acceptMax: 462,   optimal: 400 },
+  { key: 'sr',  short: 'Sr',  label: 'Strontium',           unit: 'mg/l', sort: 7,  min: 6.5,  max: 8,    acceptMin: 2,     acceptMax: 10,    optimal: 7.25 },
+  { key: 'i',   short: 'I',   label: 'Iod',                 unit: 'mg/l', sort: 8,  min: 0.055, max: 0.08, acceptMin: 0.0495, acceptMax: 0.088, optimal: 0.0675 },
+  { key: 'b',   short: 'B',   label: 'Bor',                 unit: 'mg/l', sort: 9,  min: 3.8,  max: 5.5,  acceptMin: 3.42,  acceptMax: 6.05,  optimal: 4.46 },
+  { key: 'br',  short: 'Br',  label: 'Brom',                unit: 'mg/l', sort: 10, min: 55,   max: 75,   acceptMin: 49.5,  acceptMax: 82.5,  optimal: 65 },
+  { key: 'f',   short: 'F',   label: 'Fluorid',             unit: 'mg/l', sort: 11, min: 0.9,  max: 1.6,  acceptMin: 0.81,  acceptMax: 1.76,  optimal: 1.25 },
+  { key: 's',   short: 'S',   label: 'Schwefel (Sulfat)',   unit: 'mg/l', sort: 12, min: 850,  max: 950,  acceptMin: 765,   acceptMax: 1045,  optimal: 900 },
+  { key: 'n',   short: 'N',   label: 'Stickstoff gesamt',   unit: 'mg/l', sort: 13, min: 1,    max: 10,   acceptMin: 0.9,   acceptMax: 11,    optimal: 5.5 },
+  { key: 'p',   short: 'P',   label: 'Phosphor gesamt',     unit: 'mg/l', sort: 14, min: 0.006, max: 0.06, acceptMin: 0,    acceptMax: 0.066, optimal: 0.033 },
+  { key: 'no3', short: 'NO₃', label: 'Nitrat',              unit: 'mg/l', sort: 15, min: 2,    max: 10,   acceptMin: 0.5,   acceptMax: 20,    optimal: 5 },
+  { key: 'po4', short: 'PO₄', label: 'Phosphat',            unit: 'mg/l', sort: 16, min: 0.02, max: 0.1,  acceptMin: 0,     acceptMax: 0.2,   optimal: 0.05 },
+  { key: 'ba',  short: 'Ba',  label: 'Barium',              unit: 'µg/l', sort: 17, min: 5,    max: 50,   acceptMin: 4,     acceptMax: 55,    optimal: 10 },
+  { key: 'li',  short: 'Li',  label: 'Lithium',             unit: 'µg/l', sort: 18, min: 180,  max: 350,  acceptMin: 162,   acceptMax: 385,   optimal: 265 },
+  { key: 'mo',  short: 'Mo',  label: 'Molybdän',            unit: 'µg/l', sort: 19, min: 10,   max: 20,   acceptMin: 9,     acceptMax: 22,    optimal: 15 },
+  { key: 'mn',  short: 'Mn',  label: 'Mangan',              unit: 'µg/l', sort: 20, min: 0.1,  max: 0.25, acceptMin: 0.09,  acceptMax: 0.275, optimal: 0.175 },
+  { key: 'fe',  short: 'Fe',  label: 'Eisen',               unit: 'µg/l', sort: 21, min: 0.05, max: 2.5,  acceptMin: 0.045, acceptMax: 2.55,  optimal: 1.275 },
+  { key: 'co',  short: 'Co',  label: 'Kobalt',              unit: 'µg/l', sort: 22, min: 0.02, max: 1.9,  acceptMin: 0.018, acceptMax: 2.09,  optimal: 0.96 },
+  { key: 'ni',  short: 'Ni',  label: 'Nickel',              unit: 'µg/l', sort: 23, min: 3,    max: 6,    acceptMin: 2.7,   acceptMax: 6.6,   optimal: 4.5 },
+  { key: 'cu',  short: 'Cu',  label: 'Kupfer',              unit: 'µg/l', sort: 24, min: 2,    max: 6,    acceptMin: 1.8,   acceptMax: 6.6,   optimal: 4 },
+  { key: 'zn',  short: 'Zn',  label: 'Zink',                unit: 'µg/l', sort: 25, min: 3,    max: 8,    acceptMin: 2.7,   acceptMax: 8.8,   optimal: 5.5 },
+  { key: 'cr',  short: 'Cr',  label: 'Chrom',               unit: 'µg/l', sort: 26, min: 0.05, max: 2.3,  acceptMin: 0.045, acceptMax: 2.53,  optimal: 1.175 },
+  { key: 'v',   short: 'V',   label: 'Vanadium',            unit: 'µg/l', sort: 27, min: 2,    max: 10,   acceptMin: 1.8,   acceptMax: 11,    optimal: 6 },
+  { key: 'rb',  short: 'Rb',  label: 'Rubidium',            unit: 'µg/l', sort: 28, min: 70,   max: 130,  acceptMin: 60,    acceptMax: 140,   optimal: 100 },
+  { key: 'se',  short: 'Se',  label: 'Selen',               unit: 'µg/l', sort: 29, min: 0.9,  max: 5.5,  acceptMin: 0.81,  acceptMax: 6.05,  optimal: 3.2 },
 ]
 
-function ensureCatalog() {
+function upsertCatalog() {
   const upsert = db.prepare(`INSERT INTO parameters (key, short, label, unit, sort) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET short=excluded.short, label=excluded.label, unit=excluded.unit, sort=excluded.sort`)
   for (const p of PARAMETER_CATALOG) upsert.run(p.key, p.short, p.label, p.unit, p.sort)
+}
+
+function ensureAquariumParameterDefaults() {
+  const ins = db.prepare(`INSERT OR IGNORE INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max, acceptable_min, acceptable_max) VALUES (?, ?, ?, ?, ?, ?)`)
+  for (const aq of db.prepare('SELECT id FROM aquariums').all()) {
+    for (const p of PARAMETER_CATALOG) ins.run(aq.id, p.key, p.min, p.max, p.acceptMin, p.acceptMax)
+  }
 }
 
 function isoDaysAgo(days, hour = 9) {
@@ -92,17 +160,29 @@ function isoDaysAgo(days, hour = 9) {
 }
 
 export function seed() {
-  ensureCatalog()
+  upsertCatalog()
+
+  const saltCount = db.prepare('SELECT COUNT(*) AS n FROM salts').get().n
+  if (saltCount === 0) {
+    const ins = db.prepare('INSERT INTO salts (brand, name, factor) VALUES (?, ?, ?)')
+    ins.run('Tropic Marin', 'Pro Reef', SALT_GRAMS_PER_LITER_PER_PSU)
+    ins.run('Tropic Marin', 'Classic', SALT_GRAMS_PER_LITER_PER_PSU)
+    ins.run('Red Sea', 'Coral Pro Salt', SALT_GRAMS_PER_LITER_PER_PSU)
+    ins.run('Aquaforest', 'Reef Salt', SALT_GRAMS_PER_LITER_PER_PSU)
+  }
+
   const count = db.prepare('SELECT COUNT(*) AS n FROM aquariums').get().n
-  if (count > 0) return
+  if (count > 0) {
+    ensureAquariumParameterDefaults()
+    return
+  }
 
-  const aqua = db.prepare('INSERT INTO aquariums (name, volume_liters) VALUES (?, ?)').run('Riff 240 L', 240)
+  const firstSalt = db.prepare('SELECT id FROM salts ORDER BY id LIMIT 1').get()
+  const aqua = db.prepare('INSERT INTO aquariums (name, volume_liters, salt_id) VALUES (?, ?, ?)').run('Riff 240 L', 240, firstSalt?.id ?? null)
   const aquariumId = Number(aqua.lastInsertRowid)
+  ensureAquariumParameterDefaults()
 
-  const ap = db.prepare('INSERT INTO aquarium_parameters (aquarium_id, parameter_key, corridor_min, corridor_max) VALUES (?, ?, ?, ?)')
-  for (const p of PARAMETER_CATALOG) ap.run(aquariumId, p.key, p.min, p.max)
-
-  const m = db.prepare('INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at) VALUES (?, ?, ?, ?)')
+  const m = db.prepare('INSERT INTO measurements (aquarium_id, parameter_key, value, measured_at, source) VALUES (?, ?, ?, ?, ?)')
   const series = {
     kh:  [8.2, 8.3, 8.5, 8.4, 8.8, 9.0, 9.2, 9.4, 9.6],
     ca:  [415, 420, 418, 425, 422, 420, 419, 421, 420],
@@ -115,19 +195,21 @@ export function seed() {
   for (const [key, values] of Object.entries(series)) {
     values.forEach((v, idx) => {
       const daysAgo = Math.round(30 - idx * (30 / (values.length - 1)))
-      m.run(aquariumId, key, v, isoDaysAgo(daysAgo, 9))
+      m.run(aquariumId, key, v, isoDaysAgo(daysAgo, 9), 'manual')
     })
   }
 
   const prod = db.prepare('INSERT INTO dosing_products (aquarium_id, name, kind, daily_target_ml, paused_until) VALUES (?, ?, ?, ?, ?)')
   const link = db.prepare('INSERT INTO dosing_links (product_id, parameter_key, effect_per_ml) VALUES (?, ?, ?)')
+  const khEffect = READY2REEF.khPer5mlPer100l / 5 * 100 / 240
+  const caEffect = READY2REEF.caPer5mlPer100l / 5 * 100 / 240
   const p1 = Number(prod.run(aquariumId, 'Ready2Reef 1', 'linked', 12, null).lastInsertRowid)
   const p2 = Number(prod.run(aquariumId, 'Ready2Reef 2', 'linked', 8, null).lastInsertRowid)
   const p3 = Number(prod.run(aquariumId, 'Ready2Reef 3', 'linked', 4, null).lastInsertRowid)
   const p4 = Number(prod.run(aquariumId, 'Elementals Trace', 'additional', 2, null).lastInsertRowid)
-  link.run(p1, 'kh', 0.05)
-  link.run(p2, 'ca', 2.5)
-  link.run(p3, 'mg', 1.2)
+  link.run(p1, 'kh', Math.round(khEffect * 10000) / 10000)
+  link.run(p2, 'ca', Math.round(caEffect * 10000) / 10000)
+  link.run(p3, 'mg', 0.5)
 
   const e = db.prepare('INSERT INTO dosing_entries (product_id, amount_ml, dosed_at) VALUES (?, ?, ?)')
   for (let d = 10; d >= 0; d--) {
@@ -136,4 +218,7 @@ export function seed() {
     if (d % 2 === 0) e.run(p3, 4, isoDaysAgo(d, 8))
     e.run(p4, 2, isoDaysAgo(d, 8))
   }
+
+  db.prepare('INSERT INTO water_changes (aquarium_id, liters, salt_id, salinity_before, salinity_after, changed_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(aquariumId, 24, firstSalt?.id ?? null, 35.1, 35.0, isoDaysAgo(12, 10))
 }

@@ -39,9 +39,10 @@ export default function Layout() {
           <NavLink to="/" end>Übersicht</NavLink>
           <NavLink to="/messungen">Messungen</NavLink>
           <NavLink to="/dosierung">Dosierung</NavLink>
+          <NavLink to="/salz">Salz</NavLink>
           <NavLink to="/einstellungen">Einstellungen</NavLink>
           <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => navigate('/messung/neu')}>
-            + Messung erfassen
+            + Messung
           </button>
         </nav>
       </header>

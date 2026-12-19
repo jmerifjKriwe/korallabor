@@ -27,9 +27,26 @@ export function toLocalInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-export function corridorStatus(value: number | null | undefined, min: number | null, max: number | null): 'ok' | 'low' | 'high' | 'unknown' {
+export type Status = 'ok' | 'warn' | 'low' | 'high' | 'unknown'
+
+export function corridorStatus(
+  value: number | null | undefined,
+  min: number | null | undefined,
+  max: number | null | undefined,
+  acceptMin?: number | null,
+  acceptMax?: number | null,
+): Status {
   if (value == null || (min == null && max == null)) return 'unknown'
-  if (max != null && value > max) return 'high'
-  if (min != null && value < min) return 'low'
-  return 'ok'
+  if ((min == null || value >= min) && (max == null || value <= max)) return 'ok'
+  if (acceptMin != null && value < acceptMin) return 'low'
+  if (acceptMax != null && value > acceptMax) return 'high'
+  return (value > (max ?? Number.POSITIVE_INFINITY)) ? 'warn' : value < (min ?? Number.NEGATIVE_INFINITY) ? 'warn' : 'ok'
+}
+
+export const statusLabel: Record<Status, string> = {
+  ok: 'im Korridor',
+  warn: 'grenzwertig',
+  low: 'zu niedrig',
+  high: 'zu hoch',
+  unknown: '–',
 }

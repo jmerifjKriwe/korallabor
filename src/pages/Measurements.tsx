@@ -3,13 +3,14 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import type { Measurement, Parameter } from '../types'
 import CorridorChart from '../components/CorridorChart'
-import { corridorStatus, fmtDateTime, fmtNum } from '../lib/format'
+import { corridorStatus, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
 
 export default function Measurements() {
   const { selectedId } = useAquarium()
   const [params, setParams] = useState<Parameter[]>([])
   const [param, setParam] = useState('kh')
   const [days, setDays] = useState(30)
+  const [source, setSource] = useState('')
   const [rows, setRows] = useState<Measurement[]>([])
   const [error, setError] = useState('')
 
@@ -21,14 +22,14 @@ export default function Measurements() {
   async function load() {
     if (!selectedId) return
     try {
-      setRows(await api.measurements(selectedId, { parameter: param, days }))
+      setRows(await api.measurements(selectedId, { parameter: param, days, source: source || undefined }))
       setError('')
     } catch (e: any) {
       setError(e.message)
     }
   }
 
-  useEffect(() => { load() }, [selectedId, param, days])
+  useEffect(() => { load() }, [selectedId, param, days, source])
 
   async function remove(id: number) {
     await api.deleteMeasurement(id)
@@ -58,6 +59,13 @@ export default function Measurements() {
         </div>
         <span className="spacer" />
         <div className="seg">
+          {['', 'manual', 'lab'].map((s) => (
+            <button key={s} className={source === s ? 'on' : ''} onClick={() => setSource(s)}>
+              {s === '' ? 'Alle' : s === 'manual' ? 'Manuell' : 'Labor'}
+            </button>
+          ))}
+        </div>
+        <div className="seg">
           {[7, 30, 90].map((d) => (
             <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} Tage</button>
           ))}
@@ -68,11 +76,15 @@ export default function Measurements() {
         <h2>{meta ? `${meta.short} · ${meta.label}` : param} – {days} Tage</h2>
         <div className="card-sub">
           Korridor {fmtNum(meta?.corridor_min)}–{fmtNum(meta?.corridor_max)} {meta?.unit}
+          {meta?.optimal != null && <> · Optimalwert {fmtNum(meta.optimal)}</>}
         </div>
         <CorridorChart
           data={[...rows].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
           min={meta?.corridor_min ?? null}
           max={meta?.corridor_max ?? null}
+          acceptMin={meta?.acceptable_min ?? null}
+          acceptMax={meta?.acceptable_max ?? null}
+          optimal={meta?.optimal ?? null}
           unit={meta?.unit ?? ''}
           height={320}
         />
@@ -83,22 +95,23 @@ export default function Measurements() {
         <div className="card-sub">{rows.length} Werte im Zeitraum</div>
         <table className="tbl">
           <thead>
-            <tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Notiz</th><th /></tr>
+            <tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Notiz</th><th /></tr>
           </thead>
           <tbody>
             {rows.map((m) => {
-              const st = corridorStatus(m.value, meta?.corridor_min ?? null, meta?.corridor_max ?? null)
+              const st = corridorStatus(m.value, meta?.corridor_min, meta?.corridor_max, meta?.acceptable_min, meta?.acceptable_max)
               return (
                 <tr key={m.id}>
                   <td className="muted">{fmtDateTime(m.measured_at)}</td>
                   <td className="num">{fmtNum(m.value)} {meta?.unit}</td>
-                  <td><span className={'dot ' + st} /></td>
+                  <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
+                  <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
                   <td className="muted">{m.note || '–'}</td>
                   <td className="num"><button className="btn ghost small danger" onClick={() => remove(m.id)}>Löschen</button></td>
                 </tr>
               )
             })}
-            {rows.length === 0 && <tr><td colSpan={5} className="muted">Keine Messungen im Zeitraum.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="muted">Keine Messungen im Zeitraum.</td></tr>}
           </tbody>
         </table>
       </div>
