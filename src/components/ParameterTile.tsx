@@ -25,7 +25,7 @@ export default function ParameterTile({
       ? `Korridor ${fmtNum(p.corridor_min)}–${fmtNum(p.corridor_max)} ${p.unit}`
       : 'Kein Korridor gesetzt'
   return (
-    <div className={'card param-tile' + (selected ? ' selected' : '')} onClick={onClick}>
+    <button type="button" className={'card param-tile' + (selected ? ' selected' : '')} onClick={onClick}>
       <div className="label">
         <span className={'dot ' + status} />
         {p.short} · {p.label}
@@ -41,6 +41,6 @@ export default function ParameterTile({
       </div>
       <div className="corridor">{corridor}</div>
       <Sparkline data={p.spark} color={COLORS[status]} />
-    </div>
+    </button>
   )
 }

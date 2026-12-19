@@ -121,8 +121,9 @@ export default function Salt() {
           <div className="card-sub">Formel: Salzmenge = (Ziel − Ist) × Wassermenge × Faktor</div>
           <div className="form-grid">
             <div className="field">
-              <label>Ist-Salinität (psu)</label>
+              <label htmlFor="mix-current">Ist-Salinität (psu)</label>
               <input
+                id="mix-current"
                 className="input"
                 value={current}
                 onChange={(e) => setCurrent(e.target.value)}
@@ -135,16 +136,28 @@ export default function Salt() {
               )}
             </div>
             <div className="field">
-              <label>Ziel-Salinität (psu)</label>
-              <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
+              <label htmlFor="mix-target">Ziel-Salinität (psu)</label>
+              <input
+                id="mix-target"
+                className="input"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                inputMode="decimal"
+              />
             </div>
             <div className="field">
-              <label>Wasservolumen (Liter)</label>
-              <input className="input" value={volume} onChange={(e) => setVolume(e.target.value)} inputMode="decimal" />
+              <label htmlFor="mix-volume">Wasservolumen (Liter)</label>
+              <input
+                id="mix-volume"
+                className="input"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                inputMode="decimal"
+              />
             </div>
             <div className="field">
-              <label>Salz</label>
-              <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
+              <label htmlFor="mix-salt">Salz</label>
+              <select id="mix-salt" className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
                 <option value="">– Standardfaktor –</option>
                 {salts.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -165,8 +178,9 @@ export default function Salt() {
           <div className="card-sub">wird im Verlauf unten gespeichert</div>
           <div className="form-grid">
             <div className="field">
-              <label>Menge (Liter)</label>
+              <label htmlFor="wc-liters">Menge (Liter)</label>
               <input
+                id="wc-liters"
                 className="input"
                 value={wcLiters}
                 onChange={(e) => setWcLiters(e.target.value)}
@@ -175,8 +189,8 @@ export default function Salt() {
               />
             </div>
             <div className="field">
-              <label>Salz</label>
-              <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
+              <label htmlFor="wc-salt">Salz</label>
+              <select id="wc-salt" className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
                 <option value="">– kein Salz –</option>
                 {salts.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -186,8 +200,9 @@ export default function Salt() {
               </select>
             </div>
             <div className="field">
-              <label>Notiz</label>
+              <label htmlFor="wc-note">Notiz</label>
               <input
+                id="wc-note"
                 className="input"
                 value={wcNote}
                 onChange={(e) => setWcNote(e.target.value)}

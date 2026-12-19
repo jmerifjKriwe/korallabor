@@ -76,10 +76,10 @@ export default function Measurements() {
         </div>
         <div className="row">
           <div className="seg">
-            <button className={view === 'chart' ? 'on' : ''} onClick={() => setView('chart')}>
+            <button type="button" className={view === 'chart' ? 'on' : ''} onClick={() => setView('chart')}>
               Verlauf
             </button>
-            <button className={view === 'day' ? 'on' : ''} onClick={() => setView('day')}>
+            <button type="button" className={view === 'day' ? 'on' : ''} onClick={() => setView('day')}>
               Tagesansicht
             </button>
           </div>
@@ -110,21 +110,21 @@ export default function Measurements() {
         <span className="spacer" />
         <div className="seg">
           {(['tank', 'osmosis'] as const).map((m) => (
-            <button key={m} className={medium === m ? 'on' : ''} onClick={() => setMedium(m)}>
+            <button type="button" key={m} className={medium === m ? 'on' : ''} onClick={() => setMedium(m)}>
               {m === 'tank' ? 'Becken' : 'Osmose'}
             </button>
           ))}
         </div>
         <div className="seg">
           {['', 'manual', 'lab'].map((s) => (
-            <button key={s} className={source === s ? 'on' : ''} onClick={() => setSource(s)}>
+            <button type="button" key={s} className={source === s ? 'on' : ''} onClick={() => setSource(s)}>
               {s === '' ? 'Alle' : s === 'manual' ? 'Manuell' : 'Labor'}
             </button>
           ))}
         </div>
         <div className="seg">
           {[7, 30, 90].map((d) => (
-            <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>
+            <button type="button" key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>
               {d} Tage
             </button>
           ))}
@@ -195,7 +195,7 @@ export default function Measurements() {
                         </td>
                         <td className="muted">{m.note || '–'}</td>
                         <td className="num">
-                          <button className="btn ghost small danger" onClick={() => remove(m.id)}>
+                          <button type="button" className="btn ghost small danger" onClick={() => remove(m.id)}>
                             Löschen
                           </button>
                         </td>
@@ -271,7 +271,7 @@ export default function Measurements() {
                               })}
                             </td>
                             <td className="num">
-                              <button className="btn ghost small danger" onClick={() => remove(m.id)}>
+                              <button type="button" className="btn ghost small danger" onClick={() => remove(m.id)}>
                                 Löschen
                               </button>
                             </td>

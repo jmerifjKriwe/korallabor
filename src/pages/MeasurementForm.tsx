@@ -111,10 +111,10 @@ export default function MeasurementForm() {
           <div className="sub">manuell eintragen oder eine Laboranalyse importieren</div>
         </div>
         <div className="seg">
-          <button className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>
+          <button type="button" className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>
             Manuell
           </button>
-          <button className={mode === 'lab' ? 'on' : ''} onClick={() => setMode('lab')}>
+          <button type="button" className={mode === 'lab' ? 'on' : ''} onClick={() => setMode('lab')}>
             Labor-Import
           </button>
         </div>
@@ -206,8 +206,9 @@ export default function MeasurementForm() {
           </div>
           <div className="form-grid">
             <div className="field">
-              <label>Proben-Nummer (optional)</label>
+              <label htmlFor="sample-nr">Proben-Nummer (optional)</label>
               <input
+                id="sample-nr"
                 className="input"
                 value={sampleNr}
                 onChange={(e) => setSampleNr(e.target.value)}
@@ -215,13 +216,20 @@ export default function MeasurementForm() {
               />
             </div>
             <div className="field">
-              <label>Zeitpunkt der Probe</label>
-              <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+              <label htmlFor="lab-at">Zeitpunkt der Probe</label>
+              <input
+                id="lab-at"
+                className="input"
+                type="datetime-local"
+                value={at}
+                onChange={(e) => setAt(e.target.value)}
+              />
             </div>
           </div>
           <div className="field">
-            <label>Analyse-Text</label>
+            <label htmlFor="lab-text">Analyse-Text</label>
             <textarea
+              id="lab-text"
               className="input"
               rows={10}
               value={labText}
@@ -233,17 +241,18 @@ export default function MeasurementForm() {
             />
           </div>
           <div className="row" style={{ marginBottom: 14 }}>
-            <button className="btn" onClick={checkLab} disabled={!labText.trim() && !sampleNr.trim()}>
+            <button type="button" className="btn" onClick={checkLab} disabled={!labText.trim() && !sampleNr.trim()}>
               Prüfen
             </button>
             <button
+              type="button"
               className="btn primary"
               onClick={importLab}
               disabled={!parsed || parsed.entries.length === 0 || importing}
             >
               {importing ? 'Importiere …' : `Importieren (${parsed?.entries.length ?? 0} Werte)`}
             </button>
-            <button className="btn ghost" onClick={() => navigate(-1)}>
+            <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
               Abbrechen
             </button>
           </div>

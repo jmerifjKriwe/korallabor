@@ -161,14 +161,14 @@ export default function Todos() {
                 <span className="spacer" />
                 <div className="row">
                   {t.status !== 'pending' && (
-                    <button className="btn small" onClick={() => complete(t)}>
+                    <button type="button" className="btn small" onClick={() => complete(t)}>
                       ✓ Erledigt
                     </button>
                   )}
-                  <button className="btn small ghost" onClick={() => startEdit(t)}>
+                  <button type="button" className="btn small ghost" onClick={() => startEdit(t)}>
                     Bearbeiten
                   </button>
-                  <button className="btn small ghost danger" onClick={() => remove(t)}>
+                  <button type="button" className="btn small ghost danger" onClick={() => remove(t)}>
                     Löschen
                   </button>
                 </div>
@@ -182,8 +182,9 @@ export default function Todos() {
           <h2>{editingId == null ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'}</h2>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Titel</label>
+            <label htmlFor="todo-title">Titel</label>
             <input
+              id="todo-title"
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -192,7 +193,7 @@ export default function Todos() {
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Rhythmus</label>
+            <span className="caption">Rhythmus</span>
             <div className="chips">
               {RHYTHMS.map((r) => (
                 <button
@@ -208,7 +209,7 @@ export default function Todos() {
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Wiederholung</label>
+            <span className="caption">Wiederholung</span>
             <div className="seg">
               <button type="button" className={mode === 'interval' ? 'on' : ''} onClick={() => setMode('interval')}>
                 Ab Erledigung
@@ -221,13 +222,20 @@ export default function Todos() {
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>{mode === 'fixed' ? 'Erster Termin (Anker)' : 'Erste Fälligkeit'}</label>
-            <input type="date" className="input" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <label htmlFor="todo-due">{mode === 'fixed' ? 'Erster Termin (Anker)' : 'Erste Fälligkeit'}</label>
+            <input
+              id="todo-due"
+              type="date"
+              className="input"
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+            />
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Notiz</label>
+            <label htmlFor="todo-note">Notiz</label>
             <textarea
+              id="todo-note"
               className="input"
               rows={3}
               value={note}

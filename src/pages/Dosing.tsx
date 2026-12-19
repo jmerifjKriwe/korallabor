@@ -48,7 +48,7 @@ function LinkEditor({
   return (
     <div className="field">
       <div className="row" style={{ marginBottom: 6 }}>
-        <label style={{ margin: 0 }}>Verknüpfte Messwerte &amp; Wirkung je ml</label>
+        <span style={{ margin: 0 }}>Verknüpfte Messwerte &amp; Wirkung je ml</span>
         <span className="spacer" />
         <button
           type="button"
@@ -205,14 +205,14 @@ function ProductCard({
         {fmtNum(p.perDose ?? p.daily_target_ml, 2)} ml
       </div>
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="segmented small" role="group" aria-label="Manuell oder automatisch">
+        <fieldset className="segmented small" aria-label="Manuell oder automatisch">
           <button type="button" aria-pressed={!p.auto_plan} onClick={() => setMode(0)}>
             Manuell
           </button>
           <button type="button" aria-pressed={!!p.auto_plan} onClick={() => setMode(1)}>
             Automatisch
           </button>
-        </div>
+        </fieldset>
         <span className="muted" style={{ fontSize: 11 }}>
           {p.auto_plan
             ? 'Der Plan bucht fällige Dosen selbst ins Log.'
@@ -251,7 +251,7 @@ function ProductCard({
           </div>
           <div style={{ fontSize: 13 }}>{s.message}</div>
           {!s.applied && (
-            <button className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>
+            <button type="button" className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>
               Übernehmen
             </button>
           )}
@@ -282,12 +282,12 @@ function ProductCard({
         <span className="muted" style={{ fontSize: 12 }}>
           ml
         </span>
-        <button className="btn small primary" onClick={dose} disabled={dosing}>
+        <button type="button" className="btn small primary" onClick={dose} disabled={dosing}>
           {dosing ? 'Speichere …' : 'Dosis erfassen'}
         </button>
         {justDosed && <span className="badge ok">{justDosed}</span>}
         <span className="spacer" />
-        <button className="btn ghost small" onClick={() => setEditing(!editing)}>
+        <button type="button" className="btn ghost small" onClick={() => setEditing(!editing)}>
           {editing ? 'Schließen' : 'Wirkung & Menge'}
         </button>
       </div>
@@ -310,6 +310,7 @@ function ProductCard({
               <span className="mono">
                 {fmtNum(e.amount_ml, 1)} ml
                 <button
+                  type="button"
                   className="btn ghost small danger"
                   style={{ marginLeft: 8, padding: '1px 6px' }}
                   onClick={() => removeEntry(e.id)}
@@ -327,16 +328,23 @@ function ProductCard({
         <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
           <div className="form-grid">
             <div className="field">
-              <label>Name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor="dose-name">Name</label>
+              <input id="dose-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="field">
-              <label>Tagesmenge (ml)</label>
-              <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
-            </div>
-            <div className="field">
-              <label>Pausiert bis</label>
+              <label htmlFor="dose-target">Tagesmenge (ml)</label>
               <input
+                id="dose-target"
+                className="input"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                inputMode="decimal"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="dose-paused">Pausiert bis</label>
+              <input
+                id="dose-paused"
                 className="input"
                 type="datetime-local"
                 value={pausedUntil}
@@ -344,8 +352,9 @@ function ProductCard({
               />
             </div>
             <div className="field">
-              <label>Dosen pro Tag</label>
+              <label htmlFor="dose-count">Dosen pro Tag</label>
               <input
+                id="dose-count"
                 className="input"
                 value={dosesPerDay}
                 onChange={(e) => setDosesPerDay(e.target.value)}
@@ -355,11 +364,11 @@ function ProductCard({
           </div>
           <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />
           <div className="row">
-            <button className="btn primary small" onClick={save}>
+            <button type="button" className="btn primary small" onClick={save}>
               Speichern
             </button>
             <span className="spacer" />
-            <button className="btn ghost small danger" onClick={remove}>
+            <button type="button" className="btn ghost small danger" onClick={remove}>
               Komponente löschen
             </button>
           </div>
@@ -430,8 +439,8 @@ function NewProduct({
       <h2>Dosierung anlegen</h2>
       <div className="card-sub">Vorlage wählen oder eigene Komponente anlegen</div>
       <div className="field" style={{ marginBottom: 10 }}>
-        <label>Produktvorlage</label>
-        <select className="input" value={presetId} onChange={(e) => applyPreset(e.target.value)}>
+        <label htmlFor="product-preset">Produktvorlage</label>
+        <select id="product-preset" className="input" value={presetId} onChange={(e) => applyPreset(e.target.value)}>
           <option value="">– ohne Vorlage –</option>
           {(['Fauna Marin', 'Sangokai'] as const).map((brand) => (
             <optgroup key={brand} label={brand}>
@@ -449,8 +458,9 @@ function NewProduct({
       </div>
       <div className="form-grid">
         <div className="field">
-          <label>Name</label>
+          <label htmlFor="product-name">Name</label>
           <input
+            id="product-name"
             className="input"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -458,19 +468,31 @@ function NewProduct({
           />
         </div>
         <div className="field">
-          <label>Art</label>
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as 'linked' | 'additional')}>
+          <label htmlFor="product-kind">Art</label>
+          <select
+            id="product-kind"
+            className="input"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as 'linked' | 'additional')}
+          >
             <option value="linked">Verknüpft (wirkt auf Messwerte)</option>
             <option value="additional">Zusätzlich (kein Messwert)</option>
           </select>
         </div>
         <div className="field">
-          <label>Tagesmenge (ml)</label>
-          <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
+          <label htmlFor="product-target">Tagesmenge (ml)</label>
+          <input
+            id="product-target"
+            className="input"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            inputMode="decimal"
+          />
         </div>
         <div className="field">
-          <label>Dosen pro Tag</label>
+          <label htmlFor="product-count">Dosen pro Tag</label>
           <input
+            id="product-count"
             className="input"
             value={dosesPerDay}
             onChange={(e) => setDosesPerDay(e.target.value)}
@@ -485,15 +507,15 @@ function NewProduct({
           </span>
         </div>
         <div className="field">
-          <label>Erfassung</label>
-          <div className="segmented" role="group" aria-label="Manuell oder automatisch">
+          <span className="caption">Erfassung</span>
+          <fieldset className="segmented" aria-label="Manuell oder automatisch">
             <button type="button" aria-pressed={!autoPlan} onClick={() => setAutoPlan(false)}>
               Manuell
             </button>
             <button type="button" aria-pressed={autoPlan} onClick={() => setAutoPlan(true)}>
               Automatisch
             </button>
-          </div>
+          </fieldset>
           <span className="hint">
             {autoPlan
               ? 'Fällige Dosen werden automatisch ins Log gebucht.'

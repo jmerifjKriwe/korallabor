@@ -183,6 +183,9 @@ a {
 
 .param-tile {
   cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
   transition:
     border-color 0.15s,
     transform 0.15s;
@@ -351,7 +354,8 @@ table.tbl {
   gap: 6px;
   margin-bottom: 14px;
 }
-.field label {
+.field label,
+.field .caption {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted-2);
@@ -639,6 +643,8 @@ details.fold[open] summary {
 .segmented {
   display: inline-flex;
   gap: 2px;
+  margin: 0;
+  min-inline-size: 0;
   padding: 3px;
   background: var(--surface-2);
   border: 1px solid var(--border);

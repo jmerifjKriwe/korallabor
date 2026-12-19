@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import { corridorStatus, fmtDate, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
 import type { Measurement, Parameter } from '../types'
@@ -17,6 +17,7 @@ export default function ParameterModal({
   const [rangeDays, setRangeDays] = useState(30)
   const [offsetDays, setOffsetDays] = useState(0)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
+  const modalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 640px)')
@@ -38,6 +39,17 @@ export default function ParameterModal({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  // Klick außerhalb schließt – als Dokument-Listener, damit das Overlay kein
+  // interaktives Element mit Rolle und Tastatur-Handler werden muss.
+  // Tastatur-Nutzer schließen per Escape oder „Schließen".
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(e.target as Node)) onClose()
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
   }, [onClose])
 
   const points = useMemo(() => [...rows].reverse(), [rows])
@@ -67,21 +79,15 @@ export default function ParameterModal({
   const windowLabel = start && end ? `${fmtDate(start.toISOString())} – ${fmtDate(end.toISOString())}` : 'keine Daten'
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={parameter.label}
-      >
+    <div className="modal-overlay">
+      <div className="modal" ref={modalRef} role="dialog" aria-modal="true" aria-label={parameter.label}>
         <div className="row">
           <h2 style={{ margin: 0 }}>
             {parameter.short} · {parameter.label}
           </h2>
           <span className="badge info">{parameter.unit || '–'}</span>
           <span className="spacer" />
-          <button className="btn ghost small" onClick={onClose}>
+          <button type="button" className="btn ghost small" onClick={onClose}>
             Schließen ✕
           </button>
         </div>
@@ -91,19 +97,25 @@ export default function ParameterModal({
         </div>
 
         <div className="row" style={{ margin: '10px 0' }}>
-          <button className="btn small" onClick={() => shift(step)} disabled={offsetDays >= maxOffset}>
+          <button type="button" className="btn small" onClick={() => shift(step)} disabled={offsetDays >= maxOffset}>
             ◀ älter
           </button>
-          <button className="btn small" onClick={() => shift(-step)} disabled={offsetDays <= 0}>
+          <button type="button" className="btn small" onClick={() => shift(-step)} disabled={offsetDays <= 0}>
             neuer ▶
           </button>
-          <button className="btn small ghost" onClick={() => setOffsetDays(0)} disabled={offsetDays === 0}>
+          <button
+            type="button"
+            className="btn small ghost"
+            onClick={() => setOffsetDays(0)}
+            disabled={offsetDays === 0}
+          >
             Aktuell
           </button>
           <span className="spacer" />
           <div className="seg">
             {[7, 30, 90, 365].map((d) => (
               <button
+                type="button"
                 key={d}
                 className={rangeDays === d ? 'on' : ''}
                 onClick={() => {

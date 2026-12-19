@@ -317,18 +317,25 @@ export default function Settings() {
           <h2>Aquarium</h2>
           <div className="card-sub">Alle Daten werden pro Aquarium getrennt gespeichert.</div>
           <div className="field">
-            <label>Name</label>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="aquarium-name">Name</label>
+            <input id="aquarium-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="form-grid">
             <div className="field">
-              <label>Wasservolumen (Liter)</label>
-              <input className="input" value={volume} onChange={(e) => setVolume(e.target.value)} inputMode="decimal" />
+              <label htmlFor="aquarium-volume">Wasservolumen (Liter)</label>
+              <input
+                id="aquarium-volume"
+                className="input"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                inputMode="decimal"
+              />
               <span className="hint">Netto-Volumen – Basis für Dosier- und Salzberechnungen.</span>
             </div>
             <div className="field">
-              <label>Mess-Erinnerung (Tage)</label>
+              <label htmlFor="aquarium-reminder">Mess-Erinnerung (Tage)</label>
               <input
+                id="aquarium-reminder"
                 className="input"
                 value={reminderDays}
                 onChange={(e) => setReminderDays(e.target.value)}
@@ -337,8 +344,8 @@ export default function Settings() {
             </div>
           </div>
           <div className="field">
-            <label>Verwendetes Salz</label>
-            <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
+            <label htmlFor="aquarium-salt">Verwendetes Salz</label>
+            <select id="aquarium-salt" className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
               <option value="">– kein Salz hinterlegt –</option>
               {saltOptions}
             </select>
@@ -357,8 +364,9 @@ export default function Settings() {
           <h2>Weiteres Aquarium</h2>
           <div className="card-sub">Mehrere Becken laufen getrennt nebeneinander.</div>
           <div className="field">
-            <label>Name</label>
+            <label htmlFor="new-aquarium-name">Name</label>
             <input
+              id="new-aquarium-name"
               className="input"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -366,8 +374,9 @@ export default function Settings() {
             />
           </div>
           <div className="field">
-            <label>Wasservolumen (Liter)</label>
+            <label htmlFor="new-aquarium-volume">Wasservolumen (Liter)</label>
             <input
+              id="new-aquarium-volume"
               className="input"
               value={newVolume}
               onChange={(e) => setNewVolume(e.target.value)}
@@ -519,8 +528,9 @@ export default function Settings() {
           </div>
           <div className="form-grid">
             <div className="field">
-              <label>Marke</label>
+              <label htmlFor="salt-brand">Marke</label>
               <input
+                id="salt-brand"
                 className="input"
                 value={saltBrand}
                 onChange={(e) => setSaltBrand(e.target.value)}
@@ -528,8 +538,9 @@ export default function Settings() {
               />
             </div>
             <div className="field">
-              <label>Produkt</label>
+              <label htmlFor="salt-name">Produkt</label>
               <input
+                id="salt-name"
                 className="input"
                 value={saltName}
                 onChange={(e) => setSaltName(e.target.value)}
@@ -537,8 +548,9 @@ export default function Settings() {
               />
             </div>
             <div className="field">
-              <label>Faktor (g/l/psu)</label>
+              <label htmlFor="salt-factor">Faktor (g/l/psu)</label>
               <input
+                id="salt-factor"
                 className="input"
                 value={saltFactor}
                 onChange={(e) => setSaltFactor(e.target.value)}
@@ -603,12 +615,12 @@ export default function Settings() {
                   Importieren
                 </button>
                 <button
+                  type="button"
                   className="btn ghost"
                   onClick={() => {
                     setCsvPreview(null)
                     setCsvText('')
                   }}
-                  type="button"
                 >
                   Verwerfen
                 </button>

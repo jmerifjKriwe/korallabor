@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import CorridorChart from '../components/CorridorChart'
@@ -129,7 +129,7 @@ export default function Dashboard() {
       {ov.reminder.due && (
         <div className="callout low" style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
           <span>Messung fällig – das Erinnerungsintervall ({ov.reminder.days} Tage) ist erreicht.</span>
-          <button className="btn small" onClick={() => navigate('/messung/neu')}>
+          <button type="button" className="btn small" onClick={() => navigate('/messung/neu')}>
             Jetzt messen
           </button>
         </div>
@@ -163,7 +163,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <span className="spacer" />
-              <button className="btn small ghost" onClick={() => navigate('/messungen')}>
+              <button type="button" className="btn small ghost" onClick={() => navigate('/messungen')}>
                 Alle Messungen
               </button>
             </div>
@@ -262,7 +262,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {t.status !== 'pending' && (
-                    <button className="btn small" onClick={() => completeTodo(t)}>
+                    <button type="button" className="btn small" onClick={() => completeTodo(t)}>
                       Erledigt
                     </button>
                   )}
@@ -271,16 +271,9 @@ export default function Dashboard() {
               {shownTodos.length === 0 && <div className="empty">Keine Aufgaben – alles erledigt.</div>}
             </div>
             <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault()
-                  navigate('/aufgaben')
-                }}
-                style={{ fontSize: 13 }}
-              >
+              <Link to="/aufgaben" style={{ fontSize: 13 }}>
                 Alle Aufgaben →
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -303,12 +296,13 @@ export default function Dashboard() {
                   <div>{s.message}</div>
                   <div className="row" style={{ marginTop: 10 }}>
                     <button
+                      type="button"
                       className="btn primary small"
                       onClick={() => applySuggestion(s.productId, s.suggestedTarget, s.pauseDays)}
                     >
                       Übernehmen
                     </button>
-                    <button className="btn ghost small" onClick={() => navigate('/dosierung')}>
+                    <button type="button" className="btn ghost small" onClick={() => navigate('/dosierung')}>
                       Anpassen
                     </button>
                     <span className="muted" style={{ fontSize: 11 }}>
@@ -340,7 +334,11 @@ export default function Dashboard() {
                     <div className="row">
                       {d.pausedActive && <span className="badge low">pausiert bis {fmtPause(d.paused_until!)}</span>}
                       <span className="spacer" />
-                      <button className="btn small" onClick={() => quickDose(d.id, d.daily_target_ml || 1)}>
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => quickDose(d.id, d.daily_target_ml || 1)}
+                      >
                         + Dosis
                       </button>
                     </div>

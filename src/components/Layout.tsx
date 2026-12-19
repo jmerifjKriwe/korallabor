@@ -61,7 +61,12 @@ export default function Layout() {
             )}
           </NavLink>
           <NavLink to="/einstellungen">Einstellungen</NavLink>
-          <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => navigate('/messung/neu')}>
+          <button
+            type="button"
+            className="btn primary"
+            style={{ marginLeft: 8 }}
+            onClick={() => navigate('/messung/neu')}
+          >
             + Messung
           </button>
         </nav>
