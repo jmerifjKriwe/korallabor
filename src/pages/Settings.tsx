@@ -278,6 +278,7 @@ export default function Settings() {
             </div>
           </div>
           <button className="btn" type="submit">Salz hinzufügen</button>
+          <div className="table-scroll">
           <table className="tbl" style={{ marginTop: 12 }}>
             <tbody>
               {salts.map((s) => (
@@ -289,6 +290,7 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
+          </div>
         </form>
 
         <div className="card" style={{ gridColumn: '1 / -1' }}>

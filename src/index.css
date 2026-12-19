@@ -216,3 +216,15 @@ details.fold[open] summary { color: var(--primary); }
   .modal .seg { flex-wrap: wrap; }
   .modal h2 { font-size: 17px; }
 }
+
+/* Schmale Screens: nichts darf den Layout-Viewport breiter zwingen */
+.grid > *, .grid-dash > *, .stack { min-width: 0; }
+.table-scroll { overflow-x: auto; }
+.table-scroll .tbl { min-width: 560px; }
+
+@media (max-width: 640px) {
+  .page { padding: 16px; }
+  .app-header { padding: 12px 16px; gap: 12px; }
+  .seg { flex-wrap: wrap; }
+  .kv { flex-wrap: wrap; }
+}

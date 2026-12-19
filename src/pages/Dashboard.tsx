@@ -120,6 +120,7 @@ export default function Dashboard() {
           <div className="card">
             <h2>Letzte Messungen</h2>
             <div className="card-sub">die zuletzt erfassten Werte</div>
+            <div className="table-scroll">
             <table className="tbl">
               <thead>
                 <tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Datum</th></tr>
@@ -141,6 +142,7 @@ export default function Dashboard() {
                 {ov.recent.length === 0 && <tr><td colSpan={5} className="muted">Noch keine Messungen.</td></tr>}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 

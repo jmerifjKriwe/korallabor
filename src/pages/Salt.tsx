@@ -143,6 +143,7 @@ export default function Salt() {
             </div>
           </div>
           <button className="btn primary" type="submit">Wechsel speichern</button>
+          <div className="table-scroll">
           <table className="tbl" style={{ marginTop: 12 }}>
             <thead><tr><th>Datum</th><th className="num">Liter</th><th>Salz</th><th>Salinität</th><th /></tr></thead>
             <tbody>
@@ -158,6 +159,7 @@ export default function Salt() {
               {changes.length === 0 && <tr><td colSpan={5} className="muted">Noch keine Wasserwechsel erfasst.</td></tr>}
             </tbody>
           </table>
+          </div>
         </form>
 
         <div className="card" style={{ gridColumn: '1 / -1' }}>

@@ -135,6 +135,7 @@ export default function Measurements() {
           <div className="card">
             <h2>Alle Messungen</h2>
             <div className="card-sub">{rows.length} Werte im Zeitraum</div>
+            <div className="table-scroll">
             <table className="tbl">
               <thead>
                 <tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Notiz</th><th /></tr>
@@ -156,6 +157,7 @@ export default function Measurements() {
                 {rows.length === 0 && <tr><td colSpan={6} className="muted">Keine Messungen im Zeitraum.</td></tr>}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
@@ -168,6 +170,7 @@ export default function Measurements() {
                 <h2 style={{ margin: 0 }}>{fmtDate(day + 'T12:00:00')}</h2>
                 <span className="badge info">{byDay[day].length} Werte</span>
               </div>
+              <div className="table-scroll">
               <table className="tbl" style={{ marginTop: 8 }}>
                 <thead><tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Uhrzeit</th><th /></tr></thead>
                 <tbody>
@@ -189,6 +192,7 @@ export default function Measurements() {
                     })}
                 </tbody>
               </table>
+              </div>
             </div>
           ))}
           {dayKeys.length === 0 && <div className="card empty">Keine Messwerte im Zeitraum.</div>}
