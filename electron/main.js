@@ -1,10 +1,15 @@
 import { app, BrowserWindow, Menu, dialog, shell } from 'electron'
+import electronUpdater from 'electron-updater'
 import path from 'node:path'
 import net from 'node:net'
 import { pathToFileURL } from 'node:url'
 
 // Electron-Hülle: startet den bestehenden Korallabor-Server im Main-Prozess und
 // zeigt ihn in einem Fenster. Der Server bleibt die einzige Quelle der App.
+
+// electron-updater ist CommonJS; der benannte Export wird von Node-ESM nicht
+// erkannt, deshalb über das Default-Objekt.
+const { autoUpdater } = electronUpdater
 
 const root = app.getAppPath()
 let mainWindow = null
@@ -83,6 +88,12 @@ async function bootstrap() {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+  // Update-Prüfung nur im Paket: in der Entwicklung gibt es keine app-update.yml,
+  // und Fehler (z. B. offline) dürfen den Start nie blockieren.
+  if (app.isPackaged) {
+    autoUpdater.on('error', (err) => console.error('Update-Fehler:', err))
+    autoUpdater.checkForUpdatesAndNotify().catch((err) => console.error('Update-Prüfung fehlgeschlagen:', err))
+  }
   if (process.env.KORALLABOR_SMOKE === '1') {
     // Exit 0 nur, wenn die React-App wirklich gerendert hat – nicht schon, wenn
     // die Seite (z. B. eine Fehlerseite) fertig geladen ist.
@@ -124,6 +135,21 @@ function buildMenu() {
     {
       label: 'Hilfe',
       submenu: [
+        {
+          label: 'Nach Updates suchen …',
+          click: async () => {
+            if (!app.isPackaged) {
+              await dialog.showMessageBox({ title: 'Updates', message: 'Nur in der installierten App' })
+              return
+            }
+            try {
+              await autoUpdater.checkForUpdates()
+            } catch (err) {
+              console.error('Update-Prüfung fehlgeschlagen:', err)
+              await dialog.showMessageBox({ title: 'Updates', message: `Update-Prüfung fehlgeschlagen: ${err?.message || err}` })
+            }
+          },
+        },
         {
           label: 'Über Korallabor',
           click: () => dialog.showMessageBox({ title: 'Über Korallabor', message: `Korallabor ${app.getVersion()}` }),
