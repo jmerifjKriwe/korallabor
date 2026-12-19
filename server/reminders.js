@@ -58,7 +58,7 @@ export async function runReminders(now = new Date()) {
       topic: 'todos',
       title: 'Todo fällig',
       body: todo.title,
-      url: '/todos',
+      url: '/aufgaben',
       tag: `todo-${todo.id}`,
     })
     if (res.sent > 0) {
