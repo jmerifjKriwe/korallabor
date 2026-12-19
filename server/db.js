@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+import { dataDir } from './paths.js'
 
-const dataDir = path.join(process.cwd(), 'data')
 mkdirSync(dataDir, { recursive: true })
 
 export const db = new DatabaseSync(path.join(dataDir, 'korallabor.db'))

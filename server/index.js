@@ -7,6 +7,7 @@ import { parseAquaCalculatorCsv } from './csvimport.js'
 import { RHYTHMS, completeTodo, daysUntil, todoStatus } from './todos.js'
 import { TOPICS, publicKey, subscribe, unsubscribe, topicsFor, setTopics, sendTest } from './push.js'
 import { startReminderScheduler } from './reminders.js'
+import { resolveDistDir } from './paths.js'
 
 seed()
 
@@ -646,7 +647,7 @@ app.use('/api', (req, res) => {
 
 // ---- Statisches Frontend (Produktion) ----
 if (process.env.NODE_ENV === 'production') {
-  const dist = path.join(process.cwd(), 'dist')
+  const dist = resolveDistDir()
   app.use(express.static(dist))
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/')) return next()
