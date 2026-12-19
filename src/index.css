@@ -202,3 +202,17 @@ details.fold[open] summary { color: var(--primary); }
   width: 100%; max-width: 780px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
+
+@media (max-width: 640px) {
+  .modal-overlay { padding: 0; align-items: stretch; }
+  .modal {
+    max-width: none;
+    min-height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: 14px;
+  }
+  .modal .seg { flex-wrap: wrap; }
+  .modal h2 { font-size: 17px; }
+}

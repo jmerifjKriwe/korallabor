@@ -8,6 +8,14 @@ export default function ParameterModal({ aquariumId, parameter, onClose }: { aqu
   const [rows, setRows] = useState<Measurement[]>([])
   const [rangeDays, setRangeDays] = useState(30)
   const [offsetDays, setOffsetDays] = useState(0)
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const onChange = () => setNarrow(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     api.measurements(aquariumId, { parameter: parameter.key, medium: 'tank' }).then(setRows).catch(() => {})
@@ -76,10 +84,10 @@ export default function ParameterModal({ aquariumId, parameter, onClose }: { aqu
           acceptMax={parameter.acceptable_max}
           optimal={parameter.optimal}
           unit={parameter.unit}
-          height={300}
+          height={narrow ? 190 : 300}
         />
 
-        <div style={{ maxHeight: 220, overflowY: 'auto', marginTop: 12 }}>
+        <div style={{ maxHeight: narrow ? 160 : 220, overflowY: 'auto', overflowX: 'auto', marginTop: 12 }}>
           <table className="tbl">
             <thead><tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Quelle</th></tr></thead>
             <tbody>
