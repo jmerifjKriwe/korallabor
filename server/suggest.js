@@ -1,5 +1,7 @@
 const r1 = (n) => Math.round(n * 10) / 10
+const r2 = (n) => Math.round(n * 100) / 100
 const DAY = 864e5
+const normalizePause = (s) => (s && s.length === 10 ? s + 'T23:59:59' : s)
 
 export function fmtNum(n, digits = 2) {
   if (n == null || Number.isNaN(n)) return '–'
@@ -36,7 +38,7 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
   for (const p of products) {
     const links = linksByProduct[p.id] || []
     if (p.kind !== 'linked' || links.length === 0) continue
-    const isPaused = !!p.paused_until && p.paused_until >= today
+    const isPaused = !!p.paused_until && normalizePause(p.paused_until) >= today
     for (const l of links) {
       const last = lastByParam[l.parameter_key]
       const c = corridorByParam[l.parameter_key]
@@ -62,22 +64,26 @@ export function buildSuggestions({ products, linksByProduct, lastByParam, corrid
         let basis
         if (est && est.consumedPerDay > 0) {
           maintenance = r1(est.consumedPerDay / effect)
-          pauseDays = Math.min(14, Math.max(1, Math.ceil(overshoot / est.consumedPerDay)))
+          pauseDays = Math.min(14, Math.max(0, r2(overshoot / est.consumedPerDay)))
           basis = `Schätzung aus Verbrauch der letzten ${est.days} Tage`
         } else {
           const reduction = effect > 0 ? Math.min(p.daily_target_ml, overshoot / effect) : 0
           maintenance = Math.max(0, r1(p.daily_target_ml - reduction))
-          pauseDays = dailyEffect > 0 ? Math.min(14, Math.max(1, Math.ceil(overshoot / dailyEffect))) : 1
+          pauseDays = dailyEffect > 0 ? Math.min(14, Math.max(0, r2(overshoot / dailyEffect))) : 1
           basis = 'Faustregel, zu wenig Messhistorie'
         }
+        const dosesSkipped = Math.ceil(pauseDays * (p.doses_per_day || 1))
         const parts = [`${meta.short} ist zu hoch: ${fmtNum(value)}${unit} statt maximal ${fmtNum(max)}${unit}.`]
-        parts.push(`${pauseDays} ${pauseDays === 1 ? 'Tag' : 'Tage'} pausieren.`)
+        const pauseText = pauseDays >= 1
+          ? `${pauseDays === 1 ? '1 Tag' : fmtNum(pauseDays, 1) + ' Tage'} pausieren`
+          : `${Math.round(pauseDays * 24)} Stunden pausieren`
+        parts.push(`${pauseText}${dosesSkipped > 0 ? ` (≈ ${dosesSkipped} ${dosesSkipped === 1 ? 'Dosis' : 'Dosen'})` : ''}.`)
         if (maintenance > 0) parts.push(`Danach mit ${fmtNum(maintenance, 1)} ml/Tag weiterdosieren (${basis}).`)
         else parts.push(`Danach nicht weiterdosieren (${basis}).`)
         suggestions.push({
           productId: p.id, productName: p.name, parameterKey: l.parameter_key, parameterLabel: meta.label,
           severity: 'high', value, corridorMin: min, corridorMax: max, measuredAt: last.measured_at,
-          currentTarget: p.daily_target_ml, suggestedTarget: maintenance, pauseDays,
+          currentTarget: p.daily_target_ml, suggestedTarget: maintenance, pauseDays, dosesSkipped,
           pausedUntil: p.paused_until, alreadyPaused: isPaused, basis,
           applied: p.daily_target_ml === maintenance && isPaused,
           message: parts.join(' '),

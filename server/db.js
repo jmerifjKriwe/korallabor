@@ -97,6 +97,13 @@ addColumn('measurements', 'reference', 'TEXT')
 addColumn('aquariums', 'salt_id', 'INTEGER')
 addColumn('aquariums', 'reminder_days', 'INTEGER NOT NULL DEFAULT 7')
 addColumn('parameters', 'group_name', "TEXT NOT NULL DEFAULT 'basis'")
+addColumn('dosing_products', 'doses_per_day', 'INTEGER NOT NULL DEFAULT 1')
+addColumn('dosing_products', 'auto_plan', 'INTEGER NOT NULL DEFAULT 1')
+db.exec(`CREATE TABLE IF NOT EXISTS plan_slots (
+  product_id INTEGER NOT NULL REFERENCES dosing_products(id) ON DELETE CASCADE,
+  slot TEXT NOT NULL,
+  PRIMARY KEY (product_id, slot)
+)`)
 
 // Faustwerte aus dem Fauna-Marin-Rechner (lab.faunamarin.de):
 // Ready2Reef: 5 ml je 100 l heben KH um 0,28 °dKH und Ca um 2 mg/l;

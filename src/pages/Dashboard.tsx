@@ -6,7 +6,7 @@ import type { Measurement, Overview } from '../types'
 import ParameterTile from '../components/ParameterTile'
 import CorridorChart from '../components/CorridorChart'
 import ParameterModal from '../components/ParameterModal'
-import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtRelative, statusLabel } from '../lib/format'
+import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtPause, fmtRelative, statusLabel } from '../lib/format'
 
 export default function Dashboard() {
   const { selectedId } = useAquarium()
@@ -190,7 +190,7 @@ export default function Dashboard() {
                     </div>
                     <div className="progress" style={{ margin: '6px 0' }}><span style={{ width: pct + '%' }} /></div>
                     <div className="row">
-                      {d.paused_until && d.paused_until >= ov.today && <span className="badge low">pausiert bis {fmtDate(d.paused_until)}</span>}
+                      {d.pausedActive && <span className="badge low">pausiert bis {fmtPause(d.paused_until!)}</span>}
                       <span className="spacer" />
                       <button className="btn small" onClick={() => quickDose(d.id, d.daily_target_ml || 1)}>+ Dosis</button>
                     </div>

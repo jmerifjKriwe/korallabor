@@ -42,7 +42,7 @@ export const api = {
       `/lab/share/${encodeURIComponent(sample)}`,
     ),
   dosing: (id: number) => req<DosingProduct[]>(`/aquariums/${id}/dosing`),
-  createProduct: (body: { aquarium_id: number; name: string; kind: string; daily_target_ml: number; links: { parameter_key: string; effect_per_ml: number }[] }) =>
+  createProduct: (body: { aquarium_id: number; name: string; kind: string; daily_target_ml: number; doses_per_day?: number; links: { parameter_key: string; effect_per_ml: number }[] }) =>
     req<DosingProduct>('/dosing/products', { method: 'POST', body: JSON.stringify(body) }),
   updateProduct: (pid: number, body: Record<string, unknown>) => req<DosingProduct>(`/dosing/products/${pid}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteProduct: (pid: number) => req(`/dosing/products/${pid}`, { method: 'DELETE' }),

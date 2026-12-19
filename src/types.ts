@@ -54,7 +54,11 @@ export type DosingProduct = {
   todayMl: number
   history: { day: string; ml: number }[]
   last: { amount_ml: number; dosed_at: string } | null
-  recentEntries?: { id: number; amount_ml: number; dosed_at: string }[]
+  recentEntries?: { id: number; amount_ml: number; dosed_at: string; note?: string | null }[]
+  perDose?: number
+  pausedActive?: boolean
+  doses_per_day?: number
+  auto_plan?: number
 }
 
 export type Suggestion = {
@@ -70,6 +74,7 @@ export type Suggestion = {
   currentTarget: number
   suggestedTarget: number
   pauseDays: number
+  dosesSkipped?: number
   pausedUntil: string | null
   alreadyPaused: boolean
   basis?: string

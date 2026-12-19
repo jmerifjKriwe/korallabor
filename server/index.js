@@ -84,6 +84,34 @@ function suggestionsFor(aquariumId) {
   })
 }
 
+function normalizePause(s) { return s && s.length === 10 ? s + 'T23:59:59' : s }
+
+// Trägt fällige Dosen des Dosierplans automatisch ins Log ein.
+// plan_slots verhindert Doppel-Einträge und das Wiederauferstehen gelöschter Einträge.
+function materializePlan() {
+  const now = new Date()
+  const products = db.prepare('SELECT * FROM dosing_products WHERE auto_plan = 1 AND daily_target_ml > 0').all()
+  const slotExists = db.prepare('SELECT 1 FROM plan_slots WHERE product_id = ? AND slot = ? LIMIT 1')
+  const addSlot = db.prepare('INSERT OR IGNORE INTO plan_slots (product_id, slot) VALUES (?, ?)')
+  const addEntry = db.prepare("INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, 'Plan')")
+  const dayStart = new Date(now)
+  dayStart.setUTCHours(0, 0, 0, 0)
+  for (const p of products) {
+    const doses = Math.max(1, Number(p.doses_per_day) || 1)
+    const perDose = p.daily_target_ml / doses
+    const pauseEnd = normalizePause(p.paused_until)
+    for (let k = 0; k < doses; k++) {
+      const slotMs = dayStart.getTime() + k * (864e5 / doses)
+      if (slotMs > now.getTime()) break
+      const slot = new Date(slotMs).toISOString()
+      if (slotExists.get(p.id, slot)) continue
+      addSlot.run(p.id, slot)
+      if (pauseEnd && pauseEnd >= slot) continue
+      addEntry.run(p.id, perDose, slot)
+    }
+  }
+}
+
 function dosingFor(aquariumId) {
   const products = db.prepare('SELECT * FROM dosing_products WHERE aquarium_id = ? ORDER BY id').all(aquariumId)
   const links = db.prepare('SELECT * FROM dosing_links').all()
@@ -92,8 +120,17 @@ function dosingFor(aquariumId) {
     const todaySum = db.prepare(`SELECT COALESCE(SUM(amount_ml), 0) AS ml FROM dosing_entries WHERE product_id = ? AND substr(dosed_at, 1, 10) = ?`).get(p.id, today).ml
     const history = db.prepare(`SELECT substr(dosed_at, 1, 10) AS day, SUM(amount_ml) AS ml FROM dosing_entries WHERE product_id = ? GROUP BY day ORDER BY day DESC LIMIT 30`).all(p.id).reverse()
     const last = db.prepare('SELECT amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 1').get(p.id)
-    const recentEntries = db.prepare('SELECT id, amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 5').all(p.id)
-    return { ...p, links: links.filter((l) => l.product_id === p.id), todayMl: todaySum, history, last: last || null, recentEntries }
+    const recentEntries = db.prepare('SELECT id, amount_ml, dosed_at, note FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 5').all(p.id)
+    return {
+      ...p,
+      links: links.filter((l) => l.product_id === p.id),
+      todayMl: todaySum,
+      history,
+      last: last || null,
+      recentEntries,
+      perDose: p.daily_target_ml / Math.max(1, p.doses_per_day || 1),
+      pausedActive: !!p.paused_until && normalizePause(p.paused_until) >= nowIso(),
+    }
   })
 }
 
@@ -300,16 +337,17 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
 
 // ---- Dosierung ----
 app.get('/api/aquariums/:id/dosing', (req, res) => {
+  materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   res.json(dosingFor(aq.id))
 })
 
 app.post('/api/dosing/products', (req, res) => {
-  const { aquarium_id, name, kind, daily_target_ml, paused_until, note, links } = req.body || {}
+  const { aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } = req.body || {}
   if (!aquarium_id || !name) return res.status(400).json({ error: 'aquarium_id und name sind Pflicht' })
-  const r = db.prepare('INSERT INTO dosing_products (aquarium_id, name, kind, daily_target_ml, paused_until, note) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(aquarium_id, name, kind === 'additional' ? 'additional' : 'linked', Number(daily_target_ml) || 0, paused_until || null, note || null)
+  const r = db.prepare('INSERT INTO dosing_products (aquarium_id, name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(aquarium_id, name, kind === 'additional' ? 'additional' : 'linked', Number(daily_target_ml) || 0, Math.max(1, Number(doses_per_day) || 1), auto_plan === 0 || auto_plan === false ? 0 : 1, paused_until || null, note || null)
   const id = Number(r.lastInsertRowid)
   const ins = db.prepare('INSERT INTO dosing_links (product_id, parameter_key, effect_per_ml) VALUES (?, ?, ?)')
   for (const l of links || []) ins.run(id, l.parameter_key, Number(l.effect_per_ml) || 0)
@@ -319,11 +357,13 @@ app.post('/api/dosing/products', (req, res) => {
 app.put('/api/dosing/products/:id', (req, res) => {
   const p = db.prepare('SELECT * FROM dosing_products WHERE id = ?').get(req.params.id)
   if (!p) return res.status(404).json({ error: 'Komponente nicht gefunden' })
-  const { name, kind, daily_target_ml, paused_until, note, links } = req.body || {}
-  db.prepare('UPDATE dosing_products SET name = ?, kind = ?, daily_target_ml = ?, paused_until = ?, note = ? WHERE id = ?').run(
+  const { name, kind, daily_target_ml, doses_per_day, auto_plan, paused_until, note, links } = req.body || {}
+  db.prepare('UPDATE dosing_products SET name = ?, kind = ?, daily_target_ml = ?, doses_per_day = ?, auto_plan = ?, paused_until = ?, note = ? WHERE id = ?').run(
     name ?? p.name,
     (kind ?? p.kind) === 'additional' ? 'additional' : 'linked',
     daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml,
+    doses_per_day != null ? Math.max(1, Number(doses_per_day)) : (p.doses_per_day || 1),
+    auto_plan != null ? (auto_plan ? 1 : 0) : (p.auto_plan ?? 1),
     paused_until !== undefined ? (paused_until || null) : p.paused_until,
     note !== undefined ? note : p.note,
     p.id,
@@ -363,6 +403,7 @@ app.delete('/api/dosing/entries/:id', (req, res) => {
 
 // ---- Vorschläge ----
 app.get('/api/aquariums/:id/suggestions', (req, res) => {
+  materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   res.json(suggestionsFor(aq.id))
@@ -374,9 +415,7 @@ app.post('/api/dosing/products/:id/apply-suggestion', (req, res) => {
   const { daily_target_ml, pauseDays } = req.body || {}
   let pausedUntil = p.paused_until
   if (pauseDays > 0) {
-    const d = new Date()
-    d.setDate(d.getDate() + Number(pauseDays))
-    pausedUntil = d.toISOString().slice(0, 10)
+    pausedUntil = new Date(Date.now() + Number(pauseDays) * 864e5).toISOString()
   }
   db.prepare('UPDATE dosing_products SET daily_target_ml = ?, paused_until = ? WHERE id = ?').run(
     daily_target_ml != null ? Number(daily_target_ml) : p.daily_target_ml, pausedUntil, p.id,
@@ -446,6 +485,7 @@ function consumptionFor(aquariumId) {
 }
 
 app.get('/api/aquariums/:id/overview', (req, res) => {
+  materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   const rows = db.prepare(`

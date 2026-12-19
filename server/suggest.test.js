@@ -61,6 +61,27 @@ test('bereits übernommener Vorschlag wird markiert', () => {
   assert.equal(s.applied, true)
 })
 
+test('fraktionale Pause: halber Tag bei 24 Dosen', () => {
+  // Verbrauch 0,6 °dKH/Tag, Überschuss 0,3 °dKH ⇒ 0,5 Tage = 12 Stunden = 12 Dosen
+  const historyByParam = { kh: [
+    { value: 8.5, measured_at: '2026-12-12T09:00:00Z' },
+    { value: 8.5, measured_at: '2026-12-19T09:00:00Z' },
+  ] }
+  const products = [{ id: 1, name: 'Ready2Reef 1', kind: 'linked', daily_target_ml: 12, doses_per_day: 24 }]
+  const [s] = buildSuggestions({
+    ...base,
+    products,
+    corridorByParam: { kh: { corridor_min: 6.5, corridor_max: 8.2 } },
+    lastByParam: { kh: { value: 8.5, measured_at: '2026-12-19T09:00:00Z' } },
+    historyByParam,
+    entriesByProduct: { 1: [] },
+  })
+  assert.equal(s.pauseDays, 0.5)
+  assert.equal(s.dosesSkipped, 12)
+  assert.match(s.message, /12 Stunden pausieren/)
+  assert.match(s.message, /≈ 12 Dosen/)
+})
+
 test('zu niedrig: erhöht die Dosierung', () => {
   const [s] = buildSuggestions({ ...base, lastByParam: { kh: { value: 6.5, measured_at: '2026-12-18T09:00:00Z' } } })
   assert.equal(s.severity, 'low')

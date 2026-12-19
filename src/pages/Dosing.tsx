@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import type { DosingProduct, Overview, Parameter, Suggestion } from '../types'
-import { fmtDate, fmtNum } from '../lib/format'
+import { fmtDate, fmtNum, fmtPause } from '../lib/format'
 import { Bar, BarChart, ResponsiveContainer } from 'recharts'
 
 function History({ data }: { data: { day: string; ml: number }[] }) {
@@ -78,7 +78,9 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
   useEffect(() => { setAmount(String(p.daily_target_ml || 1)) }, [p.daily_target_ml])
   const [name, setName] = useState(p.name)
   const [target, setTarget] = useState(String(p.daily_target_ml))
-  const [pausedUntil, setPausedUntil] = useState(p.paused_until ?? '')
+  const [pausedUntil, setPausedUntil] = useState(p.paused_until && p.paused_until.length > 10 ? p.paused_until.slice(0, 16) : '')
+  const [dosesPerDay, setDosesPerDay] = useState(String(p.doses_per_day || 1))
+  const [autoPlan, setAutoPlan] = useState(p.auto_plan !== 0)
   const [links, setLinks] = useState<Record<string, { on: boolean; effect: string }>>(() => {
     const map: Record<string, { on: boolean; effect: string }> = {}
     for (const l of p.links) map[l.parameter_key] = { on: true, effect: String(l.effect_per_ml) }
@@ -86,7 +88,7 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
   })
 
   const metaFor = (key: string) => params.find((x) => x.key === key)
-  const paused = !!p.paused_until && p.paused_until >= today
+  const paused = !!p.pausedActive
   const pct = p.daily_target_ml > 0 ? Math.min(100, (p.todayMl / p.daily_target_ml) * 100) : 0
   const maxDaily = volume * 0.25
 
@@ -116,7 +118,9 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
     await api.updateProduct(p.id, {
       name,
       daily_target_ml: Number(target.replace(',', '.')) || 0,
-      paused_until: pausedUntil || null,
+      doses_per_day: Math.max(1, Number(dosesPerDay) || 1),
+      auto_plan: autoPlan ? 1 : 0,
+      paused_until: pausedUntil ? (pausedUntil.length === 16 ? new Date(pausedUntil).toISOString() : pausedUntil) : null,
       links: linkArr,
     })
     setEditing(false)
@@ -136,11 +140,15 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
         {p.kind === 'additional'
           ? <span className="badge">zusätzlich</span>
           : <span className="badge info">verknüpft</span>}
-        {paused && <span className="badge low">pausiert bis {fmtDate(p.paused_until! + 'T00:00:00')}</span>}
+        {paused && <span className="badge low">pausiert bis {fmtPause(p.paused_until!)}</span>}
         <span className="spacer" />
         <span className="muted mono" style={{ fontSize: 12 }}>
           {p.daily_target_ml > 0 ? `${fmtNum(p.todayMl, 1)} / ${fmtNum(p.daily_target_ml, 1)} ml heute` : `${fmtNum(p.todayMl, 1)} ml heute`}
         </span>
+      </div>
+      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+        {fmtNum(p.daily_target_ml, 1)} ml/Tag · {p.doses_per_day || 1}× täglich · Einzeldosis {fmtNum(p.perDose ?? p.daily_target_ml, 2)} ml
+        {!!p.auto_plan && <span className="badge" style={{ marginLeft: 8, fontSize: 10, padding: '1px 7px' }}>Auto-Plan</span>}
       </div>
 
       <div className="links">
@@ -215,7 +223,18 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
             </div>
             <div className="field">
               <label>Pausiert bis</label>
-              <input className="input" type="date" value={pausedUntil} onChange={(e) => setPausedUntil(e.target.value)} />
+              <input className="input" type="datetime-local" value={pausedUntil} onChange={(e) => setPausedUntil(e.target.value)} />
+            </div>
+            <div className="field">
+              <label>Dosen pro Tag</label>
+              <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
+            </div>
+            <div className="field">
+              <label>Auto-Plan</label>
+              <label className="row" style={{ gap: 6, fontSize: 13 }}>
+                <input type="checkbox" checked={autoPlan} onChange={(e) => setAutoPlan(e.target.checked)} />
+                Dosen automatisch erfassen
+              </label>
             </div>
           </div>
           <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />
@@ -234,6 +253,7 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'linked' | 'additional'>('linked')
   const [target, setTarget] = useState('10')
+  const [dosesPerDay, setDosesPerDay] = useState('1')
   const [links, setLinks] = useState<Record<string, { on: boolean; effect: string }>>({})
 
   async function create(e: React.FormEvent) {
@@ -242,7 +262,7 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
     const linkArr = Object.entries(links)
       .filter(([, v]) => v.on)
       .map(([parameter_key, v]) => ({ parameter_key, effect_per_ml: Number(v.effect.replace(',', '.')) || 0 }))
-    await api.createProduct({ aquarium_id: aquariumId, name: name.trim(), kind, daily_target_ml: Number(target.replace(',', '.')) || 0, links: linkArr })
+    await api.createProduct({ aquarium_id: aquariumId, name: name.trim(), kind, daily_target_ml: Number(target.replace(',', '.')) || 0, doses_per_day: Math.max(1, Number(dosesPerDay) || 1), links: linkArr })
     setName('')
     setLinks({})
     onCreated()
@@ -267,6 +287,11 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
         <div className="field">
           <label>Tagesmenge (ml)</label>
           <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
+        </div>
+        <div className="field">
+          <label>Dosen pro Tag</label>
+          <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
+          <span className="hint">Einzeldosis: {(() => { const t = Number(target.replace(',', '.')) || 0; const n = Math.max(1, Number(dosesPerDay) || 1); return fmtNum(t / n, 2) })()} ml</span>
         </div>
       </div>
       {kind === 'linked' && <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />}

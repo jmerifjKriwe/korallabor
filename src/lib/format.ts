@@ -50,3 +50,4 @@ export const statusLabel: Record<Status, string> = {
   high: 'zu hoch',
   unknown: '–',
 }
+export const fmtPause = (s: string) => (s.length === 10 ? fmtDate(s + 'T00:00:00') : fmtDateTime(s))
