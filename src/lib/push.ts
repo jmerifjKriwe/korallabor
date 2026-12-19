@@ -1,4 +1,7 @@
 export function pushSupported(): boolean {
+  // Im Electron-Fenster fehlt der Push-Dienst des Browsers; dort wäre der
+  // Schalter nur kaputt. Erinnerungen laufen weiter über den Server.
+  if (navigator.userAgent.includes('Electron')) return false
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext
 }
 
