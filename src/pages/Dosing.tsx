@@ -73,6 +73,8 @@ function LinkEditor({
 function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void; suggestions: Suggestion[]; onApply: (s: Suggestion) => void }) {
   const [amount, setAmount] = useState(String(p.daily_target_ml || 1))
   const [editing, setEditing] = useState(false)
+  const [dosing, setDosing] = useState(false)
+  const [justDosed, setJustDosed] = useState('')
   useEffect(() => { setAmount(String(p.daily_target_ml || 1)) }, [p.daily_target_ml])
   const [name, setName] = useState(p.name)
   const [target, setTarget] = useState(String(p.daily_target_ml))
@@ -90,8 +92,20 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
 
   async function dose() {
     const v = Number(amount.replace(',', '.'))
-    if (Number.isNaN(v) || v <= 0) return
-    await api.addDosingEntry(p.id, { amount_ml: v })
+    if (Number.isNaN(v) || v <= 0 || dosing) return
+    setDosing(true)
+    try {
+      const r = await api.addDosingEntry(p.id, { amount_ml: v })
+      setJustDosed(r.deduplicated ? 'war schon erfasst' : `${fmtNum(v, 1)} ml erfasst ✓`)
+      setTimeout(() => setJustDosed(''), 2500)
+      onChanged()
+    } finally {
+      setDosing(false)
+    }
+  }
+
+  async function removeEntry(id: number) {
+    await api.deleteDosingEntry(id)
     onChanged()
   }
 
@@ -124,7 +138,9 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
           : <span className="badge info">verknüpft</span>}
         {paused && <span className="badge low">pausiert bis {fmtDate(p.paused_until! + 'T00:00:00')}</span>}
         <span className="spacer" />
-        <span className="muted mono" style={{ fontSize: 12 }}>{fmtNum(p.todayMl, 1)} / {fmtNum(p.daily_target_ml, 1)} ml heute</span>
+        <span className="muted mono" style={{ fontSize: 12 }}>
+          {p.daily_target_ml > 0 ? `${fmtNum(p.todayMl, 1)} / ${fmtNum(p.daily_target_ml, 1)} ml heute` : `${fmtNum(p.todayMl, 1)} ml heute`}
+        </span>
       </div>
 
       <div className="links">
@@ -159,16 +175,32 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
         </div>
       ))}
 
-      <div className="progress"><span style={{ width: pct + '%' }} /></div>
+      {p.daily_target_ml > 0 && <div className="progress"><span style={{ width: pct + '%' }} /></div>}
       <History data={p.history} />
 
       <div className="row" style={{ marginTop: 10 }}>
         <input className="input" style={{ width: 90 }} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Menge in ml" />
         <span className="muted" style={{ fontSize: 12 }}>ml</span>
-        <button className="btn small primary" onClick={dose}>Dosis erfassen</button>
+        <button className="btn small primary" onClick={dose} disabled={dosing}>{dosing ? 'Speichere …' : 'Dosis erfassen'}</button>
+        {justDosed && <span className="badge ok">{justDosed}</span>}
         <span className="spacer" />
         <button className="btn ghost small" onClick={() => setEditing(!editing)}>{editing ? 'Schließen' : 'Wirkung & Menge'}</button>
       </div>
+
+      {p.recentEntries && p.recentEntries.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>Letzte Dosen</div>
+          {p.recentEntries.map((e) => (
+            <div className="kv" key={e.id}>
+              <span className="k">{new Date(e.dosed_at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="mono">
+                {fmtNum(e.amount_ml, 1)} ml
+                <button className="btn ghost small danger" style={{ marginLeft: 8, padding: '1px 6px' }} onClick={() => removeEntry(e.id)} aria-label="Eintrag löschen">✕</button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {editing && (
         <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12 }}>

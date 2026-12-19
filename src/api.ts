@@ -46,7 +46,8 @@ export const api = {
     req<DosingProduct>('/dosing/products', { method: 'POST', body: JSON.stringify(body) }),
   updateProduct: (pid: number, body: Record<string, unknown>) => req<DosingProduct>(`/dosing/products/${pid}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteProduct: (pid: number) => req(`/dosing/products/${pid}`, { method: 'DELETE' }),
-  addDosingEntry: (pid: number, body: { amount_ml: number }) => req(`/dosing/products/${pid}/entries`, { method: 'POST', body: JSON.stringify(body) }),
+  addDosingEntry: (pid: number, body: { amount_ml: number }) => req<{ id: number; deduplicated?: boolean }>(`/dosing/products/${pid}/entries`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteDosingEntry: (eid: number) => req(`/dosing/entries/${eid}`, { method: 'DELETE' }),
   applySuggestion: (pid: number, body: { daily_target_ml: number; pauseDays: number }) =>
     req<DosingProduct>(`/dosing/products/${pid}/apply-suggestion`, { method: 'POST', body: JSON.stringify(body) }),
   suggestions: (id: number) => req<Suggestion[]>(`/aquariums/${id}/suggestions`),

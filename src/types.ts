@@ -54,6 +54,7 @@ export type DosingProduct = {
   todayMl: number
   history: { day: string; ml: number }[]
   last: { amount_ml: number; dosed_at: string } | null
+  recentEntries?: { id: number; amount_ml: number; dosed_at: string }[]
 }
 
 export type Suggestion = {

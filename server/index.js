@@ -92,7 +92,8 @@ function dosingFor(aquariumId) {
     const todaySum = db.prepare(`SELECT COALESCE(SUM(amount_ml), 0) AS ml FROM dosing_entries WHERE product_id = ? AND substr(dosed_at, 1, 10) = ?`).get(p.id, today).ml
     const history = db.prepare(`SELECT substr(dosed_at, 1, 10) AS day, SUM(amount_ml) AS ml FROM dosing_entries WHERE product_id = ? GROUP BY day ORDER BY day DESC LIMIT 30`).all(p.id).reverse()
     const last = db.prepare('SELECT amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 1').get(p.id)
-    return { ...p, links: links.filter((l) => l.product_id === p.id), todayMl: todaySum, history, last: last || null }
+    const recentEntries = db.prepare('SELECT id, amount_ml, dosed_at FROM dosing_entries WHERE product_id = ? ORDER BY dosed_at DESC LIMIT 5').all(p.id)
+    return { ...p, links: links.filter((l) => l.product_id === p.id), todayMl: todaySum, history, last: last || null, recentEntries }
   })
 }
 
@@ -345,6 +346,11 @@ app.post('/api/dosing/products/:id/entries', (req, res) => {
   if (!p) return res.status(404).json({ error: 'Komponente nicht gefunden' })
   const { amount_ml, dosed_at, note } = req.body || {}
   if (amount_ml == null) return res.status(400).json({ error: 'amount_ml fehlt' })
+  // Doppelklick-Schutz: identische Menge innerhalb von 3 Sekunden nicht doppelt speichern
+  const cutoff = new Date(Date.now() - 3000).toISOString()
+  const recent = db.prepare('SELECT * FROM dosing_entries WHERE product_id = ? AND amount_ml = ? AND dosed_at >= ? ORDER BY id DESC LIMIT 1')
+    .get(p.id, Number(amount_ml), cutoff)
+  if (recent) return res.json({ ...recent, deduplicated: true })
   const r = db.prepare('INSERT INTO dosing_entries (product_id, amount_ml, dosed_at, note) VALUES (?, ?, ?, ?)')
     .run(p.id, Number(amount_ml), dosed_at || nowIso(), note || null)
   res.status(201).json(db.prepare('SELECT * FROM dosing_entries WHERE id = ?').get(Number(r.lastInsertRowid)))
