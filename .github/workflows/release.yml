@@ -24,6 +24,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -89,3 +90,6 @@ jobs:
           set -euo pipefail
           gh release create "v$VERSION" "release/korallabor-$VERSION.tar.gz" \
             --title "Korallabor $VERSION" --generate-notes
+          # Ein Tag-Push mit dem GITHUB_TOKEN löst keine weiteren Workflows aus;
+          # das Docker-Image deshalb explizit für den Tag starten.
+          gh workflow run publish.yml --ref "v$VERSION" -f tag="v$VERSION"
