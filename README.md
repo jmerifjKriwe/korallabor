@@ -12,3 +12,12 @@ verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
 
 Die Datenbank liegt unter `data/korallabor.db` und ist bewusst nicht im Repository.
 Backup: einfach diese Datei sichern.
+
+## Release
+
+`npm run release` baut ein schlankes Archiv unter `release/` – nur Laufzeit-Dateien
+(dist, Server ohne Tests, README, Lizenz), keine Testdateien oder Design-Exports.
+`npm run release -- --publish` setzt zusätzlich den Git-Tag und lädt das Archiv als
+GitHub-Release hoch.
+
+Ein Release installieren: Archiv entpacken, dann `npm ci --omit=dev` und `npm start`.
