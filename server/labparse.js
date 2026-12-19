@@ -43,10 +43,13 @@ export function parseLabText(text, catalog = {}) {
   const seen = new Set()
   const lines = String(text || '').split(/\r?\n/)
   for (const raw of lines) {
-    const line = raw.trim()
+    // Laborzeilen sind kurz; die Kappung hält den Regex unten linear
+    // (CodeQL js/polynomial-redos) und schützt vor riesigen Eingaben.
+    const line = raw.trim().slice(0, 120)
     if (!line) continue
+    // Eindeutig: Namens-Tokens ohne Leerzeichen am Rand, Leerraum nur an einer Stelle.
     const m = line.match(
-      /^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°\- ]{0,30}?)\s*[:=]?\s+([<>]?)\s*([-+]?\d+(?:[.,]\d+)?)\s*([a-zA-Zµ°öäüÖÄÜ/]*)/
+      /^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°-]*(?: [A-Za-zÄÖÜäöüß0-9°-]+){0,5})[ \t]*[:=]?[ \t]+([<>]?)[ \t]*([-+]?\d+(?:[.,]\d+)?)[ \t]*([a-zA-Zµ°öäüÖÄÜ/]*)/
     )
     if (!m) {
       unknown.push(line)
