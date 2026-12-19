@@ -1,0 +1,27 @@
+appId: de.korallabor.app
+productName: Korallabor
+directories:
+  output: release-desktop
+  buildResources: assets
+files:
+  - dist/**/*
+  - server/**/*
+  - electron/**/*
+  - package.json
+  - "!server/*.test.js"
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [dmg, zip]
+  category: public.app-category.utilities
+linux:
+  target: [AppImage]
+  category: Utility
+  executableName: korallabor
+publish:
+  provider: github
+  owner: jmerifjkriwe
+  repo: korallabor
