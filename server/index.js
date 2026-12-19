@@ -4,6 +4,7 @@ import { db, seed, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU }
 import { buildSuggestions } from './suggest.js'
 import { parseLabText, fetchShareAnalysis } from './labparse.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
+import { RHYTHMS, completeTodo, daysUntil, todoStatus } from './todos.js'
 import { TOPICS, publicKey, subscribe, unsubscribe, topicsFor, setTopics, sendTest } from './push.js'
 import { startReminderScheduler } from './reminders.js'
 
@@ -462,6 +463,62 @@ app.post('/api/aquariums/:id/water-changes', (req, res) => {
 
 app.delete('/api/water-changes/:id', (req, res) => {
   const r = db.prepare('DELETE FROM water_changes WHERE id = ?').run(req.params.id)
+  res.json({ deleted: r.changes })
+})
+
+// ---- Aufgaben ----
+function serializeTodo(t, today = todayStr()) {
+  return { ...t, status: todoStatus(t.next_due_at, today), days_until: daysUntil(t.next_due_at, today) }
+}
+
+app.get('/api/aquariums/:id/todos', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const today = todayStr()
+  res.json(db.prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, id').all(aq.id).map((t) => serializeTodo(t, today)))
+})
+
+app.post('/api/aquariums/:id/todos', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const { title, note, rhythm, mode, next_due_at, anchor_at } = req.body || {}
+  if (!title) return res.status(400).json({ error: 'Titel fehlt' })
+  if (rhythm != null && !RHYTHMS.includes(rhythm)) return res.status(400).json({ error: 'Unbekannter Rhythmus' })
+  const md = mode === 'fixed' ? 'fixed' : 'interval'
+  const today = todayStr()
+  const anchor = md === 'fixed' ? (anchor_at || next_due_at || today) : null
+  const due = next_due_at || anchor || today
+  const r = db.prepare('INSERT INTO todos (aquarium_id, title, note, rhythm, mode, anchor_at, next_due_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(aq.id, title, note || null, rhythm || 'weekly', md, anchor, due)
+  res.status(201).json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(Number(r.lastInsertRowid))))
+})
+
+app.put('/api/todos/:id', (req, res) => {
+  const t = db.prepare('SELECT * FROM todos WHERE id = ?').get(req.params.id)
+  if (!t) return res.status(404).json({ error: 'Aufgabe nicht gefunden' })
+  const { title, note, rhythm, mode, next_due_at, anchor_at } = req.body || {}
+  if (rhythm != null && !RHYTHMS.includes(rhythm)) return res.status(400).json({ error: 'Unbekannter Rhythmus' })
+  const md = mode != null ? (mode === 'fixed' ? 'fixed' : 'interval') : t.mode
+  const due = next_due_at ?? t.next_due_at
+  let anchor = anchor_at !== undefined ? anchor_at : t.anchor_at
+  if (md === 'fixed' && !anchor) anchor = due
+  if (md === 'interval') anchor = null
+  db.prepare('UPDATE todos SET title = ?, note = ?, rhythm = ?, mode = ?, anchor_at = ?, next_due_at = ? WHERE id = ?')
+    .run(title ?? t.title, note !== undefined ? note : t.note, rhythm ?? t.rhythm, md, anchor, due, t.id)
+  res.json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(t.id)))
+})
+
+app.post('/api/todos/:id/complete', (req, res) => {
+  const t = db.prepare('SELECT * FROM todos WHERE id = ?').get(req.params.id)
+  if (!t) return res.status(404).json({ error: 'Aufgabe nicht gefunden' })
+  const today = todayStr()
+  const { next_due_at, last_done_at } = completeTodo(t, today)
+  db.prepare('UPDATE todos SET next_due_at = ?, last_done_at = ?, done_count = done_count + 1 WHERE id = ?').run(next_due_at, last_done_at, t.id)
+  res.json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(t.id)))
+})
+
+app.delete('/api/todos/:id', (req, res) => {
+  const r = db.prepare('DELETE FROM todos WHERE id = ?').run(req.params.id)
   res.json({ deleted: r.changes })
 })
 

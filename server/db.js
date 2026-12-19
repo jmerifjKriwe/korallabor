@@ -78,8 +78,22 @@ CREATE TABLE IF NOT EXISTS water_changes (
   note TEXT,
   changed_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS todos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  aquarium_id INTEGER NOT NULL REFERENCES aquariums(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  note TEXT,
+  rhythm TEXT NOT NULL DEFAULT 'weekly',
+  mode TEXT NOT NULL DEFAULT 'interval',
+  anchor_at TEXT,
+  next_due_at TEXT NOT NULL,
+  last_done_at TEXT,
+  done_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_measurements_aqua_param ON measurements(aquarium_id, parameter_key, measured_at);
 CREATE INDEX IF NOT EXISTS idx_dosing_entries_product ON dosing_entries(product_id, dosed_at);
+CREATE INDEX IF NOT EXISTS idx_todos_aqua_due ON todos(aquarium_id, next_due_at);
 `)
 
 function addColumn(table, col, def) {
