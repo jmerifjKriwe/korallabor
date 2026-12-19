@@ -3,7 +3,7 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import type { Measurement, Parameter } from '../types'
 import CorridorChart from '../components/CorridorChart'
-import { corridorStatus, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
+import { corridorStatus, fmtDate, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
 
 export default function Measurements() {
@@ -13,7 +13,9 @@ export default function Measurements() {
   const [days, setDays] = useState(30)
   const [source, setSource] = useState('')
   const [medium, setMedium] = useState<'tank' | 'osmosis'>('tank')
+  const [view, setView] = useState<'chart' | 'day'>('chart')
   const [rows, setRows] = useState<Measurement[]>([])
+  const [dayRows, setDayRows] = useState<Measurement[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -24,22 +26,38 @@ export default function Measurements() {
   async function load() {
     if (!selectedId) return
     try {
-      setRows(await api.measurements(selectedId, { parameter: param, days, source: source || undefined, medium }))
+      const list = await api.measurements(selectedId, { parameter: param, days, source: source || undefined, medium })
+      setRows(list)
       setError('')
     } catch (e: any) {
       setError(e.message)
     }
   }
 
+  async function loadDays() {
+    if (!selectedId) return
+    try {
+      setDayRows(await api.measurements(selectedId, { days, source: source || undefined, medium }))
+    } catch (e: any) {
+      setError(e.message)
+    }
+  }
+
   useEffect(() => { load() }, [selectedId, param, days, source, medium])
+  useEffect(() => { if (view === 'day') loadDays() }, [selectedId, days, source, medium, view])
 
   async function remove(id: number) {
     await api.deleteMeasurement(id)
     await load()
+    if (view === 'day') await loadDays()
   }
 
   const meta = params.find((p) => p.key === param)
   const grouped = groupParams(params)
+
+  const byDay: Record<string, Measurement[]> = {}
+  for (const m of dayRows) (byDay[m.measured_at.slice(0, 10)] ||= []).push(m)
+  const dayKeys = Object.keys(byDay).sort().reverse()
 
   return (
     <>
@@ -47,23 +65,31 @@ export default function Measurements() {
       <div className="page-head">
         <div>
           <h1>Messungen</h1>
-          <div className="sub">Verlauf je Parameter mit Korridor</div>
+          <div className="sub">Verlauf je Parameter oder alle Werte eines Tages</div>
         </div>
-        <a className="btn primary" href="/messung/neu">+ Messung erfassen</a>
+        <div className="row">
+          <div className="seg">
+            <button className={view === 'chart' ? 'on' : ''} onClick={() => setView('chart')}>Verlauf</button>
+            <button className={view === 'day' ? 'on' : ''} onClick={() => setView('day')}>Tagesansicht</button>
+          </div>
+          <a className="btn primary" href="/messung/neu">+ Messung erfassen</a>
+        </div>
       </div>
 
       <div className="row" style={{ marginBottom: 16 }}>
-        <select className="input" style={{ maxWidth: 280 }} value={param} onChange={(e) => setParam(e.target.value)}>
-          {GROUP_ORDER.map((g) => {
-            const list = grouped[g.id]
-            if (!list || list.length === 0) return null
-            return (
-              <optgroup key={g.id} label={g.label}>
-                {list.map((p) => <option key={p.key} value={p.key}>{p.short} · {p.label}</option>)}
-              </optgroup>
-            )
-          })}
-        </select>
+        {view === 'chart' && (
+          <select className="input" style={{ maxWidth: 280 }} value={param} onChange={(e) => setParam(e.target.value)}>
+            {GROUP_ORDER.map((g) => {
+              const list = grouped[g.id]
+              if (!list || list.length === 0) return null
+              return (
+                <optgroup key={g.id} label={g.label}>
+                  {list.map((p) => <option key={p.key} value={p.key}>{p.short} · {p.label}</option>)}
+                </optgroup>
+              )
+            })}
+          </select>
+        )}
         <span className="spacer" />
         <div className="seg">
           {(['tank', 'osmosis'] as const).map((m) => (
@@ -86,49 +112,92 @@ export default function Measurements() {
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2>{meta ? `${meta.short} · ${meta.label}` : param} – {days} Tage</h2>
-        <div className="card-sub">
-          Korridor {fmtNum(meta?.corridor_min)}–{fmtNum(meta?.corridor_max)} {meta?.unit}
-          {meta?.optimal != null && <> · Optimalwert {fmtNum(meta.optimal)}</>}
-        </div>
-        <CorridorChart
-          data={[...rows].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
-          min={meta?.corridor_min ?? null}
-          max={meta?.corridor_max ?? null}
-          acceptMin={meta?.acceptable_min ?? null}
-          acceptMax={meta?.acceptable_max ?? null}
-          optimal={meta?.optimal ?? null}
-          unit={meta?.unit ?? ''}
-          height={320}
-        />
-      </div>
+      {view === 'chart' && (
+        <>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <h2>{meta ? `${meta.short} · ${meta.label}` : param} – {days} Tage</h2>
+            <div className="card-sub">
+              Korridor {fmtNum(meta?.corridor_min)}–{fmtNum(meta?.corridor_max)} {meta?.unit}
+              {meta?.optimal != null && <> · Optimalwert {fmtNum(meta.optimal)}</>}
+            </div>
+            <CorridorChart
+              data={[...rows].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
+              min={meta?.corridor_min ?? null}
+              max={meta?.corridor_max ?? null}
+              acceptMin={meta?.acceptable_min ?? null}
+              acceptMax={meta?.acceptable_max ?? null}
+              optimal={meta?.optimal ?? null}
+              unit={meta?.unit ?? ''}
+              height={320}
+            />
+          </div>
 
-      <div className="card">
-        <h2>Alle Messungen</h2>
-        <div className="card-sub">{rows.length} Werte im Zeitraum</div>
-        <table className="tbl">
-          <thead>
-            <tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Notiz</th><th /></tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => {
-              const st = corridorStatus(m.value, meta?.corridor_min, meta?.corridor_max, meta?.acceptable_min, meta?.acceptable_max)
-              return (
-                <tr key={m.id}>
-                  <td className="muted">{fmtDateTime(m.measured_at)}</td>
-                  <td className="num">{fmtNum(m.value)} {meta?.unit}</td>
-                  <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
-                  <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
-                  <td className="muted">{m.note || '–'}</td>
-                  <td className="num"><button className="btn ghost small danger" onClick={() => remove(m.id)}>Löschen</button></td>
-                </tr>
-              )
-            })}
-            {rows.length === 0 && <tr><td colSpan={6} className="muted">Keine Messungen im Zeitraum.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+          <div className="card">
+            <h2>Alle Messungen</h2>
+            <div className="card-sub">{rows.length} Werte im Zeitraum</div>
+            <table className="tbl">
+              <thead>
+                <tr><th>Datum</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Notiz</th><th /></tr>
+              </thead>
+              <tbody>
+                {rows.map((m) => {
+                  const st = corridorStatus(m.value, meta?.corridor_min, meta?.corridor_max, meta?.acceptable_min, meta?.acceptable_max)
+                  return (
+                    <tr key={m.id}>
+                      <td className="muted">{fmtDateTime(m.measured_at)}</td>
+                      <td className="num">{fmtNum(m.value)} {meta?.unit}</td>
+                      <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
+                      <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
+                      <td className="muted">{m.note || '–'}</td>
+                      <td className="num"><button className="btn ghost small danger" onClick={() => remove(m.id)}>Löschen</button></td>
+                    </tr>
+                  )
+                })}
+                {rows.length === 0 && <tr><td colSpan={6} className="muted">Keine Messungen im Zeitraum.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {view === 'day' && (
+        <div className="stack">
+          {dayKeys.map((day) => (
+            <div className="card" key={day}>
+              <div className="row">
+                <h2 style={{ margin: 0 }}>{fmtDate(day + 'T12:00:00')}</h2>
+                <span className="badge info">{byDay[day].length} Werte</span>
+              </div>
+              <table className="tbl" style={{ marginTop: 8 }}>
+                <thead><tr><th>Parameter</th><th className="num">Wert</th><th>Status</th><th>Quelle</th><th>Uhrzeit</th><th /></tr></thead>
+                <tbody>
+                  {[...byDay[day]]
+                    .sort((a, b) => (metaForSort(b) || '').localeCompare(metaForSort(a) || ''))
+                    .map((m) => {
+                      const pm = params.find((p) => p.key === m.parameter_key)
+                      const st = corridorStatus(m.value, pm?.corridor_min, pm?.corridor_max, pm?.acceptable_min, pm?.acceptable_max)
+                      return (
+                        <tr key={m.id}>
+                          <td>{pm ? `${pm.short} · ${pm.label}` : m.parameter_key}</td>
+                          <td className="num">{fmtNum(m.value)} {pm?.unit}</td>
+                          <td><span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span></td>
+                          <td>{m.source === 'lab' ? <span className="badge info">Labor{m.reference ? ` · ${m.reference}` : ''}</span> : <span className="muted">manuell</span>}</td>
+                          <td className="muted">{new Date(m.measured_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</td>
+                          <td className="num"><button className="btn ghost small danger" onClick={() => remove(m.id)}>Löschen</button></td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          {dayKeys.length === 0 && <div className="card empty">Keine Messwerte im Zeitraum.</div>}
+        </div>
+      )}
     </>
   )
+}
+
+function metaForSort(m: Measurement): string {
+  return m.parameter_key
 }

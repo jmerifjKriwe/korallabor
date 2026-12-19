@@ -70,7 +70,7 @@ function LinkEditor({
   )
 }
 
-function ProductCard({ p, params, today, volume, onChanged }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void }) {
+function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void; suggestions: Suggestion[]; onApply: (s: Suggestion) => void }) {
   const [amount, setAmount] = useState(String(p.daily_target_ml || 1))
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(p.name)
@@ -141,6 +141,14 @@ function ProductCard({ p, params, today, volume, onChanged }: { p: DosingProduct
         </div>
       )}
 
+      {suggestions.map((s) => (
+        <div key={s.parameterKey} className={'callout ' + s.severity} style={{ marginBottom: 8 }}>
+          <div style={{ fontWeight: 700, marginBottom: 2 }}>{s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}</div>
+          <div style={{ fontSize: 13 }}>{s.message}</div>
+          <button className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>Übernehmen</button>
+        </div>
+      ))}
+
       <div className="progress"><span style={{ width: pct + '%' }} /></div>
       <History data={p.history} />
 
@@ -149,7 +157,7 @@ function ProductCard({ p, params, today, volume, onChanged }: { p: DosingProduct
         <span className="muted" style={{ fontSize: 12 }}>ml</span>
         <button className="btn small primary" onClick={dose}>Dosis erfassen</button>
         <span className="spacer" />
-        <button className="btn ghost small" onClick={() => setEditing(!editing)}>{editing ? 'Schließen' : 'Bearbeiten'}</button>
+        <button className="btn ghost small" onClick={() => setEditing(!editing)}>{editing ? 'Schließen' : 'Wirkung & Menge'}</button>
       </div>
 
       {editing && (
@@ -200,7 +208,7 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
 
   return (
     <form className="card" onSubmit={create}>
-      <h2>Dosierung hinzufügen</h2>
+      <h2>Eigene Dosierung anlegen</h2>
       <div className="card-sub">neue Komponente für dieses Aquarium</div>
       <div className="form-grid">
         <div className="field">
@@ -263,26 +271,19 @@ export default function Dosing() {
         </div>
       </div>
 
-      {ov.suggestions.length > 0 && (
-        <div className="card" style={{ marginBottom: 16 }}>
-          <h2>Vorschläge</h2>
-          <div className="card-sub">automatisch aus der letzten Messung abgeleitet</div>
-          <div className="grid grid-2">
-            {ov.suggestions.map((s) => (
-              <div key={s.productId + s.parameterKey} className={'callout ' + s.severity}>
-                <div style={{ fontWeight: 700, marginBottom: 4 }}>{s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}</div>
-                <div>{s.message}</div>
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button className="btn primary small" onClick={() => apply(s)}>Übernehmen</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="callout" style={{ marginBottom: 16 }}>
+        Jede Komponente hat eine <strong>Tagesmenge</strong> und – wenn verknüpft – eine <strong>Wirkung je ml</strong> auf Messwerte.
+        Daraus berechnet die App Anpassungsvorschläge, die direkt an der jeweiligen Karte erscheinen.
+        Eigene Dosierungen (auch rein zusätzliche ohne Messwert-Bezug) legst du über „Eigene Dosierung anlegen" an.
+      </div>
 
       <div className="grid grid-2">
-        {ov.dosing.map((p) => <ProductCard key={p.id} p={p} params={params} today={ov.today} volume={volume} onChanged={load} />)}
+        {ov.dosing.map((p) => (
+          <ProductCard
+            key={p.id} p={p} params={params} today={ov.today} volume={volume} onChanged={load}
+            suggestions={ov.suggestions.filter((s) => s.productId === p.id)} onApply={apply}
+          />
+        ))}
         {selectedId && <NewProduct aquariumId={selectedId} params={params} volume={volume} onCreated={load} />}
       </div>
     </>

@@ -187,3 +187,18 @@ details.fold summary { cursor: pointer; color: var(--muted-2); font-size: 13px; 
 details.fold[open] summary { color: var(--primary); }
 
 .recharts-default-tooltip { border-radius: 10px !important; }
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(3, 8, 12, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 5vh 16px; overflow-y: auto;
+}
+.modal {
+  background: linear-gradient(180deg, var(--surface), var(--bg-deep));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  width: 100%; max-width: 780px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}

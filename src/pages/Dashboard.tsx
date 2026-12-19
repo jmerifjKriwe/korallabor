@@ -5,6 +5,7 @@ import { api } from '../api'
 import type { Measurement, Overview } from '../types'
 import ParameterTile from '../components/ParameterTile'
 import CorridorChart from '../components/CorridorChart'
+import ParameterModal from '../components/ParameterModal'
 import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtRelative, statusLabel } from '../lib/format'
 
 export default function Dashboard() {
@@ -12,6 +13,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [ov, setOv] = useState<Overview | null>(null)
   const [chartParam, setChartParam] = useState('kh')
+  const [detailKey, setDetailKey] = useState<string | null>(null)
   const [series, setSeries] = useState<Measurement[]>([])
   const [error, setError] = useState('')
 
@@ -51,6 +53,7 @@ export default function Dashboard() {
   if (!ov) return <div className="muted">Lade Übersicht …</div>
 
   const chartMeta = ov.parameters.find((p) => p.key === chartParam)
+  const detailParam = ov.parameters.find((p) => p.key === detailKey)
   const metaByKey = Object.fromEntries(ov.parameters.map((p) => [p.key, p]))
   const outside = ov.parameters.filter((p) => {
     const s = corridorStatus(p.last?.value, p.corridor_min, p.corridor_max, p.acceptable_min, p.acceptable_max)
@@ -88,7 +91,7 @@ export default function Dashboard() {
         {ov.parameters
           .filter((p) => p.last || p.corridor_min != null || p.corridor_max != null)
           .map((p) => (
-            <ParameterTile key={p.key} p={p} selected={p.key === chartParam} onClick={() => setChartParam(p.key)} />
+            <ParameterTile key={p.key} p={p} selected={p.key === chartParam} onClick={() => { setChartParam(p.key); setDetailKey(p.key) }} />
           ))}
       </div>
 
@@ -223,6 +226,10 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {detailParam && selectedId && (
+        <ParameterModal aquariumId={selectedId} parameter={detailParam} onClose={() => setDetailKey(null)} />
+      )}
     </>
   )
 }
