@@ -7,6 +7,7 @@ import { parseAquaCalculatorCsv } from './csvimport.js'
 import { RHYTHMS, completeTodo, daysUntil, todoStatus } from './todos.js'
 import { TOPICS, publicKey, subscribe, unsubscribe, topicsFor, setTopics, sendTest } from './push.js'
 import { startReminderScheduler } from './reminders.js'
+import { resolveDistDir } from './paths.js'
 
 seed()
 
@@ -14,6 +15,8 @@ const app = express()
 app.use(express.json({ limit: '2mb' }))
 
 const PORT = Number(process.env.PORT || 3001)
+// Optional: Bind-Adresse. Ohne KORALLABOR_HOST bleibt der Web-/Docker-Betrieb wie bisher (alle Interfaces).
+const HOST = process.env.KORALLABOR_HOST || undefined
 const todayStr = () => new Date().toISOString().slice(0, 10)
 const nowIso = () => new Date().toISOString()
 
@@ -646,7 +649,7 @@ app.use('/api', (req, res) => {
 
 // ---- Statisches Frontend (Produktion) ----
 if (process.env.NODE_ENV === 'production') {
-  const dist = path.join(process.cwd(), 'dist')
+  const dist = resolveDistDir()
   app.use(express.static(dist))
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/')) return next()
@@ -661,4 +664,4 @@ app.use((err, req, res, next) => {
 
 startReminderScheduler()
 
-app.listen(PORT, () => console.log(`Korallabor-Server läuft auf http://localhost:${PORT}`))
+app.listen(PORT, HOST, () => console.log(`Korallabor-Server läuft auf http://${HOST || 'localhost'}:${PORT}`))

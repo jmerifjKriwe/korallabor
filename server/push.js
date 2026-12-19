@@ -2,10 +2,10 @@ import { generateVAPIDKeys, sendNotification, setVapidDetails } from 'web-push'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { db } from './db.js'
+import { dataDir } from './paths.js'
 
 export const TOPICS = ['measurements', 'todos']
 
-const DATA_DIR = path.join(process.cwd(), 'data')
 let vapid = null
 
 function config() {
@@ -13,12 +13,12 @@ function config() {
   if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
     vapid = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
   } else {
-    const file = path.join(DATA_DIR, 'vapid.json')
+    const file = path.join(dataDir, 'vapid.json')
     if (existsSync(file)) {
       vapid = JSON.parse(readFileSync(file, 'utf8'))
     } else {
       vapid = generateVAPIDKeys()
-      mkdirSync(DATA_DIR, { recursive: true })
+      mkdirSync(dataDir, { recursive: true })
       writeFileSync(file, JSON.stringify(vapid, null, 2) + '\n')
     }
   }

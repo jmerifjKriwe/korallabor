@@ -93,3 +93,8 @@ jobs:
           # Ein Tag-Push mit dem GITHUB_TOKEN löst keine weiteren Workflows aus;
           # das Docker-Image deshalb explizit für den Tag starten.
           gh workflow run publish.yml --ref "v$VERSION" -f tag="v$VERSION"
+
+      - name: Desktop-Builds starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run desktop.yml --ref "v$VERSION" -f tag="v$VERSION"

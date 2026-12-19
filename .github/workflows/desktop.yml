@@ -1,0 +1,82 @@
+name: Desktop-App
+
+# Baut bei einem Release-Tag die Installer für Linux, Windows und macOS und
+# hängt sie an das GitHub-Release. Ein Tag-Push mit dem GITHUB_TOKEN löst keine
+# weiteren Workflows aus; release.yml startet diesen Workflow deshalb explizit.
+# workflow_dispatch dient zum Testen ohne Upload:
+# gh workflow run desktop.yml -f tag=debug
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release-Tag (lädt die Pakete dort hoch)
+        default: debug
+
+permissions: {}
+
+concurrency:
+  group: desktop
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Pakete bauen
+        env:
+          # Ohne Signatur: macOS/Windows bauen unsigniert, sonst sucht
+          # electron-builder nach Zertifikaten, die es hier nicht gibt.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --publish never
+      - name: Smoke-Test (nur Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a env KORALLABOR_SMOKE=1 ./release-desktop/linux-unpacked/korallabor --no-sandbox
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            release-desktop/*.exe
+            release-desktop/*.dmg
+            release-desktop/*.zip
+            release-desktop/*.AppImage
+            release-desktop/*.blockmap
+            release-desktop/latest*.yml
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: artifacts, merge-multiple: true }
+      - name: An das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # gh ermittelt das Repository aus GH_REPO oder einem git-Remote; ohne
+          # Checkout gibt es hier kein .git, GITHUB_REPOSITORY liest gh nicht selbst.
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Testläufe (tag=debug) bauen nur, sie laden nichts hoch.
+          case "$TAG" in v*) ;; *) echo "Debug-Lauf: kein Upload für $TAG"; exit 0 ;; esac
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes --verify-tag
+          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \
+            -o -name '*.AppImage' -o -name '*.blockmap' -o -name 'latest*.yml' \) -print0 \
+            | xargs -0 -r -n1 gh release upload "$TAG" --clobber
