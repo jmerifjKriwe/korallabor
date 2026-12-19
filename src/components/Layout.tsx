@@ -13,7 +13,7 @@ function CoralLogo() {
 }
 
 export default function Layout() {
-  const { aquariums, selectedId, select } = useAquarium()
+  const { aquariums, selectedId, select, todoSummary } = useAquarium()
   const navigate = useNavigate()
   const current = aquariums.find((a) => a.id === selectedId)
 
@@ -40,6 +40,12 @@ export default function Layout() {
           <NavLink to="/messungen">Messungen</NavLink>
           <NavLink to="/dosierung">Dosierung</NavLink>
           <NavLink to="/salz">Salz</NavLink>
+          <NavLink to="/aufgaben">
+            Aufgaben
+            {todoSummary.due + todoSummary.overdue > 0 && (
+              <span className={'nav-count ' + (todoSummary.overdue > 0 ? 'high' : 'low')}>{todoSummary.due + todoSummary.overdue}</span>
+            )}
+          </NavLink>
           <NavLink to="/einstellungen">Einstellungen</NavLink>
           <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => navigate('/messung/neu')}>
             + Messung

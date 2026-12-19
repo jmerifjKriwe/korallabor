@@ -8,7 +8,7 @@ import { lastDoneText, modeHint, rhythmLabel, todoColor, todoTone } from '../lib
 const RHYTHMS: TodoRhythm[] = ['daily', 'weekly', 'biweekly', 'monthly']
 
 export default function Todos() {
-  const { selectedId } = useAquarium()
+  const { selectedId, refreshTodos } = useAquarium()
   const [todos, setTodos] = useState<Todo[]>([])
   const [error, setError] = useState('')
   const [title, setTitle] = useState('')
@@ -60,6 +60,7 @@ export default function Todos() {
       }
       resetForm()
       await load()
+      await refreshTodos()
     } catch (e: any) {
       setError(e.message)
     }
@@ -69,6 +70,7 @@ export default function Todos() {
     try {
       await api.completeTodo(t.id)
       await load()
+      await refreshTodos()
     } catch (e: any) {
       setError(e.message)
     }
@@ -79,6 +81,7 @@ export default function Todos() {
       await api.deleteTodo(t.id)
       if (editingId === t.id) resetForm()
       await load()
+      await refreshTodos()
     } catch (e: any) {
       setError(e.message)
     }

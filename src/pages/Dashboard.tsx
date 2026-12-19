@@ -2,19 +2,21 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Measurement, Overview } from '../types'
+import type { Measurement, Overview, Todo } from '../types'
 import ParameterTile from '../components/ParameterTile'
 import CorridorChart from '../components/CorridorChart'
 import ParameterModal from '../components/ParameterModal'
-import { corridorStatus, fmtDate, fmtDateTime, fmtNum, fmtPause, fmtRelative, statusLabel } from '../lib/format'
+import { corridorStatus, fmtDate, fmtDateTime, fmtDaysUntil, fmtNum, fmtPause, fmtRelative, statusLabel } from '../lib/format'
+import { rhythmLabel } from '../lib/todos'
 
 export default function Dashboard() {
-  const { selectedId } = useAquarium()
+  const { selectedId, refreshTodos } = useAquarium()
   const navigate = useNavigate()
   const [ov, setOv] = useState<Overview | null>(null)
   const [chartParam, setChartParam] = useState('kh')
   const [detailKey, setDetailKey] = useState<string | null>(null)
   const [series, setSeries] = useState<Measurement[]>([])
+  const [todos, setTodos] = useState<Todo[]>([])
   const [error, setError] = useState('')
 
   async function load() {
@@ -37,8 +39,24 @@ export default function Dashboard() {
     }
   }
 
+  async function loadTodos() {
+    if (!selectedId) return
+    try {
+      setTodos(await api.todos(selectedId))
+    } catch {
+      // Die Karte ist optional - ein Fehler hier soll die Übersicht nicht stören.
+    }
+  }
+
+  async function completeTodo(t: Todo) {
+    await api.completeTodo(t.id)
+    await loadTodos()
+    await refreshTodos()
+  }
+
   useEffect(() => { load() }, [selectedId])
   useEffect(() => { loadSeries() }, [selectedId, chartParam])
+  useEffect(() => { loadTodos() }, [selectedId])
 
   async function applySuggestion(productId: number, daily_target_ml: number, pauseDays: number) {
     await api.applySuggestion(productId, { daily_target_ml, pauseDays })
@@ -60,6 +78,9 @@ export default function Dashboard() {
     return s === 'high' || s === 'low' || s === 'warn'
   }).length
   const measuredCount = ov.parameters.filter((p) => p.last).length
+  const todoOpen = todos.filter((t) => t.status !== 'pending').length
+  const todoOverdue = todos.filter((t) => t.status === 'overdue').length
+  const shownTodos = [...todos.filter((t) => t.status !== 'pending'), ...todos.filter((t) => t.status === 'pending')].slice(0, 3)
 
   return (
     <>
@@ -147,6 +168,35 @@ export default function Dashboard() {
         </div>
 
         <div className="stack">
+          <div className="card">
+            <div className="row">
+              <h2>Aufgaben</h2>
+              <span className="spacer" />
+              {todoOpen > 0 && <span className={'badge ' + (todoOverdue > 0 ? 'high' : 'low')}>{todoOpen} fällig</span>}
+            </div>
+            <div className="card-sub">was am Riff ansteht</div>
+            <div className="stack" style={{ gap: 10 }}>
+              {shownTodos.map((t) => (
+                <div key={t.id} className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
+                  <span className={'dot ' + (t.status === 'due' ? 'low' : t.status === 'overdue' ? 'high' : 'unknown')} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{t.title}</div>
+                    <div style={{ fontSize: 12, color: t.status === 'overdue' ? 'var(--danger)' : t.status === 'due' ? 'var(--warn)' : 'var(--muted)' }}>
+                      {rhythmLabel[t.rhythm]} · {fmtDaysUntil(t.days_until)}
+                    </div>
+                  </div>
+                  {t.status !== 'pending' && (
+                    <button className="btn small" onClick={() => completeTodo(t)}>Erledigt</button>
+                  )}
+                </div>
+              ))}
+              {shownTodos.length === 0 && <div className="empty">Keine Aufgaben – alles erledigt.</div>}
+            </div>
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+              <a href="#" onClick={(e) => { e.preventDefault(); navigate('/aufgaben') }} style={{ fontSize: 13 }}>Alle Aufgaben →</a>
+            </div>
+          </div>
+
           <div className="card">
             <div className="row">
               <h2>Vorschläge</h2>

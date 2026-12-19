@@ -16,6 +16,8 @@ type AquaCtx = {
   selectedId: number | null
   select: (id: number) => void
   reload: () => Promise<void>
+  todoSummary: { due: number; overdue: number }
+  refreshTodos: () => Promise<void>
 }
 
 const Ctx = createContext<AquaCtx | null>(null)
@@ -29,6 +31,23 @@ export function useAquarium(): AquaCtx {
 export default function App() {
   const [aquariums, setAquariums] = useState<Aquarium[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [todoSummary, setTodoSummary] = useState({ due: 0, overdue: 0 })
+
+  async function refreshTodos() {
+    if (!selectedId) {
+      setTodoSummary({ due: 0, overdue: 0 })
+      return
+    }
+    try {
+      const list = await api.todos(selectedId)
+      setTodoSummary({
+        due: list.filter((t) => t.status === 'due').length,
+        overdue: list.filter((t) => t.status === 'overdue').length,
+      })
+    } catch {
+      // Das Badge ist nur eine Ergänzung - Fehler dürfen die App hier nicht stören.
+    }
+  }
 
   async function reload() {
     const list = await api.aquariums()
@@ -37,9 +56,10 @@ export default function App() {
   }
 
   useEffect(() => { reload() }, [])
+  useEffect(() => { refreshTodos() }, [selectedId])
 
   return (
-    <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload }}>
+    <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload, todoSummary, refreshTodos }}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
