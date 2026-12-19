@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
@@ -28,7 +28,7 @@ export default function Dashboard() {
   const [todos, setTodos] = useState<Todo[]>([])
   const [error, setError] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const data = await api.overview(selectedId)
@@ -37,25 +37,25 @@ export default function Dashboard() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
-  async function loadSeries() {
+  const loadSeries = useCallback(async () => {
     if (!selectedId) return
     try {
       setSeries(await api.measurements(selectedId, { parameter: chartParam, days: 90 }))
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId, chartParam])
 
-  async function loadTodos() {
+  const loadTodos = useCallback(async () => {
     if (!selectedId) return
     try {
       setTodos(await api.todos(selectedId))
     } catch {
       // Die Karte ist optional - ein Fehler hier soll die Übersicht nicht stören.
     }
-  }
+  }, [selectedId])
 
   async function completeTodo(t: Todo) {
     await api.completeTodo(t.id)
@@ -65,13 +65,13 @@ export default function Dashboard() {
 
   useEffect(() => {
     load()
-  }, [selectedId])
+  }, [load])
   useEffect(() => {
     loadSeries()
-  }, [selectedId, chartParam])
+  }, [loadSeries])
   useEffect(() => {
     loadTodos()
-  }, [selectedId])
+  }, [loadTodos])
 
   async function applySuggestion(productId: number, daily_target_ml: number, pauseDays: number) {
     await api.applySuggestion(productId, { daily_target_ml, pauseDays })

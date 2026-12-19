@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import CorridorChart from '../components/CorridorChart'
@@ -26,7 +26,7 @@ export default function Measurements() {
       .catch((e) => setError(e.message))
   }, [selectedId])
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const list = await api.measurements(selectedId, { parameter: param, days, source: source || undefined, medium })
@@ -35,23 +35,23 @@ export default function Measurements() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId, param, days, source, medium])
 
-  async function loadDays() {
+  const loadDays = useCallback(async () => {
     if (!selectedId) return
     try {
       setDayRows(await api.measurements(selectedId, { days, source: source || undefined, medium }))
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId, days, source, medium])
 
   useEffect(() => {
     load()
-  }, [selectedId, param, days, source, medium])
+  }, [load])
   useEffect(() => {
     if (view === 'day') loadDays()
-  }, [selectedId, days, source, medium, view])
+  }, [loadDays, view])
 
   async function remove(id: number) {
     await api.deleteMeasurement(id)
@@ -63,7 +63,11 @@ export default function Measurements() {
   const grouped = groupParams(params)
 
   const byDay: Record<string, Measurement[]> = {}
-  for (const m of dayRows) (byDay[m.measured_at.slice(0, 10)] ||= []).push(m)
+  for (const m of dayRows) {
+    const day = m.measured_at.slice(0, 10)
+    if (!byDay[day]) byDay[day] = []
+    byDay[day].push(m)
+  }
   const dayKeys = Object.keys(byDay).sort().reverse()
 
   return (

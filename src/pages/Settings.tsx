@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import { fmtNum } from '../lib/format'
@@ -41,7 +41,7 @@ export default function Settings() {
   const [pushHint, setPushHint] = useState('')
   const [pushBusy, setPushBusy] = useState(false)
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const [aq, ps, sl] = await Promise.all([api.aquariums(), api.parameters(selectedId), api.salts()])
@@ -66,14 +66,35 @@ export default function Settings() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
+
+  const refreshPush = useCallback(async () => {
+    if (!pushSupported()) return
+    setPushReady(true)
+    const reg = await navigator.serviceWorker.getRegistration()
+    if (!reg) {
+      setPushHint('Service Worker noch nicht aktiv – Push geht nur im Produktions-Build (npm run build && npm start).')
+      return
+    }
+    const sub = await reg.pushManager.getSubscription()
+    if (!sub) return
+    setPushEndpoint(sub.endpoint)
+    setPushEnabled(true)
+    try {
+      const res = await api.pushTopics(sub.endpoint)
+      if (res.topics)
+        setPushTopics({ measurements: res.topics.includes('measurements'), todos: res.topics.includes('todos') })
+    } catch {
+      // Subscription serverseitig unbekannt – wird beim nächsten Aktivieren neu gespeichert.
+    }
+  }, [])
 
   useEffect(() => {
     load()
-  }, [selectedId])
+  }, [load])
   useEffect(() => {
     refreshPush()
-  }, [])
+  }, [refreshPush])
 
   function flash(msg: string) {
     setSavedHint(msg)
@@ -177,27 +198,6 @@ export default function Settings() {
     a.download = `korallabor-export-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
-  }
-
-  async function refreshPush() {
-    if (!pushSupported()) return
-    setPushReady(true)
-    const reg = await navigator.serviceWorker.getRegistration()
-    if (!reg) {
-      setPushHint('Service Worker noch nicht aktiv – Push geht nur im Produktions-Build (npm run build && npm start).')
-      return
-    }
-    const sub = await reg.pushManager.getSubscription()
-    if (!sub) return
-    setPushEndpoint(sub.endpoint)
-    setPushEnabled(true)
-    try {
-      const res = await api.pushTopics(sub.endpoint)
-      if (res.topics)
-        setPushTopics({ measurements: res.topics.includes('measurements'), todos: res.topics.includes('todos') })
-    } catch {
-      // Subscription serverseitig unbekannt – wird beim nächsten Aktivieren neu gespeichert.
-    }
   }
 
   function selectedPushTopics(topics = pushTopics) {

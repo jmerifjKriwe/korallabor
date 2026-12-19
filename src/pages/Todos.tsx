@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import { dayStr, fmtDay, fmtDaysUntil } from '../lib/format'
@@ -18,7 +18,7 @@ export default function Todos() {
   const [note, setNote] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       setTodos(await api.todos(selectedId))
@@ -26,11 +26,11 @@ export default function Todos() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
   useEffect(() => {
     load()
-  }, [selectedId])
+  }, [load])
 
   function resetForm() {
     setTitle('')

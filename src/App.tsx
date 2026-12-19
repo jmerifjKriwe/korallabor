@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
@@ -33,7 +33,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [todoSummary, setTodoSummary] = useState({ due: 0, overdue: 0 })
 
-  async function refreshTodos() {
+  const refreshTodos = useCallback(async () => {
     if (!selectedId) {
       setTodoSummary({ due: 0, overdue: 0 })
       return
@@ -47,20 +47,20 @@ export default function App() {
     } catch {
       // Das Badge ist nur eine Ergänzung - Fehler dürfen die App hier nicht stören.
     }
-  }
+  }, [selectedId])
 
-  async function reload() {
+  const reload = useCallback(async () => {
     const list = await api.aquariums()
     setAquariums(list)
     setSelectedId((cur) => cur ?? list[0]?.id ?? null)
-  }
+  }, [])
 
   useEffect(() => {
     reload()
-  }, [])
+  }, [reload])
   useEffect(() => {
     refreshTodos()
-  }, [selectedId])
+  }, [refreshTodos])
 
   return (
     <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload, todoSummary, refreshTodos }}>

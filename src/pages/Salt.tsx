@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import { fmtDate, fmtDateTime, fmtNum } from '../lib/format'
@@ -20,7 +20,7 @@ export default function Salt() {
   const [wcNote, setWcNote] = useState('')
   const [error, setError] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const [aqList, sl, wc, params] = await Promise.all([
@@ -46,11 +46,11 @@ export default function Salt() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
   useEffect(() => {
     load()
-  }, [selectedId])
+  }, [load])
 
   const num = (s: string) => Number(s.replace(',', '.'))
   const cur = num(current)

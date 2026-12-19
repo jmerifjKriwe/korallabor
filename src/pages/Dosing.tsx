@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer } from 'recharts'
 import { useAquarium } from '../App'
 import { api } from '../api'
@@ -537,7 +537,7 @@ export default function Dosing() {
   const [params, setParams] = useState<Parameter[]>([])
   const [error, setError] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const [o, p] = await Promise.all([api.overview(selectedId), api.parameters(selectedId)])
@@ -547,11 +547,11 @@ export default function Dosing() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
   useEffect(() => {
     load()
-  }, [selectedId])
+  }, [load])
 
   async function apply(s: Suggestion) {
     await api.applySuggestion(s.productId, { daily_target_ml: s.suggestedTarget, pauseDays: s.pauseDays })

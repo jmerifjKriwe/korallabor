@@ -65,7 +65,8 @@ function lastByParam(aquariumId) {
 function linksByProduct() {
   const map = {}
   for (const row of db.prepare('SELECT * FROM dosing_links').all()) {
-    ;(map[row.product_id] ||= []).push(row)
+    if (!map[row.product_id]) map[row.product_id] = []
+    map[row.product_id].push(row)
   }
   return map
 }
@@ -78,7 +79,10 @@ function historyByParam(aquariumId, days = 60) {
     )
     .all(aquariumId, since)
   const map = {}
-  for (const r of rows) (map[r.parameter_key] ||= []).push(r)
+  for (const r of rows) {
+    if (!map[r.parameter_key]) map[r.parameter_key] = []
+    map[r.parameter_key].push(r)
+  }
   return map
 }
 
@@ -88,7 +92,10 @@ function entriesByProduct(days = 60) {
     .prepare('SELECT product_id, amount_ml, dosed_at FROM dosing_entries WHERE dosed_at >= ? ORDER BY dosed_at')
     .all(since)
   const map = {}
-  for (const r of rows) (map[r.product_id] ||= []).push(r)
+  for (const r of rows) {
+    if (!map[r.product_id]) map[r.product_id] = []
+    map[r.product_id].push(r)
+  }
   return map
 }
 
@@ -381,7 +388,8 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
   const perParameter = {}
   for (const r of parsed.records) {
     for (const [key, v] of Object.entries(r.values)) {
-      const e = (perParameter[key] ||= { count: 0, min: Infinity, max: -Infinity })
+      if (!perParameter[key]) perParameter[key] = { count: 0, min: Infinity, max: -Infinity }
+      const e = perParameter[key]
       e.count++
       e.min = Math.min(e.min, v)
       e.max = Math.max(e.max, v)
@@ -682,7 +690,8 @@ function consumptionFor(aquariumId) {
   for (const r of rows) {
     const paused = !!r.paused_until && r.paused_until >= today
     if (paused) continue
-    const e = (map[r.parameter_key] ||= { parameter_key: r.parameter_key, perDay: 0, products: [] })
+    if (!map[r.parameter_key]) map[r.parameter_key] = { parameter_key: r.parameter_key, perDay: 0, products: [] }
+    const e = map[r.parameter_key]
     e.perDay += r.daily_target_ml * r.effect_per_ml
     e.products.push(r.name)
   }
