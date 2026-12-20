@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { computeRelations, mergeComputedRelations, RELATION_PARAMETERS, RELATIONS, relationSeries } from './relations.js'
+import {
+  computeRelations,
+  mergeComputedRelations,
+  RELATION_PARAMETERS,
+  RELATIONS,
+  relationSeries
+} from './relations.js'
 
 const close = (a, b) => Math.abs(a - b) < 1e-6
 // Referenzwerte der Fauna-Marin-Share-Seite 261159
@@ -87,4 +93,16 @@ test('mergeComputedRelations: neueste Serie gewinnt gegen ältere Reportwerte, g
   assert.equal(out[1].last.value, 50, 'Reportwert derselben Serie bleibt')
   assert.deepEqual(out[2].missing, ['I'])
   assert.equal(out[3].last.value, 445, 'Normale Parameter bleiben unberührt')
+})
+
+test('mergeComputedRelations: unvollständige neue Serie behält den alten Reportwert ohne berechnet-Markierung', () => {
+  const params = [{ key: 'rel_mg_ca', last: { value: 2.84, measured_at: '2025-11-22T12:00:00.000Z', source: 'lab' } }]
+  const out = mergeComputedRelations(params, {
+    values: { mg: 1262 },
+    measuredAt: '2026-12-20T09:00:00.000Z',
+    catalog: { ca: { short: 'Ca' } }
+  })
+  assert.equal(out[0].last.value, 2.84, 'Reportwert bleibt erhalten')
+  assert.equal(out[0].computed, undefined, 'kein berechnet-Badge für einen alten Laborwert')
+  assert.deepEqual(out[0].missing, ['Ca'])
 })

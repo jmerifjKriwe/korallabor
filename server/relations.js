@@ -308,7 +308,7 @@ export function mergeComputedRelations(params, { values = {}, measuredAt = null,
         }
       }
     }
-    if (c?.missing?.length) return { ...p, computed: true, missing: c.missing.map((k) => catalog[k]?.short ?? k) }
+    if (c?.missing?.length) return { ...p, missing: c.missing.map((k) => catalog[k]?.short ?? k) }
     return p
   })
 }
