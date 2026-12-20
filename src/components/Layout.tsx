@@ -23,7 +23,7 @@ function CoralLogo() {
 }
 
 export default function Layout() {
-  const { aquariums, selectedId, select, todoSummary } = useAquarium()
+  const { aquariums, selectedId, select, todoSummary, calibrated, setCalibrated } = useAquarium()
   const navigate = useNavigate()
   const current = aquariums.find((a) => a.id === selectedId)
 
@@ -45,12 +45,21 @@ export default function Layout() {
             </select>
           </div>
         )}
+        <label
+          className="row"
+          style={{ gap: 6, fontSize: 13, cursor: 'pointer' }}
+          title="Kalibrierte statt Original-Messwerte anzeigen"
+        >
+          <input type="checkbox" checked={calibrated} onChange={(e) => setCalibrated(e.target.checked)} />
+          Kalibriert
+        </label>
         <nav className="nav">
           <NavLink to="/" end>
             Übersicht
           </NavLink>
           <NavLink to="/messungen">Messungen</NavLink>
           <NavLink to="/dosierung">Dosierung</NavLink>
+          <NavLink to="/kalibrierung">Kalibrierung</NavLink>
           <NavLink to="/salz">Salz</NavLink>
           <NavLink to="/aufgaben">
             Aufgaben

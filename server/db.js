@@ -115,6 +115,8 @@ addColumn('parameters', 'group_name', "TEXT NOT NULL DEFAULT 'basis'")
 addColumn('dosing_products', 'doses_per_day', 'INTEGER NOT NULL DEFAULT 1')
 addColumn('dosing_products', 'auto_plan', 'INTEGER NOT NULL DEFAULT 1')
 addColumn('todos', 'due_time', 'TEXT')
+addColumn('measurements', 'calibrated_value', 'REAL')
+addColumn('measurements', 'calibration_id', 'INTEGER')
 db.exec(`CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -124,6 +126,26 @@ db.exec(`CREATE TABLE IF NOT EXISTS plan_slots (
   slot TEXT NOT NULL,
   PRIMARY KEY (product_id, slot)
 )`)
+db.exec(`
+CREATE TABLE IF NOT EXISTS calibrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  aquarium_id INTEGER NOT NULL REFERENCES aquariums(id) ON DELETE CASCADE,
+  period_from TEXT NOT NULL,
+  period_to TEXT NOT NULL,
+  applied_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS calibration_values (
+  calibration_id INTEGER NOT NULL REFERENCES calibrations(id) ON DELETE CASCADE,
+  parameter_key TEXT NOT NULL REFERENCES parameters(key) ON DELETE CASCADE,
+  method TEXT NOT NULL,
+  offset_value REAL,
+  factor_value REAL,
+  pairs_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (calibration_id, parameter_key)
+);
+CREATE INDEX IF NOT EXISTS idx_measurements_calibration ON measurements(calibration_id);
+`)
 
 // Faustwerte aus dem Fauna-Marin-Rechner (lab.faunamarin.de):
 // Ready2Reef: 5 ml je 100 l heben KH um 0,28 °dKH und Ca um 2 mg/l;

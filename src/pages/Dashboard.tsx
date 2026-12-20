@@ -5,6 +5,7 @@ import { api } from '../api'
 import CorridorChart from '../components/CorridorChart'
 import ParameterModal from '../components/ParameterModal'
 import ParameterTile from '../components/ParameterTile'
+import { isCorrected, shownValue } from '../lib/display'
 import {
   corridorStatus,
   fmtDate,
@@ -20,7 +21,7 @@ import { rhythmLabel } from '../lib/todos'
 import type { Measurement, Overview, Parameter, Todo } from '../types'
 
 export default function Dashboard() {
-  const { selectedId, refreshTodos } = useAquarium()
+  const { selectedId, refreshTodos, calibrated } = useAquarium()
   const navigate = useNavigate()
   const [ov, setOv] = useState<Overview | null>(null)
   const [chartParam, setChartParam] = useState('kh')
@@ -32,13 +33,13 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     if (!selectedId) return
     try {
-      const data = await api.overview(selectedId)
+      const data = await api.overview(selectedId, calibrated)
       setOv(data)
       setError('')
     } catch (e: any) {
       setError(e.message)
     }
-  }, [selectedId])
+  }, [selectedId, calibrated])
 
   const loadSeries = useCallback(async () => {
     if (!selectedId) return
@@ -182,7 +183,9 @@ export default function Dashboard() {
               </button>
             </div>
             <CorridorChart
-              data={[...series].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
+              data={[...series]
+                .reverse()
+                .map((m) => ({ measured_at: m.measured_at, value: shownValue(m, calibrated) }))}
               min={chartMeta?.corridor_min ?? null}
               max={chartMeta?.corridor_max ?? null}
               acceptMin={chartMeta?.acceptable_min ?? null}
@@ -209,8 +212,9 @@ export default function Dashboard() {
                 <tbody>
                   {ov.recent.map((m) => {
                     const meta = metaByKey[m.parameter_key]
+                    const shown = shownValue(m, calibrated)
                     const st = corridorStatus(
-                      m.value,
+                      shown,
                       meta?.corridor_min,
                       meta?.corridor_max,
                       meta?.acceptable_min,
@@ -220,7 +224,12 @@ export default function Dashboard() {
                       <tr key={m.id}>
                         <td>{meta ? `${meta.short} · ${meta.label}` : m.parameter_key}</td>
                         <td className="num">
-                          {fmtNum(m.value)} {meta?.unit}
+                          {fmtNum(shown)} {meta?.unit}
+                          {calibrated && isCorrected(m) && (
+                            <span className="badge info" style={{ marginLeft: 6 }}>
+                              kalibriert
+                            </span>
+                          )}
                         </td>
                         <td>
                           <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>

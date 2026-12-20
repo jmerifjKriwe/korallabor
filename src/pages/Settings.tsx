@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import { fmtNum } from '../lib/format'
@@ -7,7 +8,7 @@ import { pushSupported, urlBase64ToUint8Array } from '../lib/push'
 import type { Aquarium, Parameter, Salt } from '../types'
 
 export default function Settings() {
-  const { selectedId, aquariums, reload, select } = useAquarium()
+  const { selectedId, aquariums, reload, select, setCalibrated } = useAquarium()
   const [params, setParams] = useState<Parameter[]>([])
   const [salts, setSalts] = useState<Salt[]>([])
   const [name, setName] = useState('')
@@ -15,6 +16,7 @@ export default function Settings() {
   const [saltId, setSaltId] = useState<string>('')
   const [reminderDays, setReminderDays] = useState('7')
   const [todoDueTime, setTodoDueTime] = useState('12:00')
+  const [calibrationDefault, setCalibrationDefault] = useState<'original' | 'calibrated'>('original')
   const [corridors, setCorridors] = useState<Record<string, { min: string; max: string; amin: string; amax: string }>>(
     {}
   )
@@ -99,7 +101,10 @@ export default function Settings() {
   useEffect(() => {
     api
       .settings()
-      .then((s) => setTodoDueTime(s.todo_due_time))
+      .then((s) => {
+        setTodoDueTime(s.todo_due_time)
+        setCalibrationDefault(s.calibration_default)
+      })
       .catch(() => {})
   }, [])
 
@@ -130,6 +135,17 @@ export default function Settings() {
       const s = await api.updateSettings({ todo_due_time: todoDueTime })
       setTodoDueTime(s.todo_due_time)
       flash('Standard-Uhrzeit gespeichert.')
+    } catch (err: any) {
+      setError(err.message)
+    }
+  }
+
+  async function saveCalibrationDefault(value: 'original' | 'calibrated') {
+    try {
+      const s = await api.updateSettings({ calibration_default: value })
+      setCalibrationDefault(s.calibration_default)
+      setCalibrated(s.calibration_default === 'calibrated')
+      flash('Kalibrierungs-Vorauswahl gespeichert.')
     } catch (err: any) {
       setError(err.message)
     }
@@ -673,6 +689,35 @@ export default function Settings() {
             Speichern
           </button>
         </form>
+
+        <div className="card">
+          <h2>Kalibrierung</h2>
+          <div className="card-sub">
+            Vorauswahl für den Schalter „Kalibriert“ in den Ansichten – er schaltet zwischen Original- und korrigierten
+            Messwerten um.
+          </div>
+          <fieldset className="segmented" aria-label="Vorauswahl Kalibrierung">
+            <button
+              type="button"
+              aria-pressed={calibrationDefault === 'original'}
+              onClick={() => saveCalibrationDefault('original')}
+            >
+              Original
+            </button>
+            <button
+              type="button"
+              aria-pressed={calibrationDefault === 'calibrated'}
+              onClick={() => saveCalibrationDefault('calibrated')}
+            >
+              Kalibriert
+            </button>
+          </fieldset>
+          <div className="row" style={{ marginTop: 12 }}>
+            <Link to="/kalibrierung" className="btn">
+              Fenster verwalten
+            </Link>
+          </div>
+        </div>
 
         <div className="card">
           <h2>Daten</h2>

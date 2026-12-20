@@ -1,6 +1,7 @@
 import path from 'node:path'
 import express from 'express'
-import { localDay, validTime } from './clock.js'
+import { coefficientsFor, correctedValue, pairSamples, resolveMethod } from './calibration.js'
+import { localDay, validDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
 import { buildDosingExport } from './dosingExport.js'
@@ -9,7 +10,7 @@ import { resolveDistDir } from './paths.js'
 import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
 import { mergeComputedRelations } from './relations.js'
 import { startReminderScheduler } from './reminders.js'
-import { setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
+import { CALIBRATION_DEFAULT, calibrationDefault, setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
 import { buildSuggestions } from './suggest.js'
 import { completeTodo, daysUntil, effectiveTime, RHYTHMS, todoStatus } from './todos.js'
 
@@ -66,6 +67,12 @@ function lastByParam(aquariumId) {
   return map
 }
 
+const shownValue = (row, calibrated) =>
+  calibrated && row?.calibrated_value != null ? row.calibrated_value : row?.value
+const shownRows = (rows, calibrated) => rows.map((r) => ({ ...r, value: shownValue(r, calibrated) }))
+const shownMap = (map, calibrated) =>
+  Object.fromEntries(Object.entries(map).map(([k, r]) => [k, { ...r, value: shownValue(r, calibrated) }]))
+
 function linksByProduct() {
   const map = {}
   for (const row of db.prepare('SELECT * FROM dosing_links').all()) {
@@ -79,7 +86,7 @@ function historyByParam(aquariumId, days = 60) {
   const since = new Date(Date.now() - days * 864e5).toISOString()
   const rows = db
     .prepare(
-      "SELECT parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at"
+      "SELECT parameter_key, value, calibrated_value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at"
     )
     .all(aquariumId, since)
   const map = {}
@@ -103,16 +110,18 @@ function entriesByProduct(days = 60) {
   return map
 }
 
-function suggestionsFor(aquariumId) {
+function suggestionsFor(aquariumId, calibrated = false) {
   const products = db.prepare('SELECT * FROM dosing_products WHERE aquarium_id = ? ORDER BY id').all(aquariumId)
   return buildSuggestions({
     products,
     linksByProduct: linksByProduct(),
-    lastByParam: lastByParam(aquariumId),
+    lastByParam: shownMap(lastByParam(aquariumId), calibrated),
     corridorByParam: corridorMap(aquariumId),
     catalogByKey: catalogMap(),
     today: todayStr(),
-    historyByParam: historyByParam(aquariumId),
+    historyByParam: Object.fromEntries(
+      Object.entries(historyByParam(aquariumId)).map(([k, rows]) => [k, shownRows(rows, calibrated)])
+    ),
     entriesByProduct: entriesByProduct()
   })
 }
@@ -322,6 +331,7 @@ app.post('/api/aquariums/:id/measurements', (req, res) => {
     if (e.value == null || e.value === '' || Number.isNaN(Number(e.value))) continue
     const r = ins.run(aq.id, e.parameter_key, Number(e.value), at, note || null, src, reference || null, med)
     ids.push(Number(r.lastInsertRowid))
+    applyNewestCalibration(Number(r.lastInsertRowid))
   }
   res.status(201).json({ inserted: ids.length, ids, measured_at: at, source: src })
 })
@@ -379,7 +389,37 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
     const note = e.belowLimit ? 'unter Nachweisgrenze' : null
     ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null, med).lastInsertRowid))
   }
-  res.status(201).json({ inserted: ids.length, entries, unknown, measured_at: at, medium: med })
+  // Abweichung zur manuellen Messung desselben Tages - daraus entsteht später die Kalibrierung.
+  // Osmose-Analysen und Werte unter der Nachweisgrenze taugen dafür nicht.
+  const compare = []
+  if (med === 'tank') {
+    const dayStart = new Date(at)
+    dayStart.setHours(0, 0, 0, 0)
+    const dayEnd = new Date(dayStart)
+    dayEnd.setDate(dayEnd.getDate() + 1)
+    const manuals = db
+      .prepare(
+        "SELECT id, parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND source = 'manual' AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
+      )
+      .all(aq.id, dayStart.toISOString(), dayEnd.toISOString())
+    const atMs = new Date(at).getTime()
+    for (const e of entries) {
+      if (e.belowLimit) continue
+      const candidates = manuals.filter((m) => m.parameter_key === e.parameter_key)
+      if (candidates.length === 0) continue
+      const best = candidates.reduce((a, b) =>
+        Math.abs(new Date(b.measured_at).getTime() - atMs) < Math.abs(new Date(a.measured_at).getTime() - atMs) ? b : a
+      )
+      compare.push({
+        parameter_key: e.parameter_key,
+        manual_value: best.value,
+        manual_at: best.measured_at,
+        lab_value: e.value,
+        diff: e.value - best.value
+      })
+    }
+  }
+  res.status(201).json({ inserted: ids.length, entries, unknown, compare, measured_at: at, medium: med })
 })
 
 // ---- CSV-Import (Aqua Calculator) ----
@@ -428,11 +468,305 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
         duplicates++
         continue
       }
-      ins.run(aq.id, key, v, r.measured_at)
+      const entry = ins.run(aq.id, key, v, r.measured_at)
+      applyNewestCalibration(Number(entry.lastInsertRowid))
       inserted++
     }
   }
   res.json({ dryRun: false, ...summary, inserted, duplicates })
+})
+
+// ---- Kalibrierung ----
+const DAY_MS = 864e5
+
+// Ein Tag Rand: measured_at liegt in UTC, der Tag zählt lokal.
+function calibrationRows(aquariumId, from, to) {
+  const start = new Date(new Date(`${from}T00:00:00`).getTime() - DAY_MS).toISOString()
+  const end = new Date(new Date(`${to}T00:00:00`).getTime() + 2 * DAY_MS).toISOString()
+  return db
+    .prepare(
+      "SELECT * FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
+    )
+    .all(aquariumId, start, end)
+}
+
+function buildCalibrationPreview(aquariumId, from, to) {
+  const rows = calibrationRows(aquariumId, from, to)
+  const pairsByKey = pairSamples(rows, { from, to })
+  const cat = catalogMap()
+  const parameters = []
+  let overlaps = 0
+  for (const [key, pairs] of Object.entries(pairsByKey)) {
+    const { offset, factor, pairsCount } = coefficientsFor(pairs)
+    if (pairsCount === 0) continue
+    const targets = rows.filter(
+      (r) =>
+        r.parameter_key === key &&
+        r.source === 'manual' &&
+        localDay(new Date(r.measured_at)) >= from &&
+        localDay(new Date(r.measured_at)) <= to
+    )
+    overlaps += targets.filter((r) => r.calibration_id != null).length
+    const meta = cat[key] || { short: key, label: key, unit: '', sort: 999 }
+    const manualValues = targets.map((r) => r.value)
+    parameters.push({
+      parameter_key: key,
+      short: meta.short,
+      label: meta.label,
+      unit: meta.unit,
+      sort: meta.sort ?? 999,
+      pairs: pairs.map((p) => ({
+        day: p.day,
+        manualId: p.manual.id,
+        manualValue: p.manual.value,
+        manualAt: p.manual.measured_at,
+        labValue: p.lab.value,
+        labAt: p.lab.measured_at
+      })),
+      offset,
+      factor,
+      pairsCount,
+      auto_method: resolveMethod({ choice: 'auto', offset, factor, manualValues }),
+      targets,
+      manualValues
+    })
+  }
+  parameters.sort((a, b) => a.sort - b.sort)
+  return { period_from: from, period_to: to, overlaps, parameters }
+}
+
+const correctionOf = (method, offset, factor, value) => correctedValue({ method, offset, factor, value }).value
+
+// Mehrzeilige abgeleitete Schreibvorgänge: ganz oder gar nicht.
+function inTransaction(fn) {
+  db.exec('BEGIN')
+  try {
+    const out = fn()
+    db.exec('COMMIT')
+    return out
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+function newestCalibrationFor(aquariumId, parameterKey, day) {
+  return db
+    .prepare(
+      `SELECT c.id, v.method, v.offset_value, v.factor_value FROM calibrations c
+       JOIN calibration_values v ON v.calibration_id = c.id
+       WHERE c.aquarium_id = ? AND v.parameter_key = ? AND c.period_from <= ? AND c.period_to >= ?
+       ORDER BY c.applied_at DESC, c.id DESC LIMIT 1`
+    )
+    .get(aquariumId, parameterKey, day, day)
+}
+
+// Löschen eines Fensters: verbleibende Fenster können die Korrektur wieder
+// übernehmen, deshalb wird betroffenen Messzeilen neu zugeordnet statt geleert.
+function recomputeCorrection(measurementId) {
+  const row = db.prepare('SELECT * FROM measurements WHERE id = ?').get(measurementId)
+  const clear = () => {
+    db.prepare('UPDATE measurements SET calibrated_value = NULL, calibration_id = NULL WHERE id = ?').run(measurementId)
+    return 'cleared'
+  }
+  if (!row || row.source !== 'manual' || row.medium !== 'tank') return clear()
+  const c = newestCalibrationFor(row.aquarium_id, row.parameter_key, localDay(new Date(row.measured_at)))
+  if (!c) return clear()
+  const value = correctionOf(c.method, c.offset_value, c.factor_value, row.value)
+  if (value == null) return clear()
+  db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?').run(value, c.id, row.id)
+  return 'restored'
+}
+
+// Neue manuelle Messungen erben sofort die Korrektur des neuesten Fensters,
+// das ihren Tag abdeckt - sonst blieben sie bis zum nächsten Anwenden unkorrigiert.
+function applyNewestCalibration(measurementId) {
+  const row = db.prepare('SELECT * FROM measurements WHERE id = ?').get(measurementId)
+  if (!row || row.source !== 'manual' || row.medium !== 'tank') return
+  const c = newestCalibrationFor(row.aquarium_id, row.parameter_key, localDay(new Date(row.measured_at)))
+  if (!c) return
+  const value = correctionOf(c.method, c.offset_value, c.factor_value, row.value)
+  if (value == null) return
+  db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?').run(value, c.id, row.id)
+}
+
+app.post('/api/aquariums/:id/calibration/preview', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const { period_from, period_to } = req.body || {}
+  if (!validDay(period_from) || !validDay(period_to) || period_from > period_to)
+    return res.status(400).json({ error: 'Ungültiger Zeitraum (YYYY-MM-DD, von ≤ bis)' })
+  const preview = buildCalibrationPreview(aq.id, period_from, period_to)
+  res.json({
+    period_from: preview.period_from,
+    period_to: preview.period_to,
+    overlaps: preview.overlaps,
+    parameters: preview.parameters.map(({ targets, manualValues, sort, auto_method, ...p }) => ({
+      ...p,
+      targets_count: targets.length,
+      auto_method,
+      resolved_method: auto_method
+    }))
+  })
+})
+
+app.post('/api/aquariums/:id/calibrations', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const { period_from, period_to, methods, overwrite } = req.body || {}
+  if (!validDay(period_from) || !validDay(period_to) || period_from > period_to)
+    return res.status(400).json({ error: 'Ungültiger Zeitraum (YYYY-MM-DD, von ≤ bis)' })
+  const preview = buildCalibrationPreview(aq.id, period_from, period_to)
+  if (preview.parameters.length === 0) return res.status(400).json({ error: 'Keine gepaarten Tage im Zeitraum' })
+
+  const chosen = preview.parameters
+    .map((p) => ({
+      ...p,
+      method: resolveMethod({
+        choice: methods?.[p.parameter_key] ?? 'auto',
+        offset: p.offset,
+        factor: p.factor,
+        manualValues: p.manualValues
+      })
+    }))
+    .filter((p) => p.method !== 'off')
+  if (chosen.length === 0) return res.status(400).json({ error: 'Alle Parameter sind ausgeschaltet' })
+
+  const targets = chosen.flatMap((p) => p.targets.map((row) => ({ row, p })))
+  const overlaps = targets.filter((t) => t.row.calibration_id != null).length
+  if (overlaps > 0 && !overwrite)
+    return res
+      .status(409)
+      .json({ error: `${overlaps} Werte sind bereits korrigiert - Überschreiben bestätigen`, overlaps })
+
+  const result = inTransaction(() => {
+    const calId = Number(
+      db
+        .prepare('INSERT INTO calibrations (aquarium_id, period_from, period_to, applied_at) VALUES (?, ?, ?, ?)')
+        .run(aq.id, period_from, period_to, nowIso()).lastInsertRowid
+    )
+    const insValue = db.prepare(
+      'INSERT INTO calibration_values (calibration_id, parameter_key, method, offset_value, factor_value, pairs_count) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    for (const p of chosen) insValue.run(calId, p.parameter_key, p.method, p.offset, p.factor, p.pairsCount)
+    const update = db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?')
+    let corrected = 0
+    let overwritten = 0
+    let clamped = 0
+    for (const { row, p } of targets) {
+      if (row.calibration_id != null) overwritten++
+      const c = correctedValue({ method: p.method, offset: p.offset, factor: p.factor, value: row.value })
+      if (c.clamped) clamped++
+      update.run(c.value, calId, row.id)
+      corrected++
+    }
+    return { calId, corrected, overwritten, clamped }
+  })
+  res.status(201).json({
+    calibration: db.prepare('SELECT * FROM calibrations WHERE id = ?').get(result.calId),
+    corrected: result.corrected,
+    overwritten: result.overwritten,
+    clamped: result.clamped,
+    parameters: chosen.map((p) => ({
+      parameter_key: p.parameter_key,
+      method: p.method,
+      offset: p.offset,
+      factor: p.factor,
+      pairs_count: p.pairsCount
+    }))
+  })
+})
+
+app.get('/api/aquariums/:id/calibrations', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const uncorrected = db
+    .prepare(
+      "SELECT id, parameter_key, measured_at FROM measurements WHERE aquarium_id = ? AND source = 'manual' AND medium = 'tank' AND calibration_id IS NULL"
+    )
+    .all(aq.id)
+  const rows = db
+    .prepare('SELECT * FROM calibrations WHERE aquarium_id = ? ORDER BY applied_at DESC, id DESC')
+    .all(aq.id)
+  const valuesByCal = {}
+  for (const v of db
+    .prepare(
+      `SELECT v.*, p.short, p.label, p.unit FROM calibration_values v
+       JOIN parameters p ON p.key = v.parameter_key
+       JOIN calibrations c ON c.id = v.calibration_id
+       WHERE c.aquarium_id = ? ORDER BY p.sort`
+    )
+    .all(aq.id)) {
+    if (!valuesByCal[v.calibration_id]) valuesByCal[v.calibration_id] = []
+    valuesByCal[v.calibration_id].push(v)
+  }
+  const correctedByCal = Object.fromEntries(
+    db
+      .prepare(
+        `SELECT calibration_id, COUNT(*) AS n FROM measurements
+         WHERE calibration_id IN (SELECT id FROM calibrations WHERE aquarium_id = ?) GROUP BY calibration_id`
+      )
+      .all(aq.id)
+      .map((r) => [r.calibration_id, r.n])
+  )
+  res.json(
+    rows.map((c) => {
+      const parameters = valuesByCal[c.id] || []
+      const keys = new Set(parameters.map((v) => v.parameter_key))
+      const missing = uncorrected.filter(
+        (r) =>
+          keys.has(r.parameter_key) &&
+          localDay(new Date(r.measured_at)) >= c.period_from &&
+          localDay(new Date(r.measured_at)) <= c.period_to
+      ).length
+      return { ...c, parameters, corrected: correctedByCal[c.id] || 0, missing }
+    })
+  )
+})
+
+app.delete('/api/calibrations/:id', (req, res) => {
+  const cal = db.prepare('SELECT * FROM calibrations WHERE id = ?').get(req.params.id)
+  if (!cal) return res.status(404).json({ error: 'Kalibrierung nicht gefunden' })
+  const affected = db
+    .prepare('SELECT id FROM measurements WHERE calibration_id = ?')
+    .all(cal.id)
+    .map((r) => r.id)
+  const result = inTransaction(() => {
+    db.prepare('DELETE FROM calibrations WHERE id = ?').run(cal.id)
+    let cleared = 0
+    let recomputed = 0
+    for (const id of affected) {
+      if (recomputeCorrection(id) === 'restored') recomputed++
+      else cleared++
+    }
+    return { cleared, recomputed }
+  })
+  res.json({ deleted: 1, ...result })
+})
+
+app.post('/api/calibrations/:id/reapply', (req, res) => {
+  const cal = db.prepare('SELECT * FROM calibrations WHERE id = ?').get(req.params.id)
+  if (!cal) return res.status(404).json({ error: 'Kalibrierung nicht gefunden' })
+  const values = db.prepare('SELECT * FROM calibration_values WHERE calibration_id = ?').all(cal.id)
+  const rowsOf = db.prepare(
+    "SELECT * FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND source = 'manual' AND medium = 'tank' AND calibration_id IS NULL"
+  )
+  const update = db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?')
+  const corrected = inTransaction(() => {
+    let n = 0
+    for (const v of values) {
+      for (const row of rowsOf.all(cal.aquarium_id, v.parameter_key)) {
+        const day = localDay(new Date(row.measured_at))
+        if (day < cal.period_from || day > cal.period_to) continue
+        const value = correctionOf(v.method, v.offset_value, v.factor_value, row.value)
+        if (value == null) continue
+        update.run(value, cal.id, row.id)
+        n++
+      }
+    }
+    return n
+  })
+  res.json({ corrected })
 })
 
 // ---- Dosierung ----
@@ -539,7 +873,7 @@ app.get('/api/aquariums/:id/suggestions', (req, res) => {
   materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  res.json(suggestionsFor(aq.id))
+  res.json(suggestionsFor(aq.id, req.query.calibration === '1'))
 })
 
 // Read-only-Export der Dosierwerte als JSON, z. B. für Home Assistant.
@@ -629,17 +963,23 @@ app.delete('/api/water-changes/:id', (req, res) => {
   res.json({ deleted: r.changes })
 })
 
+const CALIBRATION_DEFAULTS = ['original', 'calibrated']
+
 app.get('/api/settings', (_req, res) => {
-  res.json({ todo_due_time: todoDueTimeDefault() })
+  res.json({ todo_due_time: todoDueTimeDefault(), calibration_default: calibrationDefault() })
 })
 
 app.put('/api/settings', (req, res) => {
-  const { todo_due_time } = req.body || {}
+  const { todo_due_time, calibration_default } = req.body || {}
   if (todo_due_time != null && !validTime(todo_due_time)) {
     return res.status(400).json({ error: 'Ungültige Uhrzeit (HH:MM)' })
   }
+  if (calibration_default != null && !CALIBRATION_DEFAULTS.includes(calibration_default)) {
+    return res.status(400).json({ error: 'Ungültige Kalibrierungs-Vorauswahl (original|calibrated)' })
+  }
   if (todo_due_time != null) setSetting(TODO_DUE_TIME, todo_due_time)
-  res.json({ todo_due_time: todoDueTimeDefault() })
+  if (calibration_default != null) setSetting(CALIBRATION_DEFAULT, calibration_default)
+  res.json({ todo_due_time: todoDueTimeDefault(), calibration_default: calibrationDefault() })
 })
 
 // ---- Aufgaben ----
@@ -751,13 +1091,14 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
   materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
+  const calibrated = req.query.calibration === '1'
   const rows = db
     .prepare(`
     SELECT p.*, ap.corridor_min, ap.corridor_max, ap.acceptable_min, ap.acceptable_max
     FROM parameters p LEFT JOIN aquarium_parameters ap ON ap.parameter_key = p.key AND ap.aquarium_id = ?
     ORDER BY p.sort`)
     .all(aq.id)
-  const last = lastByParam(aq.id)
+  const last = shownMap(lastByParam(aq.id), calibrated)
   const seriesAt =
     db.prepare("SELECT MAX(measured_at) AS at FROM measurements WHERE aquarium_id = ? AND medium = 'tank'").get(aq.id)
       .at ?? null
@@ -765,27 +1106,28 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     ? Object.fromEntries(
         db
           .prepare(
-            'SELECT parameter_key, value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
+            'SELECT parameter_key, value, calibrated_value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
           )
           .all(aq.id, 'tank', seriesAt)
-          .map((r) => [r.parameter_key, r.value])
+          .map((r) => [r.parameter_key, shownValue(r, calibrated)])
       )
     : {}
   const params = mergeComputedRelations(
     rows.map((p) => {
       const spark = db
         .prepare(
-          "SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
+          "SELECT value, calibrated_value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
         )
         .all(aq.id, p.key)
         .reverse()
+        .map((r) => ({ ...r, value: shownValue(r, calibrated) }))
       return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
     }),
     { values: seriesValues, measuredAt: seriesAt, catalog: catalogByKey() }
   )
   const recent = db
     .prepare(
-      "SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"
+      "SELECT id, parameter_key, value, calibrated_value, calibration_id, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"
     )
     .all(aq.id)
   const lastMeasurementAt = recent[0]?.measured_at ?? null
@@ -796,7 +1138,7 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     aquarium: aq,
     parameters: params,
     dosing: dosingFor(aq.id),
-    suggestions: suggestionsFor(aq.id),
+    suggestions: suggestionsFor(aq.id, calibrated),
     recent,
     today: todayStr(),
     consumption: consumptionFor(aq.id),

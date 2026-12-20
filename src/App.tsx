@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
+import Calibration from './pages/Calibration'
 import Dashboard from './pages/Dashboard'
 import Dosing from './pages/Dosing'
 import MeasurementForm from './pages/MeasurementForm'
@@ -18,6 +19,8 @@ type AquaCtx = {
   reload: () => Promise<void>
   todoSummary: { due: number; overdue: number }
   refreshTodos: () => Promise<void>
+  calibrated: boolean
+  setCalibrated: (v: boolean) => void
 }
 
 const Ctx = createContext<AquaCtx | null>(null)
@@ -32,6 +35,7 @@ export default function App() {
   const [aquariums, setAquariums] = useState<Aquarium[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [todoSummary, setTodoSummary] = useState({ due: 0, overdue: 0 })
+  const [calibrated, setCalibrated] = useState(false)
   const location = useLocation()
 
   const refreshTodos = useCallback(async () => {
@@ -60,15 +64,33 @@ export default function App() {
     reload()
   }, [reload])
   useEffect(() => {
+    api
+      .settings()
+      .then((s) => setCalibrated(s.calibration_default === 'calibrated'))
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
     refreshTodos()
   }, [refreshTodos])
 
   return (
-    <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload, todoSummary, refreshTodos }}>
+    <Ctx.Provider
+      value={{
+        aquariums,
+        selectedId,
+        select: setSelectedId,
+        reload,
+        todoSummary,
+        refreshTodos,
+        calibrated,
+        setCalibrated
+      }}
+    >
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/messungen" element={<Measurements />} />
+          <Route path="/kalibrierung" element={<Calibration />} />
           <Route path="/messung/neu" element={<MeasurementForm key={location.key} />} />
           <Route path="/dosierung" element={<Dosing />} />
           <Route path="/salz" element={<Salt />} />
