@@ -86,6 +86,10 @@ liegen im Volume `korallabor-data` (`/app/data`) und überleben Updates:
 docker compose pull && docker compose up -d
 ```
 
+Der Container läuft standardmäßig in `Europe/Berlin` (`TZ`, überschreibbar mit
+`-e TZ=…`). Die Zeitzone muss zur Zeitzone des Browsers passen – sonst ordnet der
+Server Messwerte dem falschen Kalendertag zu (Kalibrierung, Erinnerungen).
+
 Eigener Port oder eigene Push-Schlüssel: `environment:` in
 `docker-compose.yml` bzw. `-e` und `-p` bei `docker run`.
 

@@ -58,8 +58,15 @@ import test from 'node:test'
 import { coefficientsFor, correctionFor, median, pairSamples, resolveMethod } from './calibration.js'
 
 const at = (day, time) => new Date(`${day}T${time}`).toISOString()
-const m = (id, key, value, measured_at, source = 'manual', medium = 'tank', note = null) =>
-  ({ id, parameter_key: key, value, measured_at, source, medium, note })
+const m = (id, key, value, measured_at, source = 'manual', medium = 'tank', note = null) => ({
+  id,
+  parameter_key: key,
+  value,
+  measured_at,
+  source,
+  medium,
+  note
+})
 
 test('median: ungerade, gerade, leer', () => {
   assert.equal(median([3, 1, 2]), 2)
@@ -166,13 +173,14 @@ Dazu `addColumn('measurements', 'calibrated_value', 'REAL')` und `addColumn('mea
 **Dateien:** `server/index.js`
 
 **Schnittstellen:**
+
 - Erzeugt: `buildCalibrationPreview(aquariumId, from, to)` (intern), `calibrationRows(aquariumId, from, to)` (intern), `validDay(value)` (intern).
 - Erzeugt: `POST /api/aquariums/:id/calibration/preview` mit `{ period_from, period_to }` →
   `{ period_from, period_to, overlaps, parameters: [{ parameter_key, short, label, unit, pairs: [{ day, manualId, manualValue, manualAt, labValue, labAt }], offset, factor, auto_method, resolved_method }] }`.
 
 - [ ] **Schritt 1: Hilfen implementieren**
   - `validDay = /^\d{4}-\d{2}-\d{2}$/` plus echte Datumsprüfung; `from > to` → 400.
-  - `calibrationRows`: ISO-Grenzen aus lokalen Tagen (`new Date(\`${from}T00:00:00\`)` bis Folgetag nach `to`), mit einem Tag Rand, `medium = 'tank'`, per SQL-Bereich filtern.
+  - `calibrationRows`: ISO-Grenzen aus lokalen Tagen (`new Date(\`${from}T00:00:00\`)`bis Folgetag nach`to`), mit einem Tag Rand, `medium = 'tank'`, per SQL-Bereich filtern.
   - `buildCalibrationPreview`: `pairSamples` → je Parameter `coefficientsFor`, `auto_method = resolveMethod({ choice: 'auto', ... })`, `targets` = alle manuellen Becken-Zeilen im Bereich, `manualValues` aus `targets`; `overlaps` = Summe der `targets` mit `calibration_id != null` über Parameter mit Paaren; nach `parameters.sort` sortieren.
 - [ ] **Schritt 2: Route `POST /api/aquariums/:id/calibration/preview`** anlegen; öffentliche Felder zurückgeben, interne (`targets`, `manualValues`, `sort`) weglassen; 404 bei unbekanntem Aquarium.
 - [ ] **Schritt 3: Verifizieren** – `npm run lint`; Server starten, für ein Becken mit manuellen und Laborwerten desselben Tages die Route per `curl` aufrufen und Versatz/Faktor/Paare gegen die Messwerte prüfen; Zeitraum ohne Paare → leere `parameters`.
@@ -185,6 +193,7 @@ Dazu `addColumn('measurements', 'calibrated_value', 'REAL')` und `addColumn('mea
 **Dateien:** `server/index.js`
 
 **Schnittstellen:**
+
 - `POST /api/aquariums/:id/calibrations` `{ period_from, period_to, methods?, overwrite? }` → 201 `{ calibration, corrected, overwritten, parameters }`; bei Überlappung ohne `overwrite` → 409 `{ error, overlaps }`.
 - `GET /api/aquariums/:id/calibrations` → `[{ id, period_from, period_to, applied_at, created_at, parameters, corrected, missing }]`.
 - `DELETE /api/calibrations/:id` → `{ deleted, cleared, recomputed }`.

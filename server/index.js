@@ -1,6 +1,6 @@
 import path from 'node:path'
 import express from 'express'
-import { coefficientsFor, correctionFor, pairSamples, resolveMethod } from './calibration.js'
+import { coefficientsFor, correctedValue, pairSamples, resolveMethod } from './calibration.js'
 import { localDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
@@ -533,7 +533,20 @@ function buildCalibrationPreview(aquariumId, from, to) {
   return { period_from: from, period_to: to, overlaps, parameters }
 }
 
-const correctionOf = (method, offset, factor, value) => Math.max(0, correctionFor({ method, offset, factor, value }))
+const correctionOf = (method, offset, factor, value) => correctedValue({ method, offset, factor, value }).value
+
+// Mehrzeilige abgeleitete Schreibvorgänge: ganz oder gar nicht.
+function inTransaction(fn) {
+  db.exec('BEGIN')
+  try {
+    const out = fn()
+    db.exec('COMMIT')
+    return out
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
 
 function newestCalibrationFor(aquariumId, parameterKey, day) {
   return db
@@ -558,6 +571,7 @@ function recomputeCorrection(measurementId) {
   const c = newestCalibrationFor(row.aquarium_id, row.parameter_key, localDay(new Date(row.measured_at)))
   if (!c) return clear()
   const value = correctionOf(c.method, c.offset_value, c.factor_value, row.value)
+  if (value == null) return clear()
   db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?').run(value, c.id, row.id)
   return 'restored'
 }
@@ -570,6 +584,7 @@ function applyNewestCalibration(measurementId) {
   const c = newestCalibrationFor(row.aquarium_id, row.parameter_key, localDay(new Date(row.measured_at)))
   if (!c) return
   const value = correctionOf(c.method, c.offset_value, c.factor_value, row.value)
+  if (value == null) return
   db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?').run(value, c.id, row.id)
 }
 
@@ -622,27 +637,34 @@ app.post('/api/aquariums/:id/calibrations', (req, res) => {
       .status(409)
       .json({ error: `${overlaps} Werte sind bereits korrigiert - Überschreiben bestätigen`, overlaps })
 
-  const calId = Number(
-    db
-      .prepare('INSERT INTO calibrations (aquarium_id, period_from, period_to, applied_at) VALUES (?, ?, ?, ?)')
-      .run(aq.id, period_from, period_to, nowIso()).lastInsertRowid
-  )
-  const insValue = db.prepare(
-    'INSERT INTO calibration_values (calibration_id, parameter_key, method, offset_value, factor_value, pairs_count) VALUES (?, ?, ?, ?, ?, ?)'
-  )
-  for (const p of chosen) insValue.run(calId, p.parameter_key, p.method, p.offset, p.factor, p.pairsCount)
-  const update = db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?')
-  let corrected = 0
-  let overwritten = 0
-  for (const { row, p } of targets) {
-    if (row.calibration_id != null) overwritten++
-    update.run(correctionOf(p.method, p.offset, p.factor, row.value), calId, row.id)
-    corrected++
-  }
+  const result = inTransaction(() => {
+    const calId = Number(
+      db
+        .prepare('INSERT INTO calibrations (aquarium_id, period_from, period_to, applied_at) VALUES (?, ?, ?, ?)')
+        .run(aq.id, period_from, period_to, nowIso()).lastInsertRowid
+    )
+    const insValue = db.prepare(
+      'INSERT INTO calibration_values (calibration_id, parameter_key, method, offset_value, factor_value, pairs_count) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    for (const p of chosen) insValue.run(calId, p.parameter_key, p.method, p.offset, p.factor, p.pairsCount)
+    const update = db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?')
+    let corrected = 0
+    let overwritten = 0
+    let clamped = 0
+    for (const { row, p } of targets) {
+      if (row.calibration_id != null) overwritten++
+      const c = correctedValue({ method: p.method, offset: p.offset, factor: p.factor, value: row.value })
+      if (c.clamped) clamped++
+      update.run(c.value, calId, row.id)
+      corrected++
+    }
+    return { calId, corrected, overwritten, clamped }
+  })
   res.status(201).json({
-    calibration: db.prepare('SELECT * FROM calibrations WHERE id = ?').get(calId),
-    corrected,
-    overwritten,
+    calibration: db.prepare('SELECT * FROM calibrations WHERE id = ?').get(result.calId),
+    corrected: result.corrected,
+    overwritten: result.overwritten,
+    clamped: result.clamped,
     parameters: chosen.map((p) => ({
       parameter_key: p.parameter_key,
       method: p.method,
@@ -691,14 +713,17 @@ app.delete('/api/calibrations/:id', (req, res) => {
     .prepare('SELECT id FROM measurements WHERE calibration_id = ?')
     .all(cal.id)
     .map((r) => r.id)
-  db.prepare('DELETE FROM calibrations WHERE id = ?').run(cal.id)
-  let cleared = 0
-  let recomputed = 0
-  for (const id of affected) {
-    if (recomputeCorrection(id) === 'restored') recomputed++
-    else cleared++
-  }
-  res.json({ deleted: 1, cleared, recomputed })
+  const result = inTransaction(() => {
+    db.prepare('DELETE FROM calibrations WHERE id = ?').run(cal.id)
+    let cleared = 0
+    let recomputed = 0
+    for (const id of affected) {
+      if (recomputeCorrection(id) === 'restored') recomputed++
+      else cleared++
+    }
+    return { cleared, recomputed }
+  })
+  res.json({ deleted: 1, ...result })
 })
 
 app.post('/api/calibrations/:id/reapply', (req, res) => {
@@ -709,15 +734,20 @@ app.post('/api/calibrations/:id/reapply', (req, res) => {
     "SELECT * FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND source = 'manual' AND medium = 'tank' AND calibration_id IS NULL"
   )
   const update = db.prepare('UPDATE measurements SET calibrated_value = ?, calibration_id = ? WHERE id = ?')
-  let corrected = 0
-  for (const v of values) {
-    for (const row of rowsOf.all(cal.aquarium_id, v.parameter_key)) {
-      const day = localDay(new Date(row.measured_at))
-      if (day < cal.period_from || day > cal.period_to) continue
-      update.run(correctionOf(v.method, v.offset_value, v.factor_value, row.value), cal.id, row.id)
-      corrected++
+  const corrected = inTransaction(() => {
+    let n = 0
+    for (const v of values) {
+      for (const row of rowsOf.all(cal.aquarium_id, v.parameter_key)) {
+        const day = localDay(new Date(row.measured_at))
+        if (day < cal.period_from || day > cal.period_to) continue
+        const value = correctionOf(v.method, v.offset_value, v.factor_value, row.value)
+        if (value == null) continue
+        update.run(value, cal.id, row.id)
+        n++
+      }
     }
-  }
+    return n
+  })
   res.json({ corrected })
 })
 

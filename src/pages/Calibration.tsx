@@ -45,6 +45,16 @@ export default function Calibration() {
     loadWindows()
   }, [loadWindows])
 
+  // Aquarium gewechselt: die Vorschau gehört zum alten Becken und darf nicht mitwandern.
+  useEffect(() => {
+    if (selectedId == null) return
+    setPreview(null)
+    setMethods({})
+    setOverwrite(false)
+    setHint('')
+    setError('')
+  }, [selectedId])
+
   const methodOf = (p: CalibrationPreviewRow) => methods[p.parameter_key] ?? 'auto'
 
   const effectiveLabel = (p: CalibrationPreviewRow) => {
@@ -85,7 +95,11 @@ export default function Calibration() {
         methods,
         overwrite
       })
-      setHint(`${r.corrected} Werte korrigiert${r.overwritten > 0 ? `, davon ${r.overwritten} überschrieben` : ''}.`)
+      setHint(
+        `${r.corrected} Werte korrigiert${r.overwritten > 0 ? `, davon ${r.overwritten} überschrieben` : ''}${
+          r.clamped > 0 ? `, ${r.clamped} auf 0 begrenzt` : ''
+        }.`
+      )
       setPreview(null)
       setOverwrite(false)
       await loadWindows()

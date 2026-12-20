@@ -229,6 +229,7 @@ export type CalibrationApplyResult = {
   calibration: Calibration
   corrected: number
   overwritten: number
+  clamped: number
   parameters: {
     parameter_key: string
     method: CalibrationMethod

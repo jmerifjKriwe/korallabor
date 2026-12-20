@@ -24,7 +24,8 @@ export function pairSamples(measurements, { from, to } = {}) {
     if (row.medium !== 'tank' || !inRange(row.measured_at)) continue
     if (!Number.isFinite(row.value)) continue
     if (row.source === 'lab') {
-      if (row.note === 'unter Nachweisgrenze') continue
+      // 0 oder negativ heißt beim Labor: nicht nachweisbar - taugt nicht als Paar.
+      if (row.note === 'unter Nachweisgrenze' || !(row.value > 0)) continue
       if (!labByKey[row.parameter_key]) labByKey[row.parameter_key] = []
       labByKey[row.parameter_key].push(row)
     } else if (row.source === 'manual') {
@@ -65,7 +66,9 @@ export function pairSamples(measurements, { from, to } = {}) {
 export function coefficientsFor(pairs) {
   const list = pairs || []
   const offset = median(list.map((p) => p.lab.value - p.manual.value))
-  const factor = median(list.filter((p) => p.manual.value > 0).map((p) => p.lab.value / p.manual.value))
+  const factor = median(
+    list.filter((p) => p.manual.value > 0 && p.lab.value > 0).map((p) => p.lab.value / p.manual.value)
+  )
   return { offset, factor, pairsCount: list.length }
 }
 
@@ -83,4 +86,12 @@ export function correctionFor({ method, offset = null, factor = null, value }) {
   if (method === 'offset' && offset != null) return value + offset
   if (method === 'factor' && factor != null) return value * factor
   return null
+}
+
+// Korrektur mit Klemme bei 0: negative Ergebnisse sind fachlich unmöglich,
+// werden aber gemeldet, damit die Oberfläche sie zeigen kann.
+export function correctedValue({ method, offset = null, factor = null, value }) {
+  const raw = correctionFor({ method, offset, factor, value })
+  if (raw == null) return { value: null, clamped: false }
+  return raw < 0 ? { value: 0, clamped: true } : { value: raw, clamped: false }
 }
