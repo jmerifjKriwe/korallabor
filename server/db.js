@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { dataDir } from './paths.js'
+import { RELATION_PARAMETERS } from './relations.js'
 
 mkdirSync(dataDir, { recursive: true })
 
@@ -616,7 +617,14 @@ export const PARAMETER_CATALOG = [
   { key: 'ti', short: 'Ti', label: 'Titan', unit: 'µg/l', sort: 93, group: 'sonstige' },
   { key: 'tl', short: 'Tl', label: 'Thallium', unit: 'µg/l', sort: 94, group: 'sonstige' },
   { key: 'w', short: 'W', label: 'Wolfram', unit: 'µg/l', sort: 95, group: 'sonstige' },
-  { key: 'zr', short: 'Zr', label: 'Zirkonium', unit: 'µg/l', sort: 96, group: 'sonstige' }
+  { key: 'zr', short: 'Zr', label: 'Zirkonium', unit: 'µg/l', sort: 96, group: 'sonstige' },
+
+  ...RELATION_PARAMETERS,
+
+  // Upgrades (nur Labor)
+  { key: 'npoc', short: 'NPOC', label: 'NPOC', unit: 'mg/l', sort: 140, group: 'upgrade' },
+  { key: 'sak254', short: 'SAK254', label: 'SAK 254', unit: '1/m', sort: 141, group: 'upgrade' },
+  { key: 'tnb', short: 'TNb', label: 'Gesamtstickstoff gebunden', unit: 'mg/l', sort: 142, group: 'upgrade' }
 ]
 
 function upsertCatalog() {
