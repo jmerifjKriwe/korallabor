@@ -59,7 +59,10 @@ export const statusLabel: Record<Status, string> = {
 export const fmtPause = (s: string) => (s.length === 10 ? fmtDate(s + 'T00:00:00') : fmtDateTime(s))
 
 // Kalendertag wie im Server (UTC-Tag), damit Status und Anzeige übereinstimmen.
-export const dayStr = (d = new Date()) => d.toISOString().slice(0, 10)
+export const dayStr = (d = new Date()) => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 export const fmtDay = (day: string) => day.split('-').reverse().join('.')
 
