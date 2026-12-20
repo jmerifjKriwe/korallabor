@@ -12,7 +12,7 @@
     "start": "NODE_ENV=production node server/index.js",
     "electron:dev": "npm run build && electron .",
     "preview": "vite preview",
-    "test": "node --test server/*.test.js",
+    "test": "node --test server/*.test.js src/lib/*.test.js",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
