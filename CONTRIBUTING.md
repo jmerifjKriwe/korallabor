@@ -24,7 +24,7 @@ Das Frontend läuft bei Vite (Standard-Port 5173), die API auf 3001 –
 ## Tests und Build
 
 ```bash
-npm test            # node --test server/*.test.js
+npm test            # node --test server/*.test.js src/lib/*.test.js
 npm run typecheck   # tsc --noEmit
 npm run lint        # Biome: Lint + Formatprüfung
 npm run lint:fix    # Biome wendet sichere Fixes und Formatierung an
