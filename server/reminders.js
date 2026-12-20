@@ -1,6 +1,9 @@
+import { localDay } from './clock.js'
 import { db } from './db.js'
 import { sendPush } from './push.js'
 import { measurementBody, measurementDue } from './reminder-logic.js'
+import { todoDueTimeDefault } from './settings.js'
+import { todoDueNow } from './todos.js'
 
 const CHECK_EVERY_MS = 15 * 60 * 1000
 
@@ -17,10 +20,9 @@ function markSent(topic, subject, day) {
   )
 }
 
-// Vorbereitet für das Todo-Feature: läuft erst, wenn eine todos-Tabelle mit
-// Fälligkeit existiert. Das endgültige Schema gehört der Todo-Sitzung, deshalb
-// wird nur generisch gelesen (Fälligkeit + Titel) und Fertiges ausgeschlossen,
-// sofern die üblichen Spalten dafür vorhanden sind.
+// Todo-Erinnerungen: liest generisch (Fälligkeit als Tag + optionale Uhrzeit,
+// Titel) und schließt Fertiges aus, sofern die üblichen Spalten dafür vorhanden
+// sind.
 export function dueTodos(now = new Date()) {
   const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'todos'").get()
   if (!table) return []
@@ -29,16 +31,19 @@ export function dueTodos(now = new Date()) {
     .all()
     .map((c) => c.name)
   if (!columns.includes('next_due_at') || !columns.includes('title')) return []
-  const filters = ['next_due_at IS NOT NULL', 'date(next_due_at) <= ?']
+  const filters = ['next_due_at IS NOT NULL']
   if (columns.includes('done')) filters.push('(done IS NULL OR done = 0)')
   if (columns.includes('completed_at')) filters.push('completed_at IS NULL')
   if (columns.includes('archived')) filters.push('(archived IS NULL OR archived = 0)')
-  const day = now.toISOString().slice(0, 10)
-  return db.prepare(`SELECT * FROM todos WHERE ${filters.join(' AND ')}`).all(day)
+  const defaultTime = todoDueTimeDefault()
+  return db
+    .prepare(`SELECT * FROM todos WHERE ${filters.join(' AND ')}`)
+    .all()
+    .filter((t) => todoDueNow(t, defaultTime, now))
 }
 
 export async function runReminders(now = new Date()) {
-  const day = now.toISOString().slice(0, 10)
+  const day = localDay(now)
   let sent = 0
 
   const aquariums = db.prepare('SELECT id, name, reminder_days FROM aquariums').all()

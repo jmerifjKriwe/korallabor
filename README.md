@@ -140,7 +140,8 @@ iOS: Teilen → „Zum Home-Bildschirm"). Voraussetzung ist HTTPS – im Betrieb
 über den Reverse Proxy.
 
 Push-Benachrichtigungen: In den Einstellungen aktivieren (sendet sofort einen
-Test). Der Server prüft alle 15 Minuten fällige Mess-Erinnerungen und – sobald es
-das Todo-Feature gibt – fällige Todos. VAPID-Schlüssel erzeugt der Server beim
+Test). Der Server prüft alle 15 Minuten fällige Mess-Erinnerungen und Aufgaben –
+Aufgaben werden zur eingestellten Uhrzeit erinnert (Standard 12:00, in den
+Einstellungen änderbar). VAPID-Schlüssel erzeugt der Server beim
 ersten Start in `data/vapid.json`; überschreibbar mit `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY` und `VAPID_SUBJECT`.
