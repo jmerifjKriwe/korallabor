@@ -141,6 +141,8 @@ export type Todo = {
   mode: TodoMode
   anchor_at: string | null
   next_due_at: string
+  due_time: string | null
+  due_time_effective: string
   last_done_at: string | null
   done_count: number
   created_at: string
@@ -151,4 +153,8 @@ export type Todo = {
 export type LabParse = {
   entries: { parameter_key: string; value: number; belowLimit: boolean }[]
   unknown: string[]
+}
+
+export type AppSettings = {
+  todo_due_time: string
 }

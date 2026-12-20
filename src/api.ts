@@ -1,4 +1,5 @@
 import type {
+  AppSettings,
   Aquarium,
   DosingProduct,
   LabParse,
@@ -28,6 +29,9 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  settings: () => req<AppSettings>('/settings'),
+  updateSettings: (body: Partial<AppSettings>) =>
+    req<AppSettings>('/settings', { method: 'PUT', body: JSON.stringify(body) }),
   aquariums: () => req<Aquarium[]>('/aquariums'),
   createAquarium: (body: { name: string; volume_liters: number; salt_id?: number | null; reminder_days?: number }) =>
     req<Aquarium>('/aquariums', { method: 'POST', body: JSON.stringify(body) }),
@@ -163,11 +167,19 @@ export const api = {
   todos: (id: number) => req<Todo[]>(`/aquariums/${id}/todos`),
   createTodo: (
     id: number,
-    body: { title: string; note?: string; rhythm: TodoRhythm; mode: TodoMode; next_due_at?: string; anchor_at?: string }
+    body: {
+      title: string
+      note?: string
+      rhythm: TodoRhythm
+      mode: TodoMode
+      next_due_at?: string
+      anchor_at?: string
+      due_time?: string | null
+    }
   ) => req<Todo>(`/aquariums/${id}/todos`, { method: 'POST', body: JSON.stringify(body) }),
   updateTodo: (
     tid: number,
-    body: Partial<Pick<Todo, 'title' | 'note' | 'rhythm' | 'mode' | 'next_due_at' | 'anchor_at'>>
+    body: Partial<Pick<Todo, 'title' | 'note' | 'rhythm' | 'mode' | 'next_due_at' | 'anchor_at' | 'due_time'>>
   ) => req<Todo>(`/todos/${tid}`, { method: 'PUT', body: JSON.stringify(body) }),
   completeTodo: (tid: number) => req<Todo>(`/todos/${tid}/complete`, { method: 'POST' }),
   deleteTodo: (tid: number) => req(`/todos/${tid}`, { method: 'DELETE' })

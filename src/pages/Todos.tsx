@@ -15,6 +15,8 @@ export default function Todos() {
   const [rhythm, setRhythm] = useState<TodoRhythm>('weekly')
   const [mode, setMode] = useState<TodoMode>('interval')
   const [dueAt, setDueAt] = useState(dayStr())
+  const [dueTime, setDueTime] = useState('')
+  const [defaultTime, setDefaultTime] = useState('')
   const [note, setNote] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
 
@@ -32,11 +34,19 @@ export default function Todos() {
     load()
   }, [load])
 
+  useEffect(() => {
+    api
+      .settings()
+      .then((s) => setDefaultTime(s.todo_due_time))
+      .catch(() => {})
+  }, [])
+
   function resetForm() {
     setTitle('')
     setRhythm('weekly')
     setMode('interval')
     setDueAt(dayStr())
+    setDueTime('')
     setNote('')
     setEditingId(null)
   }
@@ -47,6 +57,7 @@ export default function Todos() {
     setRhythm(t.rhythm)
     setMode(t.mode)
     setDueAt(t.next_due_at)
+    setDueTime(t.due_time ?? '')
     setNote(t.note ?? '')
   }
 
@@ -59,6 +70,7 @@ export default function Todos() {
         rhythm,
         mode,
         next_due_at: dueAt,
+        due_time: dueTime || null,
         anchor_at: mode === 'fixed' ? dueAt : undefined
       }
       if (editingId == null) {
@@ -146,7 +158,7 @@ export default function Todos() {
                   <div className="row" style={{ marginTop: 8, gap: 12 }}>
                     <span className={'badge ' + todoTone(t.status)}>{fmtDaysUntil(t.days_until)}</span>
                     <span className="muted" style={{ fontSize: 12 }}>
-                      Termin {fmtDay(t.next_due_at)}
+                      Termin {fmtDay(t.next_due_at)} · {t.due_time_effective}
                     </span>
                     <span className="muted" style={{ fontSize: 12 }}>
                       {lastDoneText(t.last_done_at)}
@@ -230,6 +242,18 @@ export default function Todos() {
               value={dueAt}
               onChange={(e) => setDueAt(e.target.value)}
             />
+          </div>
+
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="todo-due-time">Uhrzeit (optional)</label>
+            <input
+              id="todo-due-time"
+              type="time"
+              className="input"
+              value={dueTime}
+              onChange={(e) => setDueTime(e.target.value)}
+            />
+            {defaultTime && <span className="hint">Leer = Standard ({defaultTime}).</span>}
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>

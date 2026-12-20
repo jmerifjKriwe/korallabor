@@ -113,6 +113,11 @@ addColumn('aquariums', 'reminder_days', 'INTEGER NOT NULL DEFAULT 7')
 addColumn('parameters', 'group_name', "TEXT NOT NULL DEFAULT 'basis'")
 addColumn('dosing_products', 'doses_per_day', 'INTEGER NOT NULL DEFAULT 1')
 addColumn('dosing_products', 'auto_plan', 'INTEGER NOT NULL DEFAULT 1')
+addColumn('todos', 'due_time', 'TEXT')
+db.exec(`CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+)`)
 db.exec(`CREATE TABLE IF NOT EXISTS plan_slots (
   product_id INTEGER NOT NULL REFERENCES dosing_products(id) ON DELETE CASCADE,
   slot TEXT NOT NULL,

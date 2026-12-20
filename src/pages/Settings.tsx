@@ -14,6 +14,7 @@ export default function Settings() {
   const [volume, setVolume] = useState('')
   const [saltId, setSaltId] = useState<string>('')
   const [reminderDays, setReminderDays] = useState('7')
+  const [todoDueTime, setTodoDueTime] = useState('12:00')
   const [corridors, setCorridors] = useState<Record<string, { min: string; max: string; amin: string; amax: string }>>(
     {}
   )
@@ -95,6 +96,12 @@ export default function Settings() {
   useEffect(() => {
     refreshPush()
   }, [refreshPush])
+  useEffect(() => {
+    api
+      .settings()
+      .then((s) => setTodoDueTime(s.todo_due_time))
+      .catch(() => {})
+  }, [])
 
   function flash(msg: string) {
     setSavedHint(msg)
@@ -115,6 +122,17 @@ export default function Settings() {
     await reload()
     await load()
     flash('Aquarium gespeichert.')
+  }
+
+  async function saveTodoDueTime(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      const s = await api.updateSettings({ todo_due_time: todoDueTime })
+      setTodoDueTime(s.todo_due_time)
+      flash('Standard-Uhrzeit gespeichert.')
+    } catch (err: any) {
+      setError(err.message)
+    }
   }
 
   async function saveCorridor(key: string) {
@@ -633,6 +651,27 @@ export default function Settings() {
             </div>
           )}
         </div>
+
+        <form className="card" onSubmit={saveTodoDueTime}>
+          <h2>Aufgaben</h2>
+          <div className="card-sub">
+            Gilt global für alle Aquarien – Aufgaben ohne eigene Uhrzeit erinnern zu dieser Zeit.
+          </div>
+          <div className="field">
+            <label htmlFor="todo-default-time">Standard-Uhrzeit</label>
+            <input
+              id="todo-default-time"
+              type="time"
+              className="input"
+              required
+              value={todoDueTime}
+              onChange={(e) => setTodoDueTime(e.target.value)}
+            />
+          </div>
+          <button className="btn primary" type="submit">
+            Speichern
+          </button>
+        </form>
 
         <div className="card">
           <h2>Daten</h2>
