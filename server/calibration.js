@@ -25,10 +25,12 @@ export function pairSamples(measurements, { from, to } = {}) {
     if (!Number.isFinite(row.value)) continue
     if (row.source === 'lab') {
       if (row.note === 'unter Nachweisgrenze') continue
-      ;(labByKey[row.parameter_key] ||= []).push(row)
+      if (!labByKey[row.parameter_key]) labByKey[row.parameter_key] = []
+      labByKey[row.parameter_key].push(row)
     } else if (row.source === 'manual') {
       const key = `${row.parameter_key}|${localDayOf(row.measured_at)}`
-      ;(manualByKeyDay[key] ||= []).push(row)
+      if (!manualByKeyDay[key]) manualByKeyDay[key] = []
+      manualByKeyDay[key].push(row)
     }
   }
   const out = {}

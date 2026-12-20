@@ -226,8 +226,8 @@ export default function Calibration() {
                               Paare ansehen
                             </summary>
                             <ul style={{ listStyle: 'none', padding: 0, margin: '4px 0 0', fontSize: 11 }}>
-                              {p.pairs.map((pair, i) => (
-                                <li key={i} className="muted">
+                              {p.pairs.map((pair) => (
+                                <li key={`${pair.day}-${pair.manualId}-${pair.labAt}`} className="muted">
                                   {dayLabel(pair.day)} · manuell {fmtNum(pair.manualValue)} {p.unit} (
                                   {new Date(pair.manualAt).toLocaleTimeString('de-DE', {
                                     hour: '2-digit',

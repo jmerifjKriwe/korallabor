@@ -5,6 +5,7 @@ import { api } from '../api'
 import CorridorChart from '../components/CorridorChart'
 import ParameterModal from '../components/ParameterModal'
 import ParameterTile from '../components/ParameterTile'
+import { isCorrected, shownValue } from '../lib/display'
 import {
   corridorStatus,
   fmtDate,
@@ -15,7 +16,6 @@ import {
   fmtRelative,
   statusLabel
 } from '../lib/format'
-import { isCorrected, shownValue } from '../lib/display'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
 import { rhythmLabel } from '../lib/todos'
 import type { Measurement, Overview, Parameter, Todo } from '../types'

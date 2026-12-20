@@ -3,8 +3,15 @@ import test from 'node:test'
 import { coefficientsFor, correctionFor, median, pairSamples, resolveMethod } from './calibration.js'
 
 const at = (day, time) => new Date(`${day}T${time}`).toISOString()
-const m = (id, key, value, measured_at, source = 'manual', medium = 'tank', note = null) =>
-  ({ id, parameter_key: key, value, measured_at, source, medium, note })
+const m = (id, key, value, measured_at, source = 'manual', medium = 'tank', note = null) => ({
+  id,
+  parameter_key: key,
+  value,
+  measured_at,
+  source,
+  medium,
+  note
+})
 
 test('median: ungerade, gerade, leer', () => {
   assert.equal(median([3, 1, 2]), 2)

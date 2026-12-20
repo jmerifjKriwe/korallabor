@@ -9,6 +9,12 @@ Web-App für Meerwasser-Aquarien: Messwerte strukturiert nach Gruppen
 erfassen (inkl. berechneter Relationswerte), Dosierungen verwalten und
 Dosierungsvorschläge auf Basis der letzten Messung.
 
+ICP-Laboranalysen lassen sich importieren und gegen die eigene Messung
+desselben Tages kalibrieren: Ein Korrekturfenster (Standard: letzte 90 Tage)
+speichert Versatz oder Faktor je Parameter zusätzlich an den Messwerten – die
+Originale bleiben erhalten. Übersicht, Messungen und Dosierungsvorschläge
+schalten per Schalter zwischen Original und Korrektur um.
+
 ![Übersicht](docs/screenshots/dashboard.png)
 
 | Messungen                                    | Dosierung                                    |
