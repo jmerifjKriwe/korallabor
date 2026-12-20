@@ -19,6 +19,8 @@ type AquaCtx = {
   reload: () => Promise<void>
   todoSummary: { due: number; overdue: number }
   refreshTodos: () => Promise<void>
+  calibrated: boolean
+  setCalibrated: (v: boolean) => void
 }
 
 const Ctx = createContext<AquaCtx | null>(null)
@@ -33,6 +35,7 @@ export default function App() {
   const [aquariums, setAquariums] = useState<Aquarium[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [todoSummary, setTodoSummary] = useState({ due: 0, overdue: 0 })
+  const [calibrated, setCalibrated] = useState(false)
   const location = useLocation()
 
   const refreshTodos = useCallback(async () => {
@@ -61,11 +64,28 @@ export default function App() {
     reload()
   }, [reload])
   useEffect(() => {
+    api
+      .settings()
+      .then((s) => setCalibrated(s.calibration_default === 'calibrated'))
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
     refreshTodos()
   }, [refreshTodos])
 
   return (
-    <Ctx.Provider value={{ aquariums, selectedId, select: setSelectedId, reload, todoSummary, refreshTodos }}>
+    <Ctx.Provider
+      value={{
+        aquariums,
+        selectedId,
+        select: setSelectedId,
+        reload,
+        todoSummary,
+        refreshTodos,
+        calibrated,
+        setCalibrated
+      }}
+    >
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
