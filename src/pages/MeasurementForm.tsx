@@ -133,6 +133,8 @@ export default function MeasurementForm() {
             </span>
           </div>
           {GROUP_ORDER.map((g) => {
+            // Relationswerte werden berechnet bzw. importiert, nicht von Hand erfasst.
+            if (g.id === 'rel') return null
             const list = grouped[g.id]
             if (!list || list.length === 0) return null
             const grid = (
