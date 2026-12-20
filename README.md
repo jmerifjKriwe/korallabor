@@ -8,8 +8,9 @@
 [![PWA](https://img.shields.io/badge/PWA-installierbar-38bdf8?style=flat-square&labelColor=162129)](#pwa--benachrichtigungen)
 [![Desktop](https://img.shields.io/badge/Desktop-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-09151c?style=flat-square&logo=electron&logoColor=8ed5ff&labelColor=162129)](#desktop-app-electron)
 
-Web-App für Meerwasser-Aquarien: Messwerte erfassen, Dosierungen
-verwalten und Dosierungsvorschläge auf Basis der letzten Messung.
+Web-App für Meerwasser-Aquarien: Messwerte nach der Fauna-Marin-Gliederung
+erfassen (inkl. berechneter Relationswerte), Dosierungen verwalten und
+Dosierungsvorschläge auf Basis der letzten Messung.
 
 ## Screenshots
 
