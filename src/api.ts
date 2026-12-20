@@ -75,7 +75,12 @@ export const api = {
   deleteMeasurement: (mid: number) => req(`/measurements/${mid}`, { method: 'DELETE' }),
   parseLab: (text: string) => req<LabParse>('/lab/parse', { method: 'POST', body: JSON.stringify({ text }) }),
   labImport: (id: number, body: { text?: string; sample_number?: string; measured_at?: string; medium?: string }) =>
-    req<{ inserted: number; entries: LabParse['entries']; unknown: string[] }>(`/aquariums/${id}/lab-import`, {
+    req<{
+      inserted: number
+      entries: LabParse['entries']
+      unknown: string[]
+      compare?: { parameter_key: string; manual_value: number; manual_at: string; lab_value: number; diff: number }[]
+    }>(`/aquariums/${id}/lab-import`, {
       method: 'POST',
       body: JSON.stringify(body)
     }),

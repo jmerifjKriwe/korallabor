@@ -389,7 +389,33 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
     const note = e.belowLimit ? 'unter Nachweisgrenze' : null
     ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null, med).lastInsertRowid))
   }
-  res.status(201).json({ inserted: ids.length, entries, unknown, measured_at: at, medium: med })
+  // Abweichung zur manuellen Messung desselben Tages - daraus entsteht später die Kalibrierung.
+  const dayStart = new Date(at)
+  dayStart.setHours(0, 0, 0, 0)
+  const dayEnd = new Date(dayStart)
+  dayEnd.setDate(dayEnd.getDate() + 1)
+  const manuals = db
+    .prepare(
+      "SELECT id, parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND source = 'manual' AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
+    )
+    .all(aq.id, dayStart.toISOString(), dayEnd.toISOString())
+  const atMs = new Date(at).getTime()
+  const compare = []
+  for (const e of entries) {
+    const candidates = manuals.filter((m) => m.parameter_key === e.parameter_key)
+    if (candidates.length === 0) continue
+    const best = candidates.reduce((a, b) =>
+      Math.abs(new Date(b.measured_at).getTime() - atMs) < Math.abs(new Date(a.measured_at).getTime() - atMs) ? b : a
+    )
+    compare.push({
+      parameter_key: e.parameter_key,
+      manual_value: best.value,
+      manual_at: best.measured_at,
+      lab_value: e.value,
+      diff: e.value - best.value
+    })
+  }
+  res.status(201).json({ inserted: ids.length, entries, unknown, compare, measured_at: at, medium: med })
 })
 
 // ---- CSV-Import (Aqua Calculator) ----

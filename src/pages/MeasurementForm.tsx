@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import { fmtNum, toLocalInput } from '../lib/format'
+import { dayStr, fmtDate, fmtDateTime, fmtNum, toLocalInput } from '../lib/format'
 import { corridorText, GROUP_ORDER, groupParams, psuHint } from '../lib/groups'
 import type { LabParse, Parameter } from '../types'
 
@@ -32,6 +32,13 @@ export default function MeasurementForm() {
     analysisDate: string | null
   } | null>(null)
   const [importing, setImporting] = useState(false)
+  const [labDay, setLabDay] = useState(() => dayStr())
+  const [labTime, setLabTime] = useState('12:00')
+  const [labResult, setLabResult] = useState<{
+    inserted: number
+    day: string
+    compare: { parameter_key: string; manual_value: number; manual_at: string; lab_value: number; diff: number }[]
+  } | null>(null)
 
   useEffect(() => {
     if (!selectedId) return
@@ -79,7 +86,11 @@ export default function MeasurementForm() {
         const share = await api.shareLab(sampleNr.trim())
         setParsed({ entries: share.entries, unknown: share.unknown })
         setShareMeta(share.meta)
-        if (share.meta.measuredAt) setAt(toLocalInput(new Date(share.meta.measuredAt)))
+        if (share.meta.measuredAt) {
+          const d = new Date(share.meta.measuredAt)
+          setLabDay(dayStr(d))
+          setLabTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
+        }
       } else {
         setError('Bitte Proben-Nummer eingeben oder Analyse-Text einfügen.')
       }
@@ -91,17 +102,27 @@ export default function MeasurementForm() {
   async function importLab() {
     if (!selectedId) return
     setImporting(true)
+    setLabResult(null)
     try {
       const medium = shareMeta?.kind === 'osmosis' ? 'osmosis' : 'tank'
+      const measured_at = new Date(`${labDay}T${labTime}`).toISOString()
       const body = labText.trim()
-        ? { text: labText, sample_number: sampleNr || undefined, measured_at: new Date(at).toISOString(), medium }
-        : { sample_number: sampleNr, measured_at: new Date(at).toISOString(), medium }
-      await api.labImport(selectedId, body)
-      navigate('/messungen')
+        ? { text: labText, sample_number: sampleNr || undefined, measured_at, medium }
+        : { sample_number: sampleNr, measured_at, medium }
+      const result = await api.labImport(selectedId, body)
+      setLabResult({ inserted: result.inserted, day: labDay, compare: result.compare ?? [] })
     } catch (e: any) {
       setError(e.message)
+    } finally {
       setImporting(false)
     }
+  }
+
+  function goToCalibration() {
+    if (!labResult) return
+    const from = new Date(`${labResult.day}T12:00:00`)
+    from.setDate(from.getDate() - 90)
+    navigate('/kalibrierung', { state: { periodFrom: dayStr(from), periodTo: labResult.day } })
   }
 
   return (
@@ -228,13 +249,24 @@ export default function MeasurementForm() {
               />
             </div>
             <div className="field">
-              <label htmlFor="lab-at">Zeitpunkt der Probe</label>
+              <label htmlFor="lab-day">Tag der Probenentnahme</label>
               <input
-                id="lab-at"
+                id="lab-day"
                 className="input"
-                type="datetime-local"
-                value={at}
-                onChange={(e) => setAt(e.target.value)}
+                type="date"
+                required
+                value={labDay}
+                onChange={(e) => setLabDay(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="lab-time">Uhrzeit der Probe</label>
+              <input
+                id="lab-time"
+                className="input"
+                type="time"
+                value={labTime}
+                onChange={(e) => setLabTime(e.target.value)}
               />
             </div>
           </div>
@@ -268,6 +300,63 @@ export default function MeasurementForm() {
               Abbrechen
             </button>
           </div>
+
+          {labResult && (
+            <>
+              <div className="callout ok" style={{ marginBottom: 10 }}>
+                {labResult.inserted} Laborwerte für den {fmtDate(labResult.day + 'T12:00:00')} importiert.
+              </div>
+              {labResult.compare.length > 0 ? (
+                <div className="table-scroll" style={{ marginBottom: 10 }}>
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th>Parameter</th>
+                        <th className="num">Manuell</th>
+                        <th className="num">ICP</th>
+                        <th className="num">Abweichung</th>
+                        <th>Manuelle Messung</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {labResult.compare.map((c) => {
+                        const meta = metaFor(c.parameter_key)
+                        return (
+                          <tr key={c.parameter_key}>
+                            <td>{meta ? `${meta.short} · ${meta.label}` : c.parameter_key}</td>
+                            <td className="num">
+                              {fmtNum(c.manual_value)} {meta?.unit}
+                            </td>
+                            <td className="num">
+                              {fmtNum(c.lab_value)} {meta?.unit}
+                            </td>
+                            <td className="num">
+                              {c.diff > 0 ? '+' : ''}
+                              {fmtNum(c.diff)} {meta?.unit}
+                            </td>
+                            <td className="muted">{fmtDateTime(c.manual_at)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 12 }}>
+                  Keine manuelle Messung am selben Tag gefunden – es gibt noch kein Paar zum Kalibrieren.
+                </p>
+              )}
+              <div className="row">
+                <button type="button" className="btn primary" onClick={goToCalibration}>
+                  Zur Kalibrierung
+                </button>
+                <button type="button" className="btn ghost" onClick={() => navigate('/messungen')}>
+                  Fertig
+                </button>
+              </div>
+            </>
+          )}
+
           {parsed && (
             <>
               {shareMeta && (
