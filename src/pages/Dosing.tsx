@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer } from 'recharts'
 import { useAquarium } from '../App'
 import { api } from '../api'
@@ -113,6 +113,8 @@ function ProductCard({
   const [editing, setEditing] = useState(false)
   const [dosing, setDosing] = useState(false)
   const [justDosed, setJustDosed] = useState('')
+  // Jede Karte bekommt eigene IDs – die Karte wird pro Produkt mehrfach gerendert.
+  const uid = useId()
   useEffect(() => {
     setAmount(String(p.daily_target_ml || 1))
   }, [p.daily_target_ml])
@@ -328,13 +330,13 @@ function ProductCard({
         <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="dose-name">Name</label>
-              <input id="dose-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor={`${uid}-name`}>Name</label>
+              <input id={`${uid}-name`} className="input" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="dose-target">Tagesmenge (ml)</label>
+              <label htmlFor={`${uid}-target`}>Tagesmenge (ml)</label>
               <input
-                id="dose-target"
+                id={`${uid}-target`}
                 className="input"
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
@@ -342,9 +344,9 @@ function ProductCard({
               />
             </div>
             <div className="field">
-              <label htmlFor="dose-paused">Pausiert bis</label>
+              <label htmlFor={`${uid}-paused`}>Pausiert bis</label>
               <input
-                id="dose-paused"
+                id={`${uid}-paused`}
                 className="input"
                 type="datetime-local"
                 value={pausedUntil}
@@ -352,9 +354,9 @@ function ProductCard({
               />
             </div>
             <div className="field">
-              <label htmlFor="dose-count">Dosen pro Tag</label>
+              <label htmlFor={`${uid}-count`}>Dosen pro Tag</label>
               <input
-                id="dose-count"
+                id={`${uid}-count`}
                 className="input"
                 value={dosesPerDay}
                 onChange={(e) => setDosesPerDay(e.target.value)}
