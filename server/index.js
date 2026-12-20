@@ -9,7 +9,7 @@ import { resolveDistDir } from './paths.js'
 import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
 import { mergeComputedRelations } from './relations.js'
 import { startReminderScheduler } from './reminders.js'
-import { setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
+import { CALIBRATION_DEFAULT, calibrationDefault, setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
 import { buildSuggestions } from './suggest.js'
 import { completeTodo, daysUntil, effectiveTime, RHYTHMS, todoStatus } from './todos.js'
 
@@ -629,17 +629,23 @@ app.delete('/api/water-changes/:id', (req, res) => {
   res.json({ deleted: r.changes })
 })
 
+const CALIBRATION_DEFAULTS = ['original', 'calibrated']
+
 app.get('/api/settings', (_req, res) => {
-  res.json({ todo_due_time: todoDueTimeDefault() })
+  res.json({ todo_due_time: todoDueTimeDefault(), calibration_default: calibrationDefault() })
 })
 
 app.put('/api/settings', (req, res) => {
-  const { todo_due_time } = req.body || {}
+  const { todo_due_time, calibration_default } = req.body || {}
   if (todo_due_time != null && !validTime(todo_due_time)) {
     return res.status(400).json({ error: 'Ungültige Uhrzeit (HH:MM)' })
   }
+  if (calibration_default != null && !CALIBRATION_DEFAULTS.includes(calibration_default)) {
+    return res.status(400).json({ error: 'Ungültige Kalibrierungs-Vorauswahl (original|calibrated)' })
+  }
   if (todo_due_time != null) setSetting(TODO_DUE_TIME, todo_due_time)
-  res.json({ todo_due_time: todoDueTimeDefault() })
+  if (calibration_default != null) setSetting(CALIBRATION_DEFAULT, calibration_default)
+  res.json({ todo_due_time: todoDueTimeDefault(), calibration_default: calibrationDefault() })
 })
 
 // ---- Aufgaben ----
