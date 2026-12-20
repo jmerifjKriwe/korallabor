@@ -37,6 +37,7 @@ export default function MeasurementForm() {
   const [labResult, setLabResult] = useState<{
     inserted: number
     day: string
+    medium: 'tank' | 'osmosis'
     compare: { parameter_key: string; manual_value: number; manual_at: string; lab_value: number; diff: number }[]
   } | null>(null)
 
@@ -78,6 +79,7 @@ export default function MeasurementForm() {
 
   async function checkLab() {
     setError('')
+    setLabResult(null)
     try {
       if (labText.trim()) {
         setParsed(await api.parseLab(labText))
@@ -101,16 +103,25 @@ export default function MeasurementForm() {
 
   async function importLab() {
     if (!selectedId) return
-    setImporting(true)
     setLabResult(null)
+    if (!labDay || !labTime) {
+      setError('Bitte Datum und Uhrzeit der Probenentnahme angeben.')
+      return
+    }
+    const sampleAt = new Date(`${labDay}T${labTime}`)
+    if (Number.isNaN(sampleAt.getTime())) {
+      setError('Datum oder Uhrzeit ist ungültig.')
+      return
+    }
+    setImporting(true)
     try {
       const medium = shareMeta?.kind === 'osmosis' ? 'osmosis' : 'tank'
-      const measured_at = new Date(`${labDay}T${labTime}`).toISOString()
+      const measured_at = sampleAt.toISOString()
       const body = labText.trim()
         ? { text: labText, sample_number: sampleNr || undefined, measured_at, medium }
         : { sample_number: sampleNr, measured_at, medium }
       const result = await api.labImport(selectedId, body)
-      setLabResult({ inserted: result.inserted, day: labDay, compare: result.compare ?? [] })
+      setLabResult({ inserted: result.inserted, day: labDay, medium, compare: result.compare ?? [] })
     } catch (e: any) {
       setError(e.message)
     } finally {
@@ -292,7 +303,7 @@ export default function MeasurementForm() {
               type="button"
               className="btn primary"
               onClick={importLab}
-              disabled={!parsed || parsed.entries.length === 0 || importing}
+              disabled={!parsed || parsed.entries.length === 0 || importing || labResult != null}
             >
               {importing ? 'Importiere …' : `Importieren (${parsed?.entries.length ?? 0} Werte)`}
             </button>
@@ -343,13 +354,17 @@ export default function MeasurementForm() {
                 </div>
               ) : (
                 <p className="muted" style={{ fontSize: 12 }}>
-                  Keine manuelle Messung am selben Tag gefunden – es gibt noch kein Paar zum Kalibrieren.
+                  {labResult.medium === 'osmosis'
+                    ? 'Osmosewasser-Analyse – wird nicht gegen Beckenwerte kalibriert.'
+                    : 'Keine manuelle Messung am selben Tag gefunden – es gibt noch kein Paar zum Kalibrieren.'}
                 </p>
               )}
               <div className="row">
-                <button type="button" className="btn primary" onClick={goToCalibration}>
-                  Zur Kalibrierung
-                </button>
+                {labResult.compare.length > 0 && (
+                  <button type="button" className="btn primary" onClick={goToCalibration}>
+                    Zur Kalibrierung
+                  </button>
+                )}
                 <button type="button" className="btn ghost" onClick={() => navigate('/messungen')}>
                   Fertig
                 </button>

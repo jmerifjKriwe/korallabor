@@ -1,7 +1,7 @@
 import path from 'node:path'
 import express from 'express'
 import { coefficientsFor, correctedValue, pairSamples, resolveMethod } from './calibration.js'
-import { localDay, validTime } from './clock.js'
+import { localDay, validDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
 import { buildDosingExport } from './dosingExport.js'
@@ -390,30 +390,34 @@ app.post('/api/aquariums/:id/lab-import', async (req, res) => {
     ids.push(Number(ins.run(aq.id, e.parameter_key, e.value, at, note, sample_number || null, med).lastInsertRowid))
   }
   // Abweichung zur manuellen Messung desselben Tages - daraus entsteht später die Kalibrierung.
-  const dayStart = new Date(at)
-  dayStart.setHours(0, 0, 0, 0)
-  const dayEnd = new Date(dayStart)
-  dayEnd.setDate(dayEnd.getDate() + 1)
-  const manuals = db
-    .prepare(
-      "SELECT id, parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND source = 'manual' AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
-    )
-    .all(aq.id, dayStart.toISOString(), dayEnd.toISOString())
-  const atMs = new Date(at).getTime()
+  // Osmose-Analysen und Werte unter der Nachweisgrenze taugen dafür nicht.
   const compare = []
-  for (const e of entries) {
-    const candidates = manuals.filter((m) => m.parameter_key === e.parameter_key)
-    if (candidates.length === 0) continue
-    const best = candidates.reduce((a, b) =>
-      Math.abs(new Date(b.measured_at).getTime() - atMs) < Math.abs(new Date(a.measured_at).getTime() - atMs) ? b : a
-    )
-    compare.push({
-      parameter_key: e.parameter_key,
-      manual_value: best.value,
-      manual_at: best.measured_at,
-      lab_value: e.value,
-      diff: e.value - best.value
-    })
+  if (med === 'tank') {
+    const dayStart = new Date(at)
+    dayStart.setHours(0, 0, 0, 0)
+    const dayEnd = new Date(dayStart)
+    dayEnd.setDate(dayEnd.getDate() + 1)
+    const manuals = db
+      .prepare(
+        "SELECT id, parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND source = 'manual' AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
+      )
+      .all(aq.id, dayStart.toISOString(), dayEnd.toISOString())
+    const atMs = new Date(at).getTime()
+    for (const e of entries) {
+      if (e.belowLimit) continue
+      const candidates = manuals.filter((m) => m.parameter_key === e.parameter_key)
+      if (candidates.length === 0) continue
+      const best = candidates.reduce((a, b) =>
+        Math.abs(new Date(b.measured_at).getTime() - atMs) < Math.abs(new Date(a.measured_at).getTime() - atMs) ? b : a
+      )
+      compare.push({
+        parameter_key: e.parameter_key,
+        manual_value: best.value,
+        manual_at: best.measured_at,
+        lab_value: e.value,
+        diff: e.value - best.value
+      })
+    }
   }
   res.status(201).json({ inserted: ids.length, entries, unknown, compare, measured_at: at, medium: med })
 })
@@ -474,8 +478,6 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
 
 // ---- Kalibrierung ----
 const DAY_MS = 864e5
-const validDay = (v) =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00`).getTime())
 
 // Ein Tag Rand: measured_at liegt in UTC, der Tag zählt lokal.
 function calibrationRows(aquariumId, from, to) {
@@ -686,13 +688,30 @@ app.get('/api/aquariums/:id/calibrations', (req, res) => {
   const rows = db
     .prepare('SELECT * FROM calibrations WHERE aquarium_id = ? ORDER BY applied_at DESC, id DESC')
     .all(aq.id)
+  const valuesByCal = {}
+  for (const v of db
+    .prepare(
+      `SELECT v.*, p.short, p.label, p.unit FROM calibration_values v
+       JOIN parameters p ON p.key = v.parameter_key
+       JOIN calibrations c ON c.id = v.calibration_id
+       WHERE c.aquarium_id = ? ORDER BY p.sort`
+    )
+    .all(aq.id)) {
+    if (!valuesByCal[v.calibration_id]) valuesByCal[v.calibration_id] = []
+    valuesByCal[v.calibration_id].push(v)
+  }
+  const correctedByCal = Object.fromEntries(
+    db
+      .prepare(
+        `SELECT calibration_id, COUNT(*) AS n FROM measurements
+         WHERE calibration_id IN (SELECT id FROM calibrations WHERE aquarium_id = ?) GROUP BY calibration_id`
+      )
+      .all(aq.id)
+      .map((r) => [r.calibration_id, r.n])
+  )
   res.json(
     rows.map((c) => {
-      const parameters = db
-        .prepare(
-          `SELECT v.*, p.short, p.label, p.unit FROM calibration_values v JOIN parameters p ON p.key = v.parameter_key WHERE v.calibration_id = ? ORDER BY p.sort`
-        )
-        .all(c.id)
+      const parameters = valuesByCal[c.id] || []
       const keys = new Set(parameters.map((v) => v.parameter_key))
       const missing = uncorrected.filter(
         (r) =>
@@ -700,8 +719,7 @@ app.get('/api/aquariums/:id/calibrations', (req, res) => {
           localDay(new Date(r.measured_at)) >= c.period_from &&
           localDay(new Date(r.measured_at)) <= c.period_to
       ).length
-      const corrected = db.prepare('SELECT COUNT(*) AS n FROM measurements WHERE calibration_id = ?').get(c.id).n
-      return { ...c, parameters, corrected, missing }
+      return { ...c, parameters, corrected: correctedByCal[c.id] || 0, missing }
     })
   )
 })

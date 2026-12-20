@@ -8,7 +8,7 @@ import { pushSupported, urlBase64ToUint8Array } from '../lib/push'
 import type { Aquarium, Parameter, Salt } from '../types'
 
 export default function Settings() {
-  const { selectedId, aquariums, reload, select } = useAquarium()
+  const { selectedId, aquariums, reload, select, setCalibrated } = useAquarium()
   const [params, setParams] = useState<Parameter[]>([])
   const [salts, setSalts] = useState<Salt[]>([])
   const [name, setName] = useState('')
@@ -144,6 +144,7 @@ export default function Settings() {
     try {
       const s = await api.updateSettings({ calibration_default: value })
       setCalibrationDefault(s.calibration_default)
+      setCalibrated(s.calibration_default === 'calibrated')
       flash('Kalibrierungs-Vorauswahl gespeichert.')
     } catch (err: any) {
       setError(err.message)
