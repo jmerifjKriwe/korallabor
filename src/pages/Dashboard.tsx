@@ -15,8 +15,9 @@ import {
   fmtRelative,
   statusLabel
 } from '../lib/format'
+import { GROUP_ORDER, groupParams } from '../lib/groups'
 import { rhythmLabel } from '../lib/todos'
-import type { Measurement, Overview, Todo } from '../types'
+import type { Measurement, Overview, Parameter, Todo } from '../types'
 
 export default function Dashboard() {
   const { selectedId, refreshTodos } = useAquarium()
@@ -85,6 +86,12 @@ export default function Dashboard() {
 
   if (!ov) return <div className="muted">Lade Übersicht …</div>
 
+  const grouped = groupParams(ov.parameters)
+  const visible = (p: Parameter) =>
+    p.group_name === 'rel'
+      ? !!(p.last || p.missing?.length)
+      : !!(p.last || p.corridor_min != null || p.corridor_max != null)
+
   const chartMeta = ov.parameters.find((p) => p.key === chartParam)
   const detailParam = ov.parameters.find((p) => p.key === detailKey)
   const metaByKey = Object.fromEntries(ov.parameters.map((p) => [p.key, p]))
@@ -135,21 +142,28 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-params" style={{ marginBottom: 16 }}>
-        {ov.parameters
-          .filter((p) => p.last || p.corridor_min != null || p.corridor_max != null)
-          .map((p) => (
-            <ParameterTile
-              key={p.key}
-              p={p}
-              selected={p.key === chartParam}
-              onClick={() => {
-                setChartParam(p.key)
-                setDetailKey(p.key)
-              }}
-            />
-          ))}
-      </div>
+      {GROUP_ORDER.map((g) => {
+        const list = (grouped[g.id] || []).filter(visible)
+        if (list.length === 0) return null
+        return (
+          <section key={g.id} style={{ marginBottom: 16 }}>
+            <h2 className="group-head">{g.label}</h2>
+            <div className="grid grid-params">
+              {list.map((p) => (
+                <ParameterTile
+                  key={p.key}
+                  p={p}
+                  selected={p.key === chartParam}
+                  onClick={() => {
+                    setDetailKey(p.key)
+                    if (p.group_name !== 'rel') setChartParam(p.key)
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
 
       <div className="grid-dash">
         <div className="stack">

@@ -478,7 +478,8 @@ export default function Settings() {
           <h2>Korridor pro Messwert</h2>
           <div className="card-sub">
             Grün = guter Bereich (Korridor), gelb = akzeptabler Bereich. Vorgaben folgen dem Fauna-Marin-Werte-Check, wo
-            vorhanden – frei anpassbar.
+            vorhanden – frei anpassbar. Relationskorridore sind Vorschläge aus der Fauna-Marin-Wissensdatenbank und
+            lassen sich hier pro Becken überschreiben.
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">

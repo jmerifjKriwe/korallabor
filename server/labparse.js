@@ -137,7 +137,60 @@ const ANCHOR_TO_KEY = {
   Lithium: 'li',
   Manganese: 'mn',
   Selenium: 'se',
-  Rubidium: 'rb'
+  Rubidium: 'rb',
+  Sodium: 'na',
+  Chloride: 'cl',
+  Sulfate: 'so4',
+  Totalphosphate: 'po4g',
+  Nitrite: 'no2',
+  Carbondioxide: 'co2',
+  Conductivity: 'cond',
+  Density: 'density',
+  RealativeDensity: 'rel_density',
+  Silicate: 'si',
+  MagnesiumCalcium: 'rel_mg_ca',
+  CalciumStrontium: 'rel_ca_sr',
+  ChlorideSulfate: 'rel_cl_so4',
+  BromineFluoride: 'rel_br_f',
+  FluorideIodine: 'rel_f_i',
+  PO4Nitrate: 'rel_no3_po4',
+  PO4Iodine: 'rel_po4_i',
+  PO4KH: 'rel_po4_kh',
+  MagnesiumSalinity: 'rel_mg_psu',
+  CalciumSalinity: 'rel_ca_psu',
+  StrontiumSalinity: 'rel_sr_psu',
+  PotassiumSalinity: 'rel_k_psu',
+  BoronSalinity: 'rel_b_psu',
+  ChlorideSalinity: 'rel_cl_psu',
+  SulfateSalinity: 'rel_so4_psu',
+  FSS: 'fss',
+  Ionbalance: 'ionbalance',
+  NPOC: 'npoc',
+  SAK254: 'sak254',
+  TNB: 'tnb'
+}
+
+function plainText(html) {
+  return String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+// Deutsche Zahlen: Tausenderpunkt zählt nur, wenn kein Dezimalkomma da ist.
+function germanNumber(raw) {
+  let s = String(raw).trim()
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '')
+  return Number(s)
+}
+
+// Anzeigetext statt Gauge: Der Gauge ist am Skalenende gekappt (z. B. Nitrat/PO4).
+function displayedNumber(text) {
+  const ion = text.match(/Ionenbilanz:\s*([-+]?[\d.,]+)\s*%/)
+  if (ion) return germanNumber(ion[1])
+  const m = text.match(/:\s*([-+]?[\d.,]+)\s+[\d.,]+\s*%\s*des Idealwertes/)
+  return m ? germanNumber(m[1]) : null
 }
 
 function convertUnit(value, lineUnit, paramUnit) {
@@ -208,10 +261,14 @@ export function parseShareHtml(html, catalog = {}) {
       const a = anchors[i]
       const end = i + 1 < anchors.length ? anchors[i + 1].index : Math.min(html.length, a.index + 8000)
       const chunk = html.slice(a.index, end)
-      const g = chunk.match(/gauge\.set\((-?[\d.]+)\)/)
-      if (!g) continue
-      const value = Number(g[1])
-      if (!Number.isFinite(value)) continue
+      const plain = plainText(chunk)
+      // Platzhalter wie "NPOC Nicht gemessen!" tragen keinen Messwert.
+      if (/Nicht gemessen/i.test(plain.slice(0, 120))) continue
+      const gauge = chunk.match(/gauge\.set\((-?[\d.]+)\)/)
+      const gaugeValue = gauge ? Number(gauge[1]) : null
+      // Der Anzeigetext gewinnt: Der Gauge ist am Skalenende gekappt.
+      const value = displayedNumber(plain) ?? gaugeValue
+      if (value == null || !Number.isFinite(value)) continue
       const belowLimit = /Nicht nachweisbar/i.test(chunk.slice(0, 1200))
       const key = ANCHOR_TO_KEY[a[1]]
       if (key) {
@@ -219,7 +276,7 @@ export function parseShareHtml(html, catalog = {}) {
         seen.add(key)
         entries.push({ parameter_key: key, value, belowLimit })
       } else {
-        unknown.push(a[1] + ': ' + value)
+        unknown.push(`${a[1]}: ${value}`)
       }
     }
 

@@ -6,6 +6,7 @@ import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed }
 import { fetchShareAnalysis, parseLabText } from './labparse.js'
 import { resolveDistDir } from './paths.js'
 import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
+import { mergeComputedRelations } from './relations.js'
 import { startReminderScheduler } from './reminders.js'
 import { setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
 import { buildSuggestions } from './suggest.js'
@@ -193,6 +194,7 @@ function serializeParameter(row, aq) {
     acceptable_max: row.acceptable_max ?? cat?.acceptMax ?? null,
     corridor_min: row.corridor_min ?? cat?.min ?? null,
     corridor_max: row.corridor_max ?? cat?.max ?? null,
+    source_url: cat?.url ?? null,
     salt_id: aq?.salt_id ?? null
   }
 }
@@ -741,15 +743,31 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     ORDER BY p.sort`)
     .all(aq.id)
   const last = lastByParam(aq.id)
-  const params = rows.map((p) => {
-    const spark = db
-      .prepare(
-        "SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
+  const seriesAt =
+    db.prepare("SELECT MAX(measured_at) AS at FROM measurements WHERE aquarium_id = ? AND medium = 'tank'").get(aq.id)
+      .at ?? null
+  const seriesValues = seriesAt
+    ? Object.fromEntries(
+        db
+          .prepare(
+            'SELECT parameter_key, value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
+          )
+          .all(aq.id, 'tank', seriesAt)
+          .map((r) => [r.parameter_key, r.value])
       )
-      .all(aq.id, p.key)
-      .reverse()
-    return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
-  })
+    : {}
+  const params = mergeComputedRelations(
+    rows.map((p) => {
+      const spark = db
+        .prepare(
+          "SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
+        )
+        .all(aq.id, p.key)
+        .reverse()
+      return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
+    }),
+    { values: seriesValues, measuredAt: seriesAt, catalog: catalogByKey() }
+  )
   const recent = db
     .prepare(
       "SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"

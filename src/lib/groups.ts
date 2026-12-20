@@ -7,7 +7,9 @@ export const GROUP_ORDER: { id: string; label: string }[] = [
   { id: 'makro', label: 'Makroelemente & Halogene' },
   { id: 'naehr', label: 'Nährstoffe' },
   { id: 'spuren', label: 'Spurenelemente' },
-  { id: 'sonstige', label: 'Sonstige & Schadstoffe' }
+  { id: 'sonstige', label: 'Sonstige & Schadstoffe' },
+  { id: 'rel', label: 'Relationswerte' },
+  { id: 'upgrade', label: 'Upgrades' }
 ]
 
 export function groupParams<T extends { group_name?: string }>(list: T[]): Record<string, T[]> {
