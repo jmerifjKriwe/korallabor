@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { localDay, localTime, validTime } from './clock.js'
+import { localDay, localTime, validDay, validTime } from './clock.js'
 
 test('validTime akzeptiert nur HH:MM mit führender Null', () => {
   assert.equal(validTime('00:00'), true)
@@ -11,6 +11,16 @@ test('validTime akzeptiert nur HH:MM mit führender Null', () => {
   assert.equal(validTime('12:00:00'), false)
   assert.equal(validTime(''), false)
   assert.equal(validTime(null), false)
+})
+
+test('validDay akzeptiert nur echte Kalendertage', () => {
+  assert.equal(validDay('2026-12-20'), true)
+  assert.equal(validDay('2024-02-29'), true)
+  assert.equal(validDay('2026-02-31'), false)
+  assert.equal(validDay('2026-13-01'), false)
+  assert.equal(validDay('20.12.2026'), false)
+  assert.equal(validDay(''), false)
+  assert.equal(validDay(null), false)
 })
 
 test('localDay und localTime nutzen lokale Komponenten', () => {

@@ -541,7 +541,7 @@ function NewProduct({
 }
 
 export default function Dosing() {
-  const { selectedId } = useAquarium()
+  const { selectedId, calibrated } = useAquarium()
   const [ov, setOv] = useState<Overview | null>(null)
   const [params, setParams] = useState<Parameter[]>([])
   const [error, setError] = useState('')
@@ -550,14 +550,14 @@ export default function Dosing() {
   const load = useCallback(async () => {
     if (!selectedId) return
     try {
-      const [o, p] = await Promise.all([api.overview(selectedId), api.parameters(selectedId)])
+      const [o, p] = await Promise.all([api.overview(selectedId, calibrated), api.parameters(selectedId)])
       setOv(o)
       setParams(p)
       setError('')
     } catch (e: any) {
       setError(e.message)
     }
-  }, [selectedId])
+  }, [selectedId, calibrated])
 
   useEffect(() => {
     load()
@@ -591,6 +591,7 @@ export default function Dosing() {
           <h1>Dosierung</h1>
           <div className="sub">
             Komponenten, Tagesmengen und ihre Verknüpfung zu Messwerten · Becken {fmtNum(volume, 0)} l
+            {calibrated ? ' · Anzeige kalibriert' : ''}
           </div>
         </div>
       </div>

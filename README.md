@@ -9,6 +9,12 @@ Web-App für Meerwasser-Aquarien: Messwerte strukturiert nach Gruppen
 erfassen (inkl. berechneter Relationswerte), Dosierungen verwalten und
 Dosierungsvorschläge auf Basis der letzten Messung.
 
+ICP-Laboranalysen lassen sich importieren und gegen die eigene Messung
+desselben Tages kalibrieren: Ein Korrekturfenster (Standard: letzte 90 Tage)
+speichert Versatz oder Faktor je Parameter zusätzlich an den Messwerten – die
+Originale bleiben erhalten. Übersicht, Messungen und Dosierungsvorschläge
+schalten per Schalter zwischen Original und Korrektur um.
+
 ![Übersicht](docs/screenshots/dashboard.png)
 
 | Messungen                                    | Dosierung                                    |
@@ -79,6 +85,10 @@ liegen im Volume `korallabor-data` (`/app/data`) und überleben Updates:
 ```bash
 docker compose pull && docker compose up -d
 ```
+
+Der Container läuft standardmäßig in `Europe/Berlin` (`TZ`, überschreibbar mit
+`-e TZ=…`). Die Zeitzone muss zur Zeitzone des Browsers passen – sonst ordnet der
+Server Messwerte dem falschen Kalendertag zu (Kalibrierung, Erinnerungen).
 
 Eigener Port oder eigene Push-Schlüssel: `environment:` in
 `docker-compose.yml` bzw. `-e` und `-p` bei `docker run`.

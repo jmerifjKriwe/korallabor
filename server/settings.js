@@ -14,3 +14,7 @@ export function setSetting(key, value) {
 }
 
 export const todoDueTimeDefault = () => getSetting(TODO_DUE_TIME, TODO_DUE_TIME_DEFAULT)
+
+export const CALIBRATION_DEFAULT = 'calibration_default'
+export const CALIBRATION_DEFAULT_VALUE = 'original'
+export const calibrationDefault = () => getSetting(CALIBRATION_DEFAULT, CALIBRATION_DEFAULT_VALUE)

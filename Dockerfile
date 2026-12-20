@@ -11,6 +11,10 @@ RUN npm run build
 # Runtime-Stage: nur Produktions-Abhängigkeiten, Server und gebaute Web-App.
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
+# Zeitzone bestimmt, welcher Kalendertag zu einem Messzeitpunkt gehört
+# (Kalibrierung, Erinnerungen); per TZ-Env überschreibbar.
+RUN apk add --no-cache tzdata
+ENV TZ=Europe/Berlin
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force

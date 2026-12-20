@@ -4,12 +4,13 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import AmmoniaCalculator from '../components/AmmoniaCalculator'
 import CorridorChart from '../components/CorridorChart'
+import { isCorrected, shownValue } from '../lib/display'
 import { corridorStatus, fmtDate, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
 import type { Measurement, Parameter } from '../types'
 
 export default function Measurements() {
-  const { selectedId } = useAquarium()
+  const { selectedId, calibrated } = useAquarium()
   const navigate = useNavigate()
   const location = useLocation()
   const calcDraft = (
@@ -166,7 +167,7 @@ export default function Measurements() {
               {meta?.optimal != null && <> · Optimalwert {fmtNum(meta.optimal)}</>}
             </div>
             <CorridorChart
-              data={[...rows].reverse().map((m) => ({ measured_at: m.measured_at, value: m.value }))}
+              data={[...rows].reverse().map((m) => ({ measured_at: m.measured_at, value: shownValue(m, calibrated) }))}
               min={meta?.corridor_min ?? null}
               max={meta?.corridor_max ?? null}
               acceptMin={meta?.acceptable_min ?? null}
@@ -194,8 +195,9 @@ export default function Measurements() {
                 </thead>
                 <tbody>
                   {rows.map((m) => {
+                    const shown = shownValue(m, calibrated)
                     const st = corridorStatus(
-                      m.value,
+                      shown,
                       meta?.corridor_min,
                       meta?.corridor_max,
                       meta?.acceptable_min,
@@ -205,7 +207,12 @@ export default function Measurements() {
                       <tr key={m.id}>
                         <td className="muted">{fmtDateTime(m.measured_at)}</td>
                         <td className="num">
-                          {fmtNum(m.value)} {meta?.unit}
+                          {fmtNum(shown)} {meta?.unit}
+                          {calibrated && isCorrected(m) && (
+                            <span className="badge info" style={{ marginLeft: 6 }}>
+                              kalibriert
+                            </span>
+                          )}
                         </td>
                         <td>
                           <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>
@@ -265,8 +272,9 @@ export default function Measurements() {
                       .sort((a, b) => (metaForSort(b) || '').localeCompare(metaForSort(a) || ''))
                       .map((m) => {
                         const pm = params.find((p) => p.key === m.parameter_key)
+                        const shown = shownValue(m, calibrated)
                         const st = corridorStatus(
-                          m.value,
+                          shown,
                           pm?.corridor_min,
                           pm?.corridor_max,
                           pm?.acceptable_min,
@@ -276,7 +284,12 @@ export default function Measurements() {
                           <tr key={m.id}>
                             <td>{pm ? `${pm.short} · ${pm.label}` : m.parameter_key}</td>
                             <td className="num">
-                              {fmtNum(m.value)} {pm?.unit}
+                              {fmtNum(shown)} {pm?.unit}
+                              {calibrated && isCorrected(m) && (
+                                <span className="badge info" style={{ marginLeft: 6 }}>
+                                  kalibriert
+                                </span>
+                              )}
                             </td>
                             <td>
                               <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>
