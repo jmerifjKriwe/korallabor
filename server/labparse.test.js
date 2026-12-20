@@ -60,12 +60,53 @@ test('parseShareHtml: Becken-Analyse liest Gauge-Werte und ergänzt Nullwerte au
       var labels_overviewCanvas_dynamic = ["Zn","Se"];
       var measuredValues_overviewCanvas_dynamic = [0.651,0];
     </script></body></html>`
-  const { entries, unknown, meta } = parseShareHtml(html)
+  const { entries, meta } = parseShareHtml(html)
   assert.equal(meta.kind, 'reef_icp')
   const byKey = Object.fromEntries(entries.map((e) => [e.parameter_key, e]))
   assert.equal(byKey.ca.value, 424)
   assert.equal(byKey.v.value, 1.39)
   assert.equal(byKey.se.value, 0)
   assert.equal(byKey.se.belowLimit, true, 'Nullwerte gelten als unter Nachweisgrenze')
-  assert.ok(unknown.some((u) => u.startsWith('Sodium')))
+  assert.equal(byKey.na.value, 11971, 'Natrium ist jetzt zugeordnet')
+})
+
+test('parseShareHtml: Relationswerte kommen aus dem Anzeigetext statt aus dem gekappten Gauge', () => {
+  const html = `
+    <html><head><title>Fauna Marin Lab - Meerwasser-Analyse 261159</title></head><body>
+    <a class="anchor" name="PO4Nitrate"></a>
+      <div>Nitrat/PO 4 3- : 1.200,5 1200,5% des Idealwertes</div>
+      <script>gauge.set(130);</script>
+    <a class="anchor" name="MagnesiumCalcium"></a>
+      <div>Magnesium/Kalzium: 2,84 90% des Idealwertes</div>
+      <script>gauge.set(2.8359);</script>
+    <a class="anchor" name="Ionbalance"></a>
+      <div>Ionenbilanz: 2,4 % Idealwert: 0 %</div>
+      <script>gauge.set(13.42103);</script>
+    <a class="anchor" name="NPOC"></a>
+      <div>NPOC Nicht gemessen!</div>
+    </body></html>`
+  const { entries } = parseShareHtml(html)
+  const byKey = Object.fromEntries(entries.map((e) => [e.parameter_key, e.value]))
+  assert.equal(byKey.rel_no3_po4, 1200.5, 'Textwert gewinnt gegen gekappten Gauge')
+  assert.equal(byKey.rel_mg_ca, 2.84)
+  assert.equal(byKey.ionbalance, 2.4, 'Ionenbilanz aus dem Text, nicht aus dem Gauge')
+  assert.equal(byKey.npoc, undefined, 'Nicht gemessen wird nicht importiert')
+})
+
+test('parseShareHtml: Makro-Ionen, Gesamtphosphat und Silikat werden zugeordnet', () => {
+  const html = `
+    <a class="anchor" name="Sodium"></a><script>gauge.set(11569);</script>
+    <a class="anchor" name="Chloride"></a><script>gauge.set(19496.39);</script>
+    <a class="anchor" name="Sulfate"></a><script>gauge.set(2711.38);</script>
+    <a class="anchor" name="Totalphosphate"></a><script>gauge.set(0.11559);</script>
+    <a class="anchor" name="Silicate"></a><script>gauge.set(1.133);</script>
+    <a class="anchor" name="Carbondioxide"></a><script>gauge.set(0.87);</script>`
+  const { entries } = parseShareHtml(html)
+  const byKey = Object.fromEntries(entries.map((e) => [e.parameter_key, e.value]))
+  assert.equal(byKey.na, 11569)
+  assert.equal(byKey.cl, 19496.39)
+  assert.equal(byKey.so4, 2711.38)
+  assert.equal(byKey.po4g, 0.11559)
+  assert.equal(byKey.si, 1.133)
+  assert.equal(byKey.co2, 0.87)
 })
