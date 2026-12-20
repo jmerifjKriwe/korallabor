@@ -29,17 +29,21 @@ export default function ParameterTile({
       <div className="label">
         <span className={'dot ' + status} />
         {p.short} · {p.label}
-        {p.last?.source === 'lab' && (
+        {p.last?.source === 'computed' ? (
+          <span className="badge" style={{ marginLeft: 'auto', fontSize: 10, padding: '1px 7px' }}>
+            berechnet
+          </span>
+        ) : p.last?.source === 'lab' ? (
           <span className="badge" style={{ marginLeft: 'auto', fontSize: 10, padding: '1px 7px' }}>
             Labor
           </span>
-        )}
+        ) : null}
       </div>
       <div className="value">
         {fmtNum(p.last?.value)}
         <span className="unit">{p.unit}</span>
       </div>
-      <div className="corridor">{corridor}</div>
+      <div className="corridor">{p.missing?.length ? `Fehlt: ${p.missing.join(', ')}` : corridor}</div>
       <Sparkline data={p.spark} color={COLORS[status]} />
     </button>
   )
