@@ -1,0 +1,73 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+title: "[Fehler]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! Je genauer die Angaben, desto schneller lässt sich der Fehler nachstellen.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was passiert?
+      description: Beschreibe den Fehler und was du in dem Moment gemacht hast.
+      placeholder: Beim Speichern einer Messung ...
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. Messungen öffnen
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartetes Verhalten
+      description: Was hätte stattdessen passieren sollen?
+  - type: dropdown
+    id: betriebsart
+    attributes:
+      label: Wie läuft Korallabor?
+      options:
+        - Docker-Image (ghcr.io)
+        - docker compose
+        - Desktop-App
+        - Aus dem Quellcode (npm run dev)
+        - Andere
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release-Tag aus der App oder von der Release-Seite; bei eigenem Build Branch oder Commit.
+      placeholder: v1.1.1 oder main
+    validations:
+      required: true
+  - type: input
+    id: umgebung
+    attributes:
+      label: Browser, Gerät und Betriebssystem
+      placeholder: Firefox 135, Android 15, Windows 11
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs und Fehlermeldungen
+      description: Konsolen- oder Server-Ausgabe, gern als Codeblock.
+      render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Bilder kannst du direkt in das Feld ziehen.
+  - type: textarea
+    id: kontext
+    attributes:
+      label: Zusätzlicher Kontext
+      description: Becken-Größe, importierte Daten, alles, was beim Nachstellen hilft.
