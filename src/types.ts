@@ -18,6 +18,8 @@ export type Measurement = {
   source?: 'manual' | 'lab' | 'computed'
   reference?: string | null
   medium?: 'tank' | 'osmosis'
+  calibrated_value?: number | null
+  calibration_id?: number | null
 }
 
 export type Parameter = {
@@ -160,4 +162,77 @@ export type LabParse = {
 
 export type AppSettings = {
   todo_due_time: string
+  calibration_default: 'original' | 'calibrated'
+}
+
+export type CalibrationMethod = 'offset' | 'factor'
+export type CalibrationMethodChoice = 'auto' | 'offset' | 'factor' | 'off'
+
+export type CalibrationPair = {
+  day: string
+  manualId: number
+  manualValue: number
+  manualAt: string
+  labValue: number
+  labAt: string
+}
+
+export type CalibrationPreviewRow = {
+  parameter_key: string
+  short: string
+  label: string
+  unit: string
+  pairs: CalibrationPair[]
+  offset: number | null
+  factor: number | null
+  pairsCount: number
+  auto_method: CalibrationMethod
+  resolved_method: CalibrationMethod | 'off'
+}
+
+export type CalibrationPreview = {
+  period_from: string
+  period_to: string
+  overlaps: number
+  parameters: CalibrationPreviewRow[]
+}
+
+export type Calibration = {
+  id: number
+  aquarium_id: number
+  period_from: string
+  period_to: string
+  applied_at: string | null
+  created_at: string
+}
+
+export type CalibrationValue = {
+  calibration_id: number
+  parameter_key: string
+  method: CalibrationMethod
+  offset_value: number | null
+  factor_value: number | null
+  pairs_count: number
+  short: string
+  label: string
+  unit: string
+}
+
+export type CalibrationWindow = Calibration & {
+  parameters: CalibrationValue[]
+  corrected: number
+  missing: number
+}
+
+export type CalibrationApplyResult = {
+  calibration: Calibration
+  corrected: number
+  overwritten: number
+  parameters: {
+    parameter_key: string
+    method: CalibrationMethod
+    offset: number | null
+    factor: number | null
+    pairs_count: number
+  }[]
 }

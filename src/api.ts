@@ -1,6 +1,10 @@
 import type {
   AppSettings,
   Aquarium,
+  CalibrationApplyResult,
+  CalibrationMethodChoice,
+  CalibrationPreview,
+  CalibrationWindow,
   DosingProduct,
   LabParse,
   Measurement,
@@ -37,7 +41,8 @@ export const api = {
     req<Aquarium>('/aquariums', { method: 'POST', body: JSON.stringify(body) }),
   updateAquarium: (id: number, body: Partial<Aquarium>) =>
     req<Aquarium>(`/aquariums/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  overview: (id: number) => req<Overview>(`/aquariums/${id}/overview`),
+  overview: (id: number, calibrated = false) =>
+    req<Overview>(`/aquariums/${id}/overview${calibrated ? '?calibration=1' : ''}`),
   parameters: (id: number) => req<Parameter[]>(`/aquariums/${id}/parameters`),
   updateCorridor: (
     id: number,
@@ -120,7 +125,8 @@ export const api = {
   deleteDosingEntry: (eid: number) => req(`/dosing/entries/${eid}`, { method: 'DELETE' }),
   applySuggestion: (pid: number, body: { daily_target_ml: number; pauseDays: number }) =>
     req<DosingProduct>(`/dosing/products/${pid}/apply-suggestion`, { method: 'POST', body: JSON.stringify(body) }),
-  suggestions: (id: number) => req<Suggestion[]>(`/aquariums/${id}/suggestions`),
+  suggestions: (id: number, calibrated = false) =>
+    req<Suggestion[]>(`/aquariums/${id}/suggestions${calibrated ? '?calibration=1' : ''}`),
   previewCsv: (id: number, text: string) =>
     req<{
       dryRun: true
@@ -137,6 +143,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ text })
     }),
+  previewCalibration: (id: number, body: { period_from: string; period_to: string }) =>
+    req<CalibrationPreview>(`/aquariums/${id}/calibration/preview`, { method: 'POST', body: JSON.stringify(body) }),
+  applyCalibration: (
+    id: number,
+    body: {
+      period_from: string
+      period_to: string
+      methods?: Record<string, CalibrationMethodChoice>
+      overwrite?: boolean
+    }
+  ) => req<CalibrationApplyResult>(`/aquariums/${id}/calibrations`, { method: 'POST', body: JSON.stringify(body) }),
+  calibrations: (id: number) => req<CalibrationWindow[]>(`/aquariums/${id}/calibrations`),
+  deleteCalibration: (cid: number) =>
+    req<{ deleted: number; cleared: number; recomputed: number }>(`/calibrations/${cid}`, { method: 'DELETE' }),
+  reapplyCalibration: (cid: number) => req<{ corrected: number }>(`/calibrations/${cid}/reapply`, { method: 'POST' }),
   salts: () => req<Salt[]>('/salts'),
   createSalt: (body: { brand: string; name: string; factor?: number; note?: string }) =>
     req<Salt>('/salts', { method: 'POST', body: JSON.stringify(body) }),
