@@ -67,6 +67,12 @@ function lastByParam(aquariumId) {
   return map
 }
 
+const shownValue = (row, calibrated) =>
+  calibrated && row?.calibrated_value != null ? row.calibrated_value : row?.value
+const shownRows = (rows, calibrated) => rows.map((r) => ({ ...r, value: shownValue(r, calibrated) }))
+const shownMap = (map, calibrated) =>
+  Object.fromEntries(Object.entries(map).map(([k, r]) => [k, { ...r, value: shownValue(r, calibrated) }]))
+
 function linksByProduct() {
   const map = {}
   for (const row of db.prepare('SELECT * FROM dosing_links').all()) {
@@ -80,7 +86,7 @@ function historyByParam(aquariumId, days = 60) {
   const since = new Date(Date.now() - days * 864e5).toISOString()
   const rows = db
     .prepare(
-      "SELECT parameter_key, value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at"
+      "SELECT parameter_key, value, calibrated_value, measured_at FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? ORDER BY measured_at"
     )
     .all(aquariumId, since)
   const map = {}
@@ -104,16 +110,18 @@ function entriesByProduct(days = 60) {
   return map
 }
 
-function suggestionsFor(aquariumId) {
+function suggestionsFor(aquariumId, calibrated = false) {
   const products = db.prepare('SELECT * FROM dosing_products WHERE aquarium_id = ? ORDER BY id').all(aquariumId)
   return buildSuggestions({
     products,
     linksByProduct: linksByProduct(),
-    lastByParam: lastByParam(aquariumId),
+    lastByParam: shownMap(lastByParam(aquariumId), calibrated),
     corridorByParam: corridorMap(aquariumId),
     catalogByKey: catalogMap(),
     today: todayStr(),
-    historyByParam: historyByParam(aquariumId),
+    historyByParam: Object.fromEntries(
+      Object.entries(historyByParam(aquariumId)).map(([k, rows]) => [k, shownRows(rows, calibrated)])
+    ),
     entriesByProduct: entriesByProduct()
   })
 }
@@ -790,7 +798,7 @@ app.get('/api/aquariums/:id/suggestions', (req, res) => {
   materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  res.json(suggestionsFor(aq.id))
+  res.json(suggestionsFor(aq.id, req.query.calibration === '1'))
 })
 
 // Read-only-Export der Dosierwerte als JSON, z. B. für Home Assistant.
@@ -1008,13 +1016,14 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
   materializePlan()
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
+  const calibrated = req.query.calibration === '1'
   const rows = db
     .prepare(`
     SELECT p.*, ap.corridor_min, ap.corridor_max, ap.acceptable_min, ap.acceptable_max
     FROM parameters p LEFT JOIN aquarium_parameters ap ON ap.parameter_key = p.key AND ap.aquarium_id = ?
     ORDER BY p.sort`)
     .all(aq.id)
-  const last = lastByParam(aq.id)
+  const last = shownMap(lastByParam(aq.id), calibrated)
   const seriesAt =
     db.prepare("SELECT MAX(measured_at) AS at FROM measurements WHERE aquarium_id = ? AND medium = 'tank'").get(aq.id)
       .at ?? null
@@ -1022,27 +1031,28 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     ? Object.fromEntries(
         db
           .prepare(
-            'SELECT parameter_key, value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
+            'SELECT parameter_key, value, calibrated_value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
           )
           .all(aq.id, 'tank', seriesAt)
-          .map((r) => [r.parameter_key, r.value])
+          .map((r) => [r.parameter_key, shownValue(r, calibrated)])
       )
     : {}
   const params = mergeComputedRelations(
     rows.map((p) => {
       const spark = db
         .prepare(
-          "SELECT value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
+          "SELECT value, calibrated_value, measured_at FROM measurements WHERE aquarium_id = ? AND parameter_key = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 14"
         )
         .all(aq.id, p.key)
         .reverse()
+        .map((r) => ({ ...r, value: shownValue(r, calibrated) }))
       return { ...serializeParameter(p, aq), last: last[p.key] || null, spark }
     }),
     { values: seriesValues, measuredAt: seriesAt, catalog: catalogByKey() }
   )
   const recent = db
     .prepare(
-      "SELECT id, parameter_key, value, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"
+      "SELECT id, parameter_key, value, calibrated_value, calibration_id, measured_at, source, reference, medium FROM measurements WHERE aquarium_id = ? AND medium = 'tank' ORDER BY measured_at DESC LIMIT 10"
     )
     .all(aq.id)
   const lastMeasurementAt = recent[0]?.measured_at ?? null
@@ -1053,7 +1063,7 @@ app.get('/api/aquariums/:id/overview', (req, res) => {
     aquarium: aq,
     parameters: params,
     dosing: dosingFor(aq.id),
-    suggestions: suggestionsFor(aq.id),
+    suggestions: suggestionsFor(aq.id, calibrated),
     recent,
     today: todayStr(),
     consumption: consumptionFor(aq.id),
