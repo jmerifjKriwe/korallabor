@@ -25,13 +25,14 @@ export default function AmmoniaCalculator({
   // pH, Temperatur und Salzgehalt aus der letzten Messung vorbelegen – einmal je Becken.
   useEffect(() => {
     if (!open || !selectedId || loadedFor.current === selectedId) return
-    loadedFor.current = selectedId
+    const id = selectedId
+    loadedFor.current = id
     Promise.all(
-      (['ph', 'temp', 'sal'] as const).map((key) =>
-        api.measurements(selectedId, { parameter: key, limit: 1, medium: 'tank' })
-      )
+      (['ph', 'temp', 'sal'] as const).map((key) => api.measurements(id, { parameter: key, limit: 1, medium: 'tank' }))
     )
       .then(([phList, tempList, salList]) => {
+        // Zwischenzeitlich anderes Becken gewählt? Dann die späte Antwort verwerfen.
+        if (loadedFor.current !== id) return
         if (phList[0]) setPh(String(phList[0].value))
         if (tempList[0]) setTemp(String(tempList[0].value))
         if (salList[0]) setSal(String(salList[0].value))
@@ -113,8 +114,8 @@ export default function AmmoniaCalculator({
       {result ? (
         <>
           <div className="callout ok" style={{ marginBottom: 12 }}>
-            NH₃ (frei): <strong>{fmtNum(result.nh3, 4)} mg/l</strong> · NH₄⁺: {fmtNum(result.nh4, 4)} mg/l ·{' '}
-            {fmtNum(result.fraction * 100, 1)} % des Gesamtwerts als NH₃
+            NH₃ (frei): <strong>{fmtNum(result.nh3, 4)} mg/l</strong> · NH₄⁺: {fmtNum(result.nh4, 4)} mg/l · NH₃-Anteil{' '}
+            {fmtNum(result.fraction * 100, 1)} % (Molanteil)
           </div>
           <button
             type="button"
