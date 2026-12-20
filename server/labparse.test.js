@@ -13,6 +13,15 @@ test('parseLabText: erkennt Alias-Namen und rechnet mg/l in µg/l um', () => {
   assert.ok(unknown.includes('Unbekannt 5'))
 })
 
+test('parseLabText: NBSP aus kopierten Berichten zählt als Leerraum', () => {
+  const text = ['Ba 12\u00a0mg/l', 'Ca\u00a0432 mg/l'].join('\n')
+  const { entries, unknown } = parseLabText(text, { ba: { unit: 'µg/l' }, ca: { unit: 'mg/l' } })
+  const byKey = Object.fromEntries(entries.map((e) => [e.parameter_key, e.value]))
+  assert.equal(byKey.ba, 12000, 'NBSP zwischen Zahl und Einheit darf die mg/l→µg/l-Umrechnung nicht verlieren')
+  assert.equal(byKey.ca, 432, 'NBSP zwischen Name und Wert')
+  assert.equal(unknown.length, 0)
+})
+
 test('parseLabText: überlange Zeilen werden begrenzt verarbeitet', () => {
   const { entries, unknown } = parseLabText('A' + ' '.repeat(10000) + 'x')
   assert.equal(entries.length, 0)

@@ -49,7 +49,7 @@ export function parseLabText(text, catalog = {}) {
     if (!line) continue
     // Eindeutig: Namens-Tokens ohne Leerzeichen am Rand, Leerraum nur an einer Stelle.
     const m = line.match(
-      /^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°-]*(?: [A-Za-zÄÖÜäöüß0-9°-]+){0,5})[ \t]*[:=]?[ \t]+([<>]?)[ \t]*([-+]?\d+(?:[.,]\d+)?)[ \t]*([a-zA-Zµ°öäüÖÄÜ/]*)/
+      /^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9°-]*(?: [A-Za-zÄÖÜäöüß0-9°-]+){0,5})\s*[:=]?\s+([<>]?)\s*([-+]?\d+(?:[.,]\d+)?)\s*([a-zA-Zµ°öäüÖÄÜ/]*)/
     )
     if (!m) {
       unknown.push(line)
