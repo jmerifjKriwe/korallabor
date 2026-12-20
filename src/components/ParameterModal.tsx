@@ -110,7 +110,7 @@ export default function ParameterModal({
         {parameter.source_url && (
           <p style={{ fontSize: 12, margin: '0 0 10px' }}>
             <a href={parameter.source_url} target="_blank" rel="noreferrer">
-              Hintergründe in der Fauna-Marin-Wissensdatenbank
+              Hintergründe und Quellen
             </a>
           </p>
         )}
