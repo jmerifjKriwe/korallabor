@@ -1,0 +1,35 @@
+name: Funktionswunsch
+description: Eine Idee oder Verbesserung für Korallabor
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem löst der Wunsch?
+      description: Was ist heute umständlich, fehlt oder überrascht dich?
+    validations:
+      required: true
+  - type: textarea
+    id: loesung
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie stellst du dir das vor? Skizzen oder Beispiele helfen.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativen
+    attributes:
+      label: Alternativen und Workarounds
+      description: Was hast du bisher versucht?
+  - type: textarea
+    id: kontext
+    attributes:
+      label: Zusätzlicher Kontext
+  - type: checkboxes
+    id: vorab
+    attributes:
+      label: Vorab geprüft
+      options:
+        - label: Ich habe nach vorhandenen Issues gesucht und nichts Passendes gefunden.
+          required: true
