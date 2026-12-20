@@ -1,5 +1,5 @@
-import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { test } from 'node:test'
 import { parseLabText, parseShareHtml } from './labparse.js'
 
 test('parseLabText: erkennt Alias-Namen und rechnet mg/l in µg/l um', () => {
@@ -11,6 +11,12 @@ test('parseLabText: erkennt Alias-Namen und rechnet mg/l in µg/l um', () => {
   assert.equal(byKey.ba, 14)
   assert.equal(byKey.zn, 4, '0,004 mg/l sind 4 µg/l')
   assert.ok(unknown.includes('Unbekannt 5'))
+})
+
+test('parseLabText: überlange Zeilen werden begrenzt verarbeitet', () => {
+  const { entries, unknown } = parseLabText('A' + ' '.repeat(10000) + 'x')
+  assert.equal(entries.length, 0)
+  assert.equal(unknown[0].length, 120, 'Zeilen werden auf 120 Zeichen gekappt')
 })
 
 test('parseShareHtml: Osmose-Tabelle liefert Medium, Meta und Nicht-nachweisbar', () => {

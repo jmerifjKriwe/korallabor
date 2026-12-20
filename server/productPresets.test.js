@@ -1,13 +1,16 @@
 // Testet das Frontend-Vorlagenmodul aus src/lib; Node führt .ts direkt aus (Type Stripping).
-import test from 'node:test'
+
 import assert from 'node:assert/strict'
+import test from 'node:test'
 import { PRODUCT_PRESETS, presetDailyMl, presetFormState, presetLinksForVolume } from '../src/lib/productPresets.ts'
 
 const byId = (id) => PRODUCT_PRESETS.find((p) => p.id === id)
 
 test('Wirkung je ml wird vom 100-l-Wert auf das Beckenvolumen umgerechnet', () => {
   assert.deepEqual(presetLinksForVolume(byId('fm-elementals-kh'), 100), [{ parameter_key: 'kh', effect_per_ml: 0.05 }])
-  assert.deepEqual(presetLinksForVolume(byId('fm-elementals-kh'), 240), [{ parameter_key: 'kh', effect_per_ml: 0.0208 }])
+  assert.deepEqual(presetLinksForVolume(byId('fm-elementals-kh'), 240), [
+    { parameter_key: 'kh', effect_per_ml: 0.0208 }
+  ])
 })
 
 test('ohne Volumen gibt es keine Wirkung', () => {

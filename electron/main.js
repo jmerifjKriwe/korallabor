@@ -1,8 +1,8 @@
-import { app, BrowserWindow, Menu, dialog, shell } from 'electron'
-import electronUpdater from 'electron-updater'
-import path from 'node:path'
 import net from 'node:net'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
+import electronUpdater from 'electron-updater'
 
 // Electron-Hülle: startet den bestehenden Korallabor-Server im Main-Prozess und
 // zeigt ihn in einem Fenster. Der Server bleibt die einzige Quelle der App.
@@ -61,7 +61,7 @@ async function startServer() {
     NODE_ENV: 'production',
     // In der Entwicklung das vorhandene data/ nutzen, installiert das userData-Verzeichnis.
     KORALLABOR_DATA_DIR: app.isPackaged ? app.getPath('userData') : path.join(root, 'data'),
-    KORALLABOR_DIST: path.join(root, 'dist'),
+    KORALLABOR_DIST: path.join(root, 'dist')
   })
   await import(pathToFileURL(path.join(root, 'server/index.js')).href)
   const url = `http://127.0.0.1:${port}`
@@ -72,8 +72,10 @@ async function startServer() {
 async function bootstrap() {
   const url = await startServer()
   mainWindow = new BrowserWindow({
-    width: 1280, height: 820, show: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    width: 1280,
+    height: 820,
+    show: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
   })
   Menu.setApplicationMenu(buildMenu())
   mainWindow.loadURL(url).catch(fatal)
@@ -102,15 +104,25 @@ async function bootstrap() {
     // die Seite (z. B. eine Fehlerseite) fertig geladen ist.
     mainWindow.webContents.once('did-finish-load', async () => {
       try {
-        const mounted = await mainWindow.webContents.executeJavaScript("document.querySelector('#root')?.childElementCount > 0")
-        if (mounted) { console.log('SMOKE OK'); app.exit(0) }
-        else { console.error('SMOKE FAILED: App nicht gerendert'); app.exit(1) }
+        const mounted = await mainWindow.webContents.executeJavaScript(
+          "document.querySelector('#root')?.childElementCount > 0"
+        )
+        if (mounted) {
+          console.log('SMOKE OK')
+          app.exit(0)
+        } else {
+          console.error('SMOKE FAILED: App nicht gerendert')
+          app.exit(1)
+        }
       } catch (err) {
         console.error('SMOKE FAILED:', err)
         app.exit(1)
       }
     })
-    setTimeout(() => { console.error('SMOKE TIMEOUT'); app.exit(1) }, 30000)
+    setTimeout(() => {
+      console.error('SMOKE TIMEOUT')
+      app.exit(1)
+    }, 30000)
   }
 }
 
@@ -120,7 +132,7 @@ function buildMenu() {
     ...(isMac ? [{ role: 'appMenu' }] : []),
     {
       label: 'Datei',
-      submenu: [{ label: 'Beenden', role: 'quit' }],
+      submenu: [{ label: 'Beenden', role: 'quit' }]
     },
     {
       label: 'Bearbeiten',
@@ -131,8 +143,8 @@ function buildMenu() {
         { label: 'Ausschneiden', role: 'cut' },
         { label: 'Kopieren', role: 'copy' },
         { label: 'Einfügen', role: 'paste' },
-        { label: 'Alles auswählen', role: 'selectAll' },
-      ],
+        { label: 'Alles auswählen', role: 'selectAll' }
+      ]
     },
     {
       label: 'Ansicht',
@@ -144,8 +156,8 @@ function buildMenu() {
         { label: 'Verkleinern', role: 'zoomOut' },
         { label: 'Originalgröße', role: 'resetZoom' },
         { type: 'separator' },
-        { label: 'Vollbild', role: 'togglefullscreen' },
-      ],
+        { label: 'Vollbild', role: 'togglefullscreen' }
+      ]
     },
     {
       label: 'Hilfe',
@@ -161,16 +173,19 @@ function buildMenu() {
               await autoUpdater.checkForUpdates()
             } catch (err) {
               console.error('Update-Prüfung fehlgeschlagen:', err)
-              await dialog.showMessageBox({ title: 'Updates', message: `Update-Prüfung fehlgeschlagen: ${err?.message || err}` })
+              await dialog.showMessageBox({
+                title: 'Updates',
+                message: `Update-Prüfung fehlgeschlagen: ${err?.message || err}`
+              })
             }
-          },
+          }
         },
         {
           label: 'Über Korallabor',
-          click: () => dialog.showMessageBox({ title: 'Über Korallabor', message: `Korallabor ${app.getVersion()}` }),
-        },
-      ],
-    },
+          click: () => dialog.showMessageBox({ title: 'Über Korallabor', message: `Korallabor ${app.getVersion()}` })
+        }
+      ]
+    }
   ]
   return Menu.buildFromTemplate(template)
 }

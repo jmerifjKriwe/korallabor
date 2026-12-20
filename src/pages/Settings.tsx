@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { Aquarium, Parameter, Salt } from '../types'
 import { fmtNum } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
 import { pushSupported, urlBase64ToUint8Array } from '../lib/push'
+import type { Aquarium, Parameter, Salt } from '../types'
 
 export default function Settings() {
   const { selectedId, aquariums, reload, select } = useAquarium()
@@ -14,7 +14,9 @@ export default function Settings() {
   const [volume, setVolume] = useState('')
   const [saltId, setSaltId] = useState<string>('')
   const [reminderDays, setReminderDays] = useState('7')
-  const [corridors, setCorridors] = useState<Record<string, { min: string; max: string; amin: string; amax: string }>>({})
+  const [corridors, setCorridors] = useState<Record<string, { min: string; max: string; amin: string; amax: string }>>(
+    {}
+  )
   const [newName, setNewName] = useState('')
   const [newVolume, setNewVolume] = useState('100')
   const [saltBrand, setSaltBrand] = useState('')
@@ -39,7 +41,7 @@ export default function Settings() {
   const [pushHint, setPushHint] = useState('')
   const [pushBusy, setPushBusy] = useState(false)
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const [aq, ps, sl] = await Promise.all([api.aquariums(), api.parameters(selectedId), api.salts()])
@@ -56,7 +58,7 @@ export default function Settings() {
           min: p.corridor_min != null ? String(p.corridor_min) : '',
           max: p.corridor_max != null ? String(p.corridor_max) : '',
           amin: p.acceptable_min != null ? String(p.acceptable_min) : '',
-          amax: p.acceptable_max != null ? String(p.acceptable_max) : '',
+          amax: p.acceptable_max != null ? String(p.acceptable_max) : ''
         }
       }
       setCorridors(c)
@@ -64,10 +66,35 @@ export default function Settings() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
-  useEffect(() => { load() }, [selectedId])
-  useEffect(() => { refreshPush() }, [])
+  const refreshPush = useCallback(async () => {
+    if (!pushSupported()) return
+    setPushReady(true)
+    const reg = await navigator.serviceWorker.getRegistration()
+    if (!reg) {
+      setPushHint('Service Worker noch nicht aktiv – Push geht nur im Produktions-Build (npm run build && npm start).')
+      return
+    }
+    const sub = await reg.pushManager.getSubscription()
+    if (!sub) return
+    setPushEndpoint(sub.endpoint)
+    setPushEnabled(true)
+    try {
+      const res = await api.pushTopics(sub.endpoint)
+      if (res.topics)
+        setPushTopics({ measurements: res.topics.includes('measurements'), todos: res.topics.includes('todos') })
+    } catch {
+      // Subscription serverseitig unbekannt – wird beim nächsten Aktivieren neu gespeichert.
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+  useEffect(() => {
+    refreshPush()
+  }, [refreshPush])
 
   function flash(msg: string) {
     setSavedHint(msg)
@@ -83,7 +110,7 @@ export default function Settings() {
       name,
       volume_liters: Number(volume.replace(',', '.')) || 100,
       salt_id: saltId === '' ? null : Number(saltId),
-      reminder_days: Number(reminderDays) || 7,
+      reminder_days: Number(reminderDays) || 7
     })
     await reload()
     await load()
@@ -94,8 +121,10 @@ export default function Settings() {
     if (!selectedId) return
     const c = corridors[key]
     await api.updateCorridor(selectedId, key, {
-      corridor_min: num(c.min), corridor_max: num(c.max),
-      acceptable_min: num(c.amin), acceptable_max: num(c.amax),
+      corridor_min: num(c.min),
+      corridor_max: num(c.max),
+      acceptable_min: num(c.amin),
+      acceptable_max: num(c.amax)
     })
     await load()
     flash('Korridor gespeichert.')
@@ -104,7 +133,10 @@ export default function Settings() {
   async function createAquarium(e: React.FormEvent) {
     e.preventDefault()
     if (!newName.trim()) return
-    const aq = await api.createAquarium({ name: newName.trim(), volume_liters: Number(newVolume.replace(',', '.')) || 100 })
+    const aq = await api.createAquarium({
+      name: newName.trim(),
+      volume_liters: Number(newVolume.replace(',', '.')) || 100
+    })
     setNewName('')
     await reload()
     select(aq.id)
@@ -114,7 +146,11 @@ export default function Settings() {
   async function addSalt(e: React.FormEvent) {
     e.preventDefault()
     if (!saltBrand.trim() || !saltName.trim()) return
-    await api.createSalt({ brand: saltBrand.trim(), name: saltName.trim(), factor: saltFactor ? Number(saltFactor.replace(',', '.')) : undefined })
+    await api.createSalt({
+      brand: saltBrand.trim(),
+      name: saltName.trim(),
+      factor: saltFactor ? Number(saltFactor.replace(',', '.')) : undefined
+    })
     setSaltBrand('')
     setSaltName('')
     setSaltFactor('')
@@ -164,28 +200,10 @@ export default function Settings() {
     URL.revokeObjectURL(a.href)
   }
 
-  async function refreshPush() {
-    if (!pushSupported()) return
-    setPushReady(true)
-    const reg = await navigator.serviceWorker.getRegistration()
-    if (!reg) {
-      setPushHint('Service Worker noch nicht aktiv – Push geht nur im Produktions-Build (npm run build && npm start).')
-      return
-    }
-    const sub = await reg.pushManager.getSubscription()
-    if (!sub) return
-    setPushEndpoint(sub.endpoint)
-    setPushEnabled(true)
-    try {
-      const res = await api.pushTopics(sub.endpoint)
-      if (res.topics) setPushTopics({ measurements: res.topics.includes('measurements'), todos: res.topics.includes('todos') })
-    } catch {
-      // Subscription serverseitig unbekannt – wird beim nächsten Aktivieren neu gespeichert.
-    }
-  }
-
   function selectedPushTopics(topics = pushTopics) {
-    return Object.entries(topics).filter(([, on]) => on).map(([key]) => key)
+    return Object.entries(topics)
+      .filter(([, on]) => on)
+      .map(([key]) => key)
   }
 
   async function togglePush(on: boolean) {
@@ -223,17 +241,21 @@ export default function Settings() {
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) as BufferSource,
+          applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) as BufferSource
         })
       }
       await api.pushSubscribe({
         subscription: sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } },
-        topics: selectedPushTopics(),
+        topics: selectedPushTopics()
       })
       setPushEndpoint(sub.endpoint)
       setPushEnabled(true)
       const test = await api.pushTest(sub.endpoint)
-      setPushHint(test.sent > 0 ? 'Aktiviert – Test-Benachrichtigung gesendet.' : 'Aktiviert, aber der Test konnte nicht zugestellt werden.')
+      setPushHint(
+        test.sent > 0
+          ? 'Aktiviert – Test-Benachrichtigung gesendet.'
+          : 'Aktiviert, aber der Test konnte nicht zugestellt werden.'
+      )
     } catch (err: any) {
       setPushHint(err.message || String(err))
     } finally {
@@ -268,7 +290,9 @@ export default function Settings() {
 
   const grouped = groupParams(params)
   const saltOptions = salts.map((s) => (
-    <option key={s.id} value={s.id}>{s.brand} · {s.name}</option>
+    <option key={s.id} value={s.id}>
+      {s.brand} · {s.name}
+    </option>
   ))
 
   return (
@@ -277,7 +301,14 @@ export default function Settings() {
       <div className="page-head">
         <div>
           <h1>Einstellungen</h1>
-          <div className="sub">Aquarium, Korridore, Salze und Daten {savedHint && <span className="badge ok" style={{ marginLeft: 8 }}>{savedHint}</span>}</div>
+          <div className="sub">
+            Aquarium, Korridore, Salze und Daten{' '}
+            {savedHint && (
+              <span className="badge ok" style={{ marginLeft: 8 }}>
+                {savedHint}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -286,28 +317,42 @@ export default function Settings() {
           <h2>Aquarium</h2>
           <div className="card-sub">Alle Daten werden pro Aquarium getrennt gespeichert.</div>
           <div className="field">
-            <label>Name</label>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="aquarium-name">Name</label>
+            <input id="aquarium-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="form-grid">
             <div className="field">
-              <label>Wasservolumen (Liter)</label>
-              <input className="input" value={volume} onChange={(e) => setVolume(e.target.value)} inputMode="decimal" />
+              <label htmlFor="aquarium-volume">Wasservolumen (Liter)</label>
+              <input
+                id="aquarium-volume"
+                className="input"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                inputMode="decimal"
+              />
               <span className="hint">Netto-Volumen – Basis für Dosier- und Salzberechnungen.</span>
             </div>
             <div className="field">
-              <label>Mess-Erinnerung (Tage)</label>
-              <input className="input" value={reminderDays} onChange={(e) => setReminderDays(e.target.value)} inputMode="numeric" />
+              <label htmlFor="aquarium-reminder">Mess-Erinnerung (Tage)</label>
+              <input
+                id="aquarium-reminder"
+                className="input"
+                value={reminderDays}
+                onChange={(e) => setReminderDays(e.target.value)}
+                inputMode="numeric"
+              />
             </div>
           </div>
           <div className="field">
-            <label>Verwendetes Salz</label>
-            <select className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
+            <label htmlFor="aquarium-salt">Verwendetes Salz</label>
+            <select id="aquarium-salt" className="input" value={saltId} onChange={(e) => setSaltId(e.target.value)}>
               <option value="">– kein Salz hinterlegt –</option>
               {saltOptions}
             </select>
           </div>
-          <button className="btn primary" type="submit">Speichern</button>
+          <button className="btn primary" type="submit">
+            Speichern
+          </button>
           {aquariums.length > 1 && (
             <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
               {aquariums.length} Aquarien vorhanden – oben in der Kopfzeile umschaltbar.
@@ -319,14 +364,28 @@ export default function Settings() {
           <h2>Weiteres Aquarium</h2>
           <div className="card-sub">Mehrere Becken laufen getrennt nebeneinander.</div>
           <div className="field">
-            <label>Name</label>
-            <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="z. B. Nano 30 L" />
+            <label htmlFor="new-aquarium-name">Name</label>
+            <input
+              id="new-aquarium-name"
+              className="input"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="z. B. Nano 30 L"
+            />
           </div>
           <div className="field">
-            <label>Wasservolumen (Liter)</label>
-            <input className="input" value={newVolume} onChange={(e) => setNewVolume(e.target.value)} inputMode="decimal" />
+            <label htmlFor="new-aquarium-volume">Wasservolumen (Liter)</label>
+            <input
+              id="new-aquarium-volume"
+              className="input"
+              value={newVolume}
+              onChange={(e) => setNewVolume(e.target.value)}
+              inputMode="decimal"
+            />
           </div>
-          <button className="btn" type="submit">Aquarium anlegen</button>
+          <button className="btn" type="submit">
+            Aquarium anlegen
+          </button>
         </form>
 
         <div className="card">
@@ -334,35 +393,65 @@ export default function Settings() {
           <div className="card-sub">Gilt für dieses Gerät – z. B. die installierte App auf dem Handy.</div>
           {!pushReady && (
             <p className="muted" style={{ fontSize: 13 }}>
-              Push wird hier nicht unterstützt: Der Browser braucht HTTPS (Reverse Proxy) und muss Benachrichtigungen erlauben.
+              Push wird hier nicht unterstützt: Der Browser braucht HTTPS (Reverse Proxy) und muss Benachrichtigungen
+              erlauben.
             </p>
           )}
           {pushReady && (
             <>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input type="checkbox" checked={pushEnabled} disabled={pushBusy} onChange={(e) => togglePush(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={pushEnabled}
+                  disabled={pushBusy}
+                  onChange={(e) => togglePush(e.target.checked)}
+                />
                 Benachrichtigungen aktivieren
-                {!pushEnabled && <span className="muted" style={{ fontSize: 12 }}>(sendet sofort einen Test)</span>}
+                {!pushEnabled && (
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    (sendet sofort einen Test)
+                  </span>
+                )}
               </label>
               {pushEnabled && (
                 <>
                   <div style={{ marginTop: 12 }}>
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
-                      <input type="checkbox" checked={!!pushTopics.measurements} onChange={(e) => togglePushTopic('measurements', e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={!!pushTopics.measurements}
+                        onChange={(e) => togglePushTopic('measurements', e.target.checked)}
+                      />
                       Mess-Erinnerungen, wenn eine Messung fällig ist
                     </label>
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
-                      <input type="checkbox" checked={!!pushTopics.todos} onChange={(e) => togglePushTopic('todos', e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={!!pushTopics.todos}
+                        onChange={(e) => togglePushTopic('todos', e.target.checked)}
+                      />
                       Todos
-                      <span className="muted" style={{ fontSize: 12 }}>(vorbereitet – greift, sobald es Todos gibt)</span>
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        (vorbereitet – greift, sobald es Todos gibt)
+                      </span>
                     </label>
                   </div>
-                  <button className="btn small" type="button" style={{ marginTop: 12 }} onClick={sendPushTest} disabled={pushBusy}>
+                  <button
+                    className="btn small"
+                    type="button"
+                    style={{ marginTop: 12 }}
+                    onClick={sendPushTest}
+                    disabled={pushBusy}
+                  >
                     Test senden
                   </button>
                 </>
               )}
-              {pushHint && <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>{pushHint}</p>}
+              {pushHint && (
+                <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+                  {pushHint}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -370,12 +459,21 @@ export default function Settings() {
         <div className="card" style={{ gridColumn: '1 / -1' }}>
           <h2>Korridor pro Messwert</h2>
           <div className="card-sub">
-            Grün = guter Bereich (Korridor), gelb = akzeptabler Bereich. Vorgaben folgen dem Fauna-Marin-Werte-Check, wo vorhanden – frei anpassbar.
+            Grün = guter Bereich (Korridor), gelb = akzeptabler Bereich. Vorgaben folgen dem Fauna-Marin-Werte-Check, wo
+            vorhanden – frei anpassbar.
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead>
-                <tr><th>Parameter</th><th>Einheit</th><th>Min (akzeptabel)</th><th>Min (Korridor)</th><th>Max (Korridor)</th><th>Max (akzeptabel)</th><th /></tr>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Einheit</th>
+                  <th>Min (akzeptabel)</th>
+                  <th>Min (Korridor)</th>
+                  <th>Max (Korridor)</th>
+                  <th>Max (akzeptabel)</th>
+                  <th />
+                </tr>
               </thead>
               <tbody>
                 {GROUP_ORDER.flatMap((g) => {
@@ -383,24 +481,39 @@ export default function Settings() {
                   if (list.length === 0) return []
                   return [
                     <tr key={'g-' + g.id}>
-                      <td colSpan={7} style={{ color: 'var(--primary)', fontWeight: 600, paddingTop: 16 }}>{g.label}</td>
+                      <td colSpan={7} style={{ color: 'var(--primary)', fontWeight: 600, paddingTop: 16 }}>
+                        {g.label}
+                      </td>
                     </tr>,
                     ...list.map((p) => (
                       <tr key={p.key}>
-                        <td>{p.short} · {p.label}</td>
+                        <td>
+                          {p.short} · {p.label}
+                        </td>
                         <td className="muted">{p.unit || '–'}</td>
                         {(['amin', 'min', 'max', 'amax'] as const).map((field) => (
                           <td key={field}>
                             <input
-                              className="input" style={{ width: 92 }} inputMode="decimal"
+                              className="input"
+                              style={{ width: 92 }}
+                              inputMode="decimal"
                               value={corridors[p.key]?.[field] ?? ''}
-                              onChange={(e) => setCorridors({ ...corridors, [p.key]: { ...corridors[p.key], [field]: e.target.value } })}
+                              onChange={(e) =>
+                                setCorridors({
+                                  ...corridors,
+                                  [p.key]: { ...corridors[p.key], [field]: e.target.value }
+                                })
+                              }
                             />
                           </td>
                         ))}
-                        <td className="num"><button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>Speichern</button></td>
+                        <td className="num">
+                          <button className="btn small" type="button" onClick={() => saveCorridor(p.key)}>
+                            Speichern
+                          </button>
+                        </td>
                       </tr>
-                    )),
+                    ))
                   ]
                 })}
               </tbody>
@@ -410,47 +523,85 @@ export default function Settings() {
 
         <form className="card" onSubmit={addSalt}>
           <h2>Salze</h2>
-          <div className="card-sub">Auswahl für den Salzrechner – Faktor: Gramm Salz je Liter und psu (Standard 1,1143).</div>
+          <div className="card-sub">
+            Auswahl für den Salzrechner – Faktor: Gramm Salz je Liter und psu (Standard 1,1143).
+          </div>
           <div className="form-grid">
             <div className="field">
-              <label>Marke</label>
-              <input className="input" value={saltBrand} onChange={(e) => setSaltBrand(e.target.value)} placeholder="z. B. Tropic Marin" />
+              <label htmlFor="salt-brand">Marke</label>
+              <input
+                id="salt-brand"
+                className="input"
+                value={saltBrand}
+                onChange={(e) => setSaltBrand(e.target.value)}
+                placeholder="z. B. Tropic Marin"
+              />
             </div>
             <div className="field">
-              <label>Produkt</label>
-              <input className="input" value={saltName} onChange={(e) => setSaltName(e.target.value)} placeholder="z. B. Pro Reef" />
+              <label htmlFor="salt-name">Produkt</label>
+              <input
+                id="salt-name"
+                className="input"
+                value={saltName}
+                onChange={(e) => setSaltName(e.target.value)}
+                placeholder="z. B. Pro Reef"
+              />
             </div>
             <div className="field">
-              <label>Faktor (g/l/psu)</label>
-              <input className="input" value={saltFactor} onChange={(e) => setSaltFactor(e.target.value)} placeholder="1,1143" inputMode="decimal" />
+              <label htmlFor="salt-factor">Faktor (g/l/psu)</label>
+              <input
+                id="salt-factor"
+                className="input"
+                value={saltFactor}
+                onChange={(e) => setSaltFactor(e.target.value)}
+                placeholder="1,1143"
+                inputMode="decimal"
+              />
             </div>
           </div>
-          <button className="btn" type="submit">Salz hinzufügen</button>
+          <button className="btn" type="submit">
+            Salz hinzufügen
+          </button>
           <div className="table-scroll">
-          <table className="tbl" style={{ marginTop: 12 }}>
-            <tbody>
-              {salts.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.brand} · {s.name}</td>
-                  <td className="muted num">{fmtNum(s.factor, 4)} g/l/psu</td>
-                  <td className="num"><button className="btn ghost small danger" type="button" onClick={() => removeSalt(s.id)}>Löschen</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <table className="tbl" style={{ marginTop: 12 }}>
+              <tbody>
+                {salts.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      {s.brand} · {s.name}
+                    </td>
+                    <td className="muted num">{fmtNum(s.factor, 4)} g/l/psu</td>
+                    <td className="num">
+                      <button className="btn ghost small danger" type="button" onClick={() => removeSalt(s.id)}>
+                        Löschen
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </form>
 
         <div className="card" style={{ gridColumn: '1 / -1' }}>
           <h2>Aqua-Calculator-Import</h2>
-          <div className="card-sub">CSV-Export deines bisherigen Aqua Calculators einlesen – erst Vorschau, dann Import in das aktuelle Aquarium.</div>
+          <div className="card-sub">
+            CSV-Export deines bisherigen Aqua Calculators einlesen – erst Vorschau, dann Import in das aktuelle
+            Aquarium.
+          </div>
           <input type="file" accept=".csv,text/csv" onChange={onCsvFile} />
           {csvPreview && (
             <>
               <p className="muted" style={{ fontSize: 13 }}>
                 {csvPreview.aquariumLabel && <>{csvPreview.aquariumLabel} · </>}
                 {csvPreview.rows} Messzeilen · {csvPreview.values} Werte
-                {csvPreview.first && csvPreview.last && <> · {new Date(csvPreview.first).toLocaleDateString('de-DE')} – {new Date(csvPreview.last).toLocaleDateString('de-DE')}</>}
+                {csvPreview.first && csvPreview.last && (
+                  <>
+                    {' '}
+                    · {new Date(csvPreview.first).toLocaleDateString('de-DE')} –{' '}
+                    {new Date(csvPreview.last).toLocaleDateString('de-DE')}
+                  </>
+                )}
               </p>
               <div className="chips">
                 {Object.entries(csvPreview.perParameter).map(([key, v]) => (
@@ -460,18 +611,37 @@ export default function Settings() {
                 ))}
               </div>
               <div className="row" style={{ marginTop: 12 }}>
-                <button className="btn primary" onClick={doCsvImport} type="button">Importieren</button>
-                <button className="btn ghost" onClick={() => { setCsvPreview(null); setCsvText('') }} type="button">Verwerfen</button>
+                <button className="btn primary" onClick={doCsvImport} type="button">
+                  Importieren
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    setCsvPreview(null)
+                    setCsvText('')
+                  }}
+                >
+                  Verwerfen
+                </button>
               </div>
             </>
           )}
-          {csvResult && <div className="callout ok" style={{ marginTop: 12 }}>{csvResult}</div>}
+          {csvResult && (
+            <div className="callout ok" style={{ marginTop: 12 }}>
+              {csvResult}
+            </div>
+          )}
         </div>
 
         <div className="card">
           <h2>Daten</h2>
-          <div className="card-sub">Export als JSON – Messungen, Dosierung und Einstellungen des aktuellen Aquariums.</div>
-          <button className="btn" onClick={exportData} type="button">Exportieren</button>
+          <div className="card-sub">
+            Export als JSON – Messungen, Dosierung und Einstellungen des aktuellen Aquariums.
+          </div>
+          <button className="btn" onClick={exportData} type="button">
+            Exportieren
+          </button>
         </div>
       </div>
     </>

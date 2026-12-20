@@ -6,7 +6,7 @@ name: Container
 # workflow_dispatch dient zum Testen ohne neues Release: gh workflow run publish.yml -f tag=debug
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:

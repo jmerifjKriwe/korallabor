@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { LabParse, Parameter } from '../types'
 import { fmtNum, toLocalInput } from '../lib/format'
-import { GROUP_ORDER, corridorText, groupParams, psuHint } from '../lib/groups'
+import { corridorText, GROUP_ORDER, groupParams, psuHint } from '../lib/groups'
+import type { LabParse, Parameter } from '../types'
 
 export default function MeasurementForm() {
   const { selectedId } = useAquarium()
@@ -20,12 +20,23 @@ export default function MeasurementForm() {
   const [sampleNr, setSampleNr] = useState('')
   const [labText, setLabText] = useState('')
   const [parsed, setParsed] = useState<LabParse | null>(null)
-  const [shareMeta, setShareMeta] = useState<{ kind: 'reef_icp' | 'osmosis'; title: string; sampleId: string | null; location: string | null; volumeLiters: number | null; measuredAt: string | null; analysisDate: string | null } | null>(null)
+  const [shareMeta, setShareMeta] = useState<{
+    kind: 'reef_icp' | 'osmosis'
+    title: string
+    sampleId: string | null
+    location: string | null
+    volumeLiters: number | null
+    measuredAt: string | null
+    analysisDate: string | null
+  } | null>(null)
   const [importing, setImporting] = useState(false)
 
   useEffect(() => {
     if (!selectedId) return
-    api.parameters(selectedId).then(setParams).catch((e) => setError(e.message))
+    api
+      .parameters(selectedId)
+      .then(setParams)
+      .catch((e) => setError(e.message))
   }, [selectedId])
 
   const metaFor = (key: string) => params.find((p) => p.key === key)
@@ -44,7 +55,11 @@ export default function MeasurementForm() {
     }
     setSaving(true)
     try {
-      await api.addMeasurement(selectedId, { measured_at: new Date(at).toISOString(), note: note || undefined, entries })
+      await api.addMeasurement(selectedId, {
+        measured_at: new Date(at).toISOString(),
+        note: note || undefined,
+        entries
+      })
       navigate('/messungen')
     } catch (e: any) {
       setError(e.message)
@@ -96,8 +111,12 @@ export default function MeasurementForm() {
           <div className="sub">manuell eintragen oder eine Laboranalyse importieren</div>
         </div>
         <div className="seg">
-          <button className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>Manuell</button>
-          <button className={mode === 'lab' ? 'on' : ''} onClick={() => setMode('lab')}>Labor-Import</button>
+          <button type="button" className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>
+            Manuell
+          </button>
+          <button type="button" className={mode === 'lab' ? 'on' : ''} onClick={() => setMode('lab')}>
+            Labor-Import
+          </button>
         </div>
       </div>
 
@@ -110,7 +129,10 @@ export default function MeasurementForm() {
               <div className="form-grid">
                 {list.map((p) => (
                   <div className="field" key={p.key}>
-                    <label htmlFor={'v-' + p.key}>{p.label}{p.unit ? ` (${p.unit})` : ''}</label>
+                    <label htmlFor={'v-' + p.key}>
+                      {p.label}
+                      {p.unit ? ` (${p.unit})` : ''}
+                    </label>
                     <input
                       id={'v-' + p.key}
                       className="input"
@@ -127,26 +149,49 @@ export default function MeasurementForm() {
             if (g.id === 'sonstige') {
               return (
                 <details key={g.id} className="fold" style={{ marginBottom: 12 }}>
-                  <summary>{g.label} ({list.length})</summary>
+                  <summary>
+                    {g.label} ({list.length})
+                  </summary>
                   {grid}
                 </details>
               )
             }
-            return <div key={g.id}><h3>{g.label}</h3>{grid}</div>
+            return (
+              <div key={g.id}>
+                <h3>{g.label}</h3>
+                {grid}
+              </div>
+            )
           })}
           <div className="form-grid">
             <div className="field">
               <label htmlFor="at">Zeitpunkt</label>
-              <input id="at" className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+              <input
+                id="at"
+                className="input"
+                type="datetime-local"
+                value={at}
+                onChange={(e) => setAt(e.target.value)}
+              />
             </div>
             <div className="field">
               <label htmlFor="note">Notiz (optional)</label>
-              <input id="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="z. B. nach Wasserwechsel" />
+              <input
+                id="note"
+                className="input"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="z. B. nach Wasserwechsel"
+              />
             </div>
           </div>
           <div className="row">
-            <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Speichere …' : 'Speichern'}</button>
-            <button type="button" className="btn ghost" onClick={() => navigate(-1)}>Abbrechen</button>
+            <button type="submit" className="btn primary" disabled={saving}>
+              {saving ? 'Speichere …' : 'Speichern'}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
+              Abbrechen
+            </button>
           </div>
         </form>
       )}
@@ -155,58 +200,101 @@ export default function MeasurementForm() {
         <div className="card" style={{ maxWidth: 820 }}>
           <h2>Laboranalyse importieren</h2>
           <div className="callout" style={{ marginBottom: 14 }}>
-            Gib deine Proben-Nummer ein – die App lädt die öffentliche Share-Seite deiner Analyse
-            ({'lab.faunamarin.de/de/share/analysis/<nr>'}) und liest alle Werte aus. Alternativ kannst du den
+            Gib deine Proben-Nummer ein – die App lädt die öffentliche Share-Seite deiner Analyse (
+            {'lab.faunamarin.de/de/share/analysis/<nr>'}) und liest alle Werte aus. Alternativ kannst du den
             Analyse-Text aus deinem Bericht einfügen (Zeilen wie <em>„Ca 432 mg/l"</em>).
           </div>
           <div className="form-grid">
             <div className="field">
-              <label>Proben-Nummer (optional)</label>
-              <input className="input" value={sampleNr} onChange={(e) => setSampleNr(e.target.value)} placeholder="z. B. 306600" />
+              <label htmlFor="sample-nr">Proben-Nummer (optional)</label>
+              <input
+                id="sample-nr"
+                className="input"
+                value={sampleNr}
+                onChange={(e) => setSampleNr(e.target.value)}
+                placeholder="z. B. 306600"
+              />
             </div>
             <div className="field">
-              <label>Zeitpunkt der Probe</label>
-              <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+              <label htmlFor="lab-at">Zeitpunkt der Probe</label>
+              <input
+                id="lab-at"
+                className="input"
+                type="datetime-local"
+                value={at}
+                onChange={(e) => setAt(e.target.value)}
+              />
             </div>
           </div>
           <div className="field">
-            <label>Analyse-Text</label>
+            <label htmlFor="lab-text">Analyse-Text</label>
             <textarea
-              className="input" rows={10} value={labText} onChange={(e) => { setLabText(e.target.value); setParsed(null) }}
+              id="lab-text"
+              className="input"
+              rows={10}
+              value={labText}
+              onChange={(e) => {
+                setLabText(e.target.value)
+                setParsed(null)
+              }}
               placeholder={'KH 7,4 °dKH\nCalcium 432 mg/l\nBa 14 µg/l\nZn 0,004 mg/l'}
             />
           </div>
           <div className="row" style={{ marginBottom: 14 }}>
-            <button className="btn" onClick={checkLab} disabled={!labText.trim() && !sampleNr.trim()}>Prüfen</button>
-            <button className="btn primary" onClick={importLab} disabled={!parsed || parsed.entries.length === 0 || importing}>
+            <button type="button" className="btn" onClick={checkLab} disabled={!labText.trim() && !sampleNr.trim()}>
+              Prüfen
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={importLab}
+              disabled={!parsed || parsed.entries.length === 0 || importing}
+            >
               {importing ? 'Importiere …' : `Importieren (${parsed?.entries.length ?? 0} Werte)`}
             </button>
-            <button className="btn ghost" onClick={() => navigate(-1)}>Abbrechen</button>
+            <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
+              Abbrechen
+            </button>
           </div>
           {parsed && (
             <>
               {shareMeta && (
                 <p className="muted" style={{ fontSize: 12 }}>
-                  <span className={'badge ' + (shareMeta.kind === 'osmosis' ? 'low' : 'info')} style={{ marginRight: 8 }}>
+                  <span
+                    className={'badge ' + (shareMeta.kind === 'osmosis' ? 'low' : 'info')}
+                    style={{ marginRight: 8 }}
+                  >
                     {shareMeta.kind === 'osmosis' ? 'Osmosewasser-Analyse' : 'Reef-ICP-Analyse'}
                   </span>
                   Proben-ID {shareMeta.sampleId ?? '–'}
                   {shareMeta.location ? ` · ${shareMeta.location}` : ''}
                   {shareMeta.volumeLiters ? ` · ${shareMeta.volumeLiters} l` : ''}
-                  {shareMeta.measuredAt ? ` · Entnahme ${new Date(shareMeta.measuredAt).toLocaleDateString('de-DE')}` : ''}
+                  {shareMeta.measuredAt
+                    ? ` · Entnahme ${new Date(shareMeta.measuredAt).toLocaleDateString('de-DE')}`
+                    : ''}
                 </p>
               )}
-              {parsed.entries.length === 0 && <div className="callout high">Keine bekannten Messwerte erkannt – prüfe das Format des Textes.</div>}
+              {parsed.entries.length === 0 && (
+                <div className="callout high">Keine bekannten Messwerte erkannt – prüfe das Format des Textes.</div>
+              )}
               {parsed.entries.length > 0 && (
                 <table className="tbl">
-                  <thead><tr><th>Parameter</th><th className="num">Wert</th><th>Hinweis</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Parameter</th>
+                      <th className="num">Wert</th>
+                      <th>Hinweis</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {parsed.entries.map((e) => {
                       const meta = metaFor(e.parameter_key)
                       return (
                         <tr key={e.parameter_key}>
                           <td>{meta ? `${meta.short} · ${meta.label}` : e.parameter_key}</td>
-                          <td className="num">{fmtNum(e.value)} {meta?.unit}</td>
+                          <td className="num">
+                            {fmtNum(e.value)} {meta?.unit}
+                          </td>
                           <td className="muted">{e.belowLimit ? 'unter Nachweisgrenze' : ''}</td>
                         </tr>
                       )

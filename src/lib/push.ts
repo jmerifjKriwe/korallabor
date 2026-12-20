@@ -16,5 +16,5 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array {
 
 export const PUSH_TOPIC_LABELS: Record<string, string> = {
   measurements: 'Mess-Erinnerungen',
-  todos: 'Todos',
+  todos: 'Todos'
 }

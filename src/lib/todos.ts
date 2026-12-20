@@ -5,7 +5,7 @@ export const rhythmLabel: Record<TodoRhythm, string> = {
   daily: 'täglich',
   weekly: 'wöchentlich',
   biweekly: '2-wöchentlich',
-  monthly: 'monatlich',
+  monthly: 'monatlich'
 }
 
 // z. B. "ab Erledigung", "fester Termin · sonntags", "fester Termin · 1. des Monats"

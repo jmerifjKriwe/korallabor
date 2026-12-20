@@ -49,8 +49,9 @@ export function nextFixedDue(anchor, rhythm, today) {
 }
 
 export function completeTodo(todo, today) {
-  const next_due_at = todo.mode === 'fixed' && todo.anchor_at
-    ? nextFixedDue(todo.anchor_at, todo.rhythm, today)
-    : addInterval(today, todo.rhythm)
+  const next_due_at =
+    todo.mode === 'fixed' && todo.anchor_at
+      ? nextFixedDue(todo.anchor_at, todo.rhythm, today)
+      : addInterval(today, todo.rhythm)
   return { next_due_at, last_done_at: today }
 }

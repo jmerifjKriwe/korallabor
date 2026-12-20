@@ -1,6 +1,6 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addInterval, nextFixedDue, todoStatus, daysUntil, completeTodo } from './todos.js'
+import test from 'node:test'
+import { addInterval, completeTodo, daysUntil, nextFixedDue, todoStatus } from './todos.js'
 
 test('addInterval rechnet Tage für täglich, wöchentlich, 2-wöchentlich', () => {
   assert.equal(addInterval('2026-12-19', 'daily'), '2026-12-20')

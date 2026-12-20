@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Bar, BarChart, ResponsiveContainer } from 'recharts'
 import { useAquarium } from '../App'
 import { api } from '../api'
-import type { DosingProduct, Overview, Parameter, Suggestion } from '../types'
 import { fmtDate, fmtNum, fmtPause } from '../lib/format'
 import { PRODUCT_PRESETS, presetFormState } from '../lib/productPresets'
-import { Bar, BarChart, ResponsiveContainer } from 'recharts'
+import type { DosingProduct, Overview, Parameter, Suggestion } from '../types'
 
 function History({ data }: { data: { day: string; ml: number }[] }) {
   return (
@@ -27,7 +27,10 @@ export function r2rEffect(key: string, volume: number): number {
 }
 
 function LinkEditor({
-  params, volume, links, setLinks,
+  params,
+  volume,
+  links,
+  setLinks
 }: {
   params: Parameter[]
   volume: number
@@ -45,9 +48,14 @@ function LinkEditor({
   return (
     <div className="field">
       <div className="row" style={{ marginBottom: 6 }}>
-        <label style={{ margin: 0 }}>Verknüpfte Messwerte &amp; Wirkung je ml</label>
+        <span style={{ margin: 0 }}>Verknüpfte Messwerte &amp; Wirkung je ml</span>
         <span className="spacer" />
-        <button type="button" className="btn small" onClick={applyR2R} title="Wirkung nach dem Fauna-Marin-Rechner für dieses Beckenvolumen einsetzen">
+        <button
+          type="button"
+          className="btn small"
+          onClick={applyR2R}
+          title="Wirkung nach dem Fauna-Marin-Rechner für dieses Beckenvolumen einsetzen"
+        >
           Ready2Reef-Werte einsetzen
         </button>
       </div>
@@ -56,14 +64,27 @@ function LinkEditor({
         return (
           <div className="row" key={x.key} style={{ marginBottom: 6 }}>
             <label className="row" style={{ gap: 6, width: 190 }}>
-              <input type="checkbox" checked={st.on} onChange={(e) => setLinks({ ...links, [x.key]: { ...st, on: e.target.checked } })} />
+              <input
+                type="checkbox"
+                checked={st.on}
+                onChange={(e) => setLinks({ ...links, [x.key]: { ...st, on: e.target.checked } })}
+              />
               {x.short} · {x.label}
             </label>
             <input
-              className="input" style={{ width: 120 }} placeholder={`${x.unit}/ml`} value={st.effect} disabled={!st.on}
-              onChange={(e) => setLinks({ ...links, [x.key]: { ...st, effect: e.target.value } })} inputMode="decimal"
+              className="input"
+              style={{ width: 120 }}
+              placeholder={`${x.unit}/ml`}
+              value={st.effect}
+              disabled={!st.on}
+              onChange={(e) => setLinks({ ...links, [x.key]: { ...st, effect: e.target.value } })}
+              inputMode="decimal"
             />
-            {st.on && st.effect && <span className="muted" style={{ fontSize: 11 }}>{x.unit} je ml</span>}
+            {st.on && st.effect && (
+              <span className="muted" style={{ fontSize: 11 }}>
+                {x.unit} je ml
+              </span>
+            )}
           </div>
         )
       })}
@@ -71,15 +92,35 @@ function LinkEditor({
   )
 }
 
-function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply }: { p: DosingProduct; params: Parameter[]; today: string; volume: number; onChanged: () => void; suggestions: Suggestion[]; onApply: (s: Suggestion) => void }) {
+function ProductCard({
+  p,
+  params,
+  today,
+  volume,
+  onChanged,
+  suggestions,
+  onApply
+}: {
+  p: DosingProduct
+  params: Parameter[]
+  today: string
+  volume: number
+  onChanged: () => void
+  suggestions: Suggestion[]
+  onApply: (s: Suggestion) => void
+}) {
   const [amount, setAmount] = useState(String(p.daily_target_ml || 1))
   const [editing, setEditing] = useState(false)
   const [dosing, setDosing] = useState(false)
   const [justDosed, setJustDosed] = useState('')
-  useEffect(() => { setAmount(String(p.daily_target_ml || 1)) }, [p.daily_target_ml])
+  useEffect(() => {
+    setAmount(String(p.daily_target_ml || 1))
+  }, [p.daily_target_ml])
   const [name, setName] = useState(p.name)
   const [target, setTarget] = useState(String(p.daily_target_ml))
-  const [pausedUntil, setPausedUntil] = useState(p.paused_until && p.paused_until.length > 10 ? p.paused_until.slice(0, 16) : '')
+  const [pausedUntil, setPausedUntil] = useState(
+    p.paused_until && p.paused_until.length > 10 ? p.paused_until.slice(0, 16) : ''
+  )
   const [dosesPerDay, setDosesPerDay] = useState(String(p.doses_per_day || 1))
   const [links, setLinks] = useState<Record<string, { on: boolean; effect: string }>>(() => {
     const map: Record<string, { on: boolean; effect: string }> = {}
@@ -125,8 +166,12 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
       name,
       daily_target_ml: Number(target.replace(',', '.')) || 0,
       doses_per_day: Math.max(1, Number(dosesPerDay) || 1),
-      paused_until: pausedUntil ? (pausedUntil.length === 16 ? new Date(pausedUntil).toISOString() : pausedUntil) : null,
-      links: linkArr,
+      paused_until: pausedUntil
+        ? pausedUntil.length === 16
+          ? new Date(pausedUntil).toISOString()
+          : pausedUntil
+        : null,
+      links: linkArr
     })
     setEditing(false)
     onChanged()
@@ -142,35 +187,51 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
     <div className="card dosing-card">
       <div className="row">
         <h2 style={{ margin: 0 }}>{p.name}</h2>
-        {p.kind === 'additional'
-          ? <span className="badge">zusätzlich</span>
-          : <span className="badge info">verknüpft</span>}
+        {p.kind === 'additional' ? (
+          <span className="badge">zusätzlich</span>
+        ) : (
+          <span className="badge info">verknüpft</span>
+        )}
         {paused && <span className="badge low">pausiert bis {fmtPause(p.paused_until!)}</span>}
         <span className="spacer" />
         <span className="muted mono" style={{ fontSize: 12 }}>
-          {p.daily_target_ml > 0 ? `${fmtNum(p.todayMl, 1)} / ${fmtNum(p.daily_target_ml, 1)} ml heute` : `${fmtNum(p.todayMl, 1)} ml heute`}
+          {p.daily_target_ml > 0
+            ? `${fmtNum(p.todayMl, 1)} / ${fmtNum(p.daily_target_ml, 1)} ml heute`
+            : `${fmtNum(p.todayMl, 1)} ml heute`}
         </span>
       </div>
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-        {fmtNum(p.daily_target_ml, 1)} ml/Tag · {p.doses_per_day || 1}× täglich · Einzeldosis {fmtNum(p.perDose ?? p.daily_target_ml, 2)} ml
+        {fmtNum(p.daily_target_ml, 1)} ml/Tag · {p.doses_per_day || 1}× täglich · Einzeldosis{' '}
+        {fmtNum(p.perDose ?? p.daily_target_ml, 2)} ml
       </div>
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="segmented small" role="group" aria-label="Manuell oder automatisch">
-          <button type="button" aria-pressed={!p.auto_plan} onClick={() => setMode(0)}>Manuell</button>
-          <button type="button" aria-pressed={!!p.auto_plan} onClick={() => setMode(1)}>Automatisch</button>
-        </div>
+        <fieldset className="segmented small" aria-label="Manuell oder automatisch">
+          <button type="button" aria-pressed={!p.auto_plan} onClick={() => setMode(0)}>
+            Manuell
+          </button>
+          <button type="button" aria-pressed={!!p.auto_plan} onClick={() => setMode(1)}>
+            Automatisch
+          </button>
+        </fieldset>
         <span className="muted" style={{ fontSize: 11 }}>
-          {p.auto_plan ? 'Der Plan bucht fällige Dosen selbst ins Log.' : 'Einträge nur bei Klick auf „Dosis erfassen“.'}
+          {p.auto_plan
+            ? 'Der Plan bucht fällige Dosen selbst ins Log.'
+            : 'Einträge nur bei Klick auf „Dosis erfassen“.'}
         </span>
       </div>
 
       <div className="links">
         {p.links.map((l) => (
           <span key={l.parameter_key} className="badge info">
-            {metaFor(l.parameter_key)?.short ?? l.parameter_key} · {fmtNum(l.effect_per_ml, 3)} {metaFor(l.parameter_key)?.unit}/ml
+            {metaFor(l.parameter_key)?.short ?? l.parameter_key} · {fmtNum(l.effect_per_ml, 3)}{' '}
+            {metaFor(l.parameter_key)?.unit}/ml
           </span>
         ))}
-        {p.links.length === 0 && <span className="muted" style={{ fontSize: 12 }}>keinem Messwert zugeordnet</span>}
+        {p.links.length === 0 && (
+          <span className="muted" style={{ fontSize: 12 }}>
+            keinem Messwert zugeordnet
+          </span>
+        )}
       </div>
 
       {p.daily_target_ml > maxDaily && (
@@ -182,41 +243,81 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
       {suggestions.map((s) => (
         <div key={s.parameterKey} className={'callout ' + s.severity} style={{ marginBottom: 8 }}>
           <div className="row" style={{ marginBottom: 2 }}>
-            <span style={{ fontWeight: 700 }}>{s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}</span>
+            <span style={{ fontWeight: 700 }}>
+              {s.parameterLabel}: {s.severity === 'high' ? 'zu hoch' : 'zu niedrig'}
+            </span>
             <span className="spacer" />
             {s.applied && <span className="badge ok">bereits übernommen</span>}
           </div>
           <div style={{ fontSize: 13 }}>{s.message}</div>
           {!s.applied && (
-            <button className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>Übernehmen</button>
+            <button type="button" className="btn primary small" style={{ marginTop: 8 }} onClick={() => onApply(s)}>
+              Übernehmen
+            </button>
           )}
           {s.pauseDays > 0 && (
-            <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Die Pause gilt für die gesamte Komponente – auch für weitere enthaltene Wirkstoffe.</div>
+            <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
+              Die Pause gilt für die gesamte Komponente – auch für weitere enthaltene Wirkstoffe.
+            </div>
           )}
         </div>
       ))}
 
-      {p.daily_target_ml > 0 && <div className="progress"><span style={{ width: pct + '%' }} /></div>}
+      {p.daily_target_ml > 0 && (
+        <div className="progress">
+          <span style={{ width: pct + '%' }} />
+        </div>
+      )}
       <History data={p.history} />
 
       <div className="row" style={{ marginTop: 10 }}>
-        <input className="input" style={{ width: 90 }} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Menge in ml" />
-        <span className="muted" style={{ fontSize: 12 }}>ml</span>
-        <button className="btn small primary" onClick={dose} disabled={dosing}>{dosing ? 'Speichere …' : 'Dosis erfassen'}</button>
+        <input
+          className="input"
+          style={{ width: 90 }}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          inputMode="decimal"
+          aria-label="Menge in ml"
+        />
+        <span className="muted" style={{ fontSize: 12 }}>
+          ml
+        </span>
+        <button type="button" className="btn small primary" onClick={dose} disabled={dosing}>
+          {dosing ? 'Speichere …' : 'Dosis erfassen'}
+        </button>
         {justDosed && <span className="badge ok">{justDosed}</span>}
         <span className="spacer" />
-        <button className="btn ghost small" onClick={() => setEditing(!editing)}>{editing ? 'Schließen' : 'Wirkung & Menge'}</button>
+        <button type="button" className="btn ghost small" onClick={() => setEditing(!editing)}>
+          {editing ? 'Schließen' : 'Wirkung & Menge'}
+        </button>
       </div>
 
       {p.recentEntries && p.recentEntries.length > 0 && (
         <div style={{ marginTop: 10 }}>
-          <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>Letzte Dosen</div>
+          <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>
+            Letzte Dosen
+          </div>
           {p.recentEntries.map((e) => (
             <div className="kv" key={e.id}>
-              <span className="k">{new Date(e.dosed_at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="k">
+                {new Date(e.dosed_at).toLocaleString('de-DE', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </span>
               <span className="mono">
                 {fmtNum(e.amount_ml, 1)} ml
-                <button className="btn ghost small danger" style={{ marginLeft: 8, padding: '1px 6px' }} onClick={() => removeEntry(e.id)} aria-label="Eintrag löschen">✕</button>
+                <button
+                  type="button"
+                  className="btn ghost small danger"
+                  style={{ marginLeft: 8, padding: '1px 6px' }}
+                  onClick={() => removeEntry(e.id)}
+                  aria-label="Eintrag löschen"
+                >
+                  ✕
+                </button>
               </span>
             </div>
           ))}
@@ -227,27 +328,49 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
         <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
           <div className="form-grid">
             <div className="field">
-              <label>Name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor="dose-name">Name</label>
+              <input id="dose-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="field">
-              <label>Tagesmenge (ml)</label>
-              <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
+              <label htmlFor="dose-target">Tagesmenge (ml)</label>
+              <input
+                id="dose-target"
+                className="input"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                inputMode="decimal"
+              />
             </div>
             <div className="field">
-              <label>Pausiert bis</label>
-              <input className="input" type="datetime-local" value={pausedUntil} onChange={(e) => setPausedUntil(e.target.value)} />
+              <label htmlFor="dose-paused">Pausiert bis</label>
+              <input
+                id="dose-paused"
+                className="input"
+                type="datetime-local"
+                value={pausedUntil}
+                onChange={(e) => setPausedUntil(e.target.value)}
+              />
             </div>
             <div className="field">
-              <label>Dosen pro Tag</label>
-              <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
+              <label htmlFor="dose-count">Dosen pro Tag</label>
+              <input
+                id="dose-count"
+                className="input"
+                value={dosesPerDay}
+                onChange={(e) => setDosesPerDay(e.target.value)}
+                inputMode="numeric"
+              />
             </div>
           </div>
           <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />
           <div className="row">
-            <button className="btn primary small" onClick={save}>Speichern</button>
+            <button type="button" className="btn primary small" onClick={save}>
+              Speichern
+            </button>
             <span className="spacer" />
-            <button className="btn ghost small danger" onClick={remove}>Komponente löschen</button>
+            <button type="button" className="btn ghost small danger" onClick={remove}>
+              Komponente löschen
+            </button>
           </div>
         </div>
       )}
@@ -255,7 +378,17 @@ function ProductCard({ p, params, today, volume, onChanged, suggestions, onApply
   )
 }
 
-function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: number; params: Parameter[]; volume: number; onCreated: () => void }) {
+function NewProduct({
+  aquariumId,
+  params,
+  volume,
+  onCreated
+}: {
+  aquariumId: number
+  params: Parameter[]
+  volume: number
+  onCreated: () => void
+}) {
   const [presetId, setPresetId] = useState('')
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'linked' | 'additional'>('linked')
@@ -285,7 +418,15 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
     const linkArr = Object.entries(links)
       .filter(([, v]) => v.on)
       .map(([parameter_key, v]) => ({ parameter_key, effect_per_ml: Number(v.effect.replace(',', '.')) || 0 }))
-    await api.createProduct({ aquarium_id: aquariumId, name: name.trim(), kind, daily_target_ml: Number(target.replace(',', '.')) || 0, doses_per_day: Math.max(1, Number(dosesPerDay) || 1), auto_plan: autoPlan ? 1 : 0, links: linkArr })
+    await api.createProduct({
+      aquarium_id: aquariumId,
+      name: name.trim(),
+      kind,
+      daily_target_ml: Number(target.replace(',', '.')) || 0,
+      doses_per_day: Math.max(1, Number(dosesPerDay) || 1),
+      auto_plan: autoPlan ? 1 : 0,
+      links: linkArr
+    })
     setPresetId('')
     setName('')
     setTarget('10')
@@ -298,51 +439,94 @@ function NewProduct({ aquariumId, params, volume, onCreated }: { aquariumId: num
       <h2>Dosierung anlegen</h2>
       <div className="card-sub">Vorlage wählen oder eigene Komponente anlegen</div>
       <div className="field" style={{ marginBottom: 10 }}>
-        <label>Produktvorlage</label>
-        <select className="input" value={presetId} onChange={(e) => applyPreset(e.target.value)}>
+        <label htmlFor="product-preset">Produktvorlage</label>
+        <select id="product-preset" className="input" value={presetId} onChange={(e) => applyPreset(e.target.value)}>
           <option value="">– ohne Vorlage –</option>
           {(['Fauna Marin', 'Sangokai'] as const).map((brand) => (
             <optgroup key={brand} label={brand}>
               {PRODUCT_PRESETS.filter((p) => p.brand === brand).map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
               ))}
             </optgroup>
           ))}
         </select>
-        <span className="hint">{preset?.note ?? 'Bekannte Herstellerwerte werden für dieses Becken vorausgefüllt.'}</span>
+        <span className="hint">
+          {preset?.note ?? 'Bekannte Herstellerwerte werden für dieses Becken vorausgefüllt.'}
+        </span>
       </div>
       <div className="form-grid">
         <div className="field">
-          <label>Name</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Ready2Reef" />
+          <label htmlFor="product-name">Name</label>
+          <input
+            id="product-name"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="z. B. Ready2Reef"
+          />
         </div>
         <div className="field">
-          <label>Art</label>
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as 'linked' | 'additional')}>
+          <label htmlFor="product-kind">Art</label>
+          <select
+            id="product-kind"
+            className="input"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as 'linked' | 'additional')}
+          >
             <option value="linked">Verknüpft (wirkt auf Messwerte)</option>
             <option value="additional">Zusätzlich (kein Messwert)</option>
           </select>
         </div>
         <div className="field">
-          <label>Tagesmenge (ml)</label>
-          <input className="input" value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" />
+          <label htmlFor="product-target">Tagesmenge (ml)</label>
+          <input
+            id="product-target"
+            className="input"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            inputMode="decimal"
+          />
         </div>
         <div className="field">
-          <label>Dosen pro Tag</label>
-          <input className="input" value={dosesPerDay} onChange={(e) => setDosesPerDay(e.target.value)} inputMode="numeric" />
-          <span className="hint">Einzeldosis: {(() => { const t = Number(target.replace(',', '.')) || 0; const n = Math.max(1, Number(dosesPerDay) || 1); return fmtNum(t / n, 2) })()} ml</span>
+          <label htmlFor="product-count">Dosen pro Tag</label>
+          <input
+            id="product-count"
+            className="input"
+            value={dosesPerDay}
+            onChange={(e) => setDosesPerDay(e.target.value)}
+            inputMode="numeric"
+          />
+          <span className="hint">
+            Einzeldosis: {(() => {
+              const t = Number(target.replace(',', '.')) || 0
+              const n = Math.max(1, Number(dosesPerDay) || 1)
+              return fmtNum(t / n, 2)
+            })()} ml
+          </span>
         </div>
         <div className="field">
-          <label>Erfassung</label>
-          <div className="segmented" role="group" aria-label="Manuell oder automatisch">
-            <button type="button" aria-pressed={!autoPlan} onClick={() => setAutoPlan(false)}>Manuell</button>
-            <button type="button" aria-pressed={autoPlan} onClick={() => setAutoPlan(true)}>Automatisch</button>
-          </div>
-          <span className="hint">{autoPlan ? 'Fällige Dosen werden automatisch ins Log gebucht.' : 'Gespeichert wird nur bei Klick auf „Dosis erfassen“.'}</span>
+          <span className="caption">Erfassung</span>
+          <fieldset className="segmented" aria-label="Manuell oder automatisch">
+            <button type="button" aria-pressed={!autoPlan} onClick={() => setAutoPlan(false)}>
+              Manuell
+            </button>
+            <button type="button" aria-pressed={autoPlan} onClick={() => setAutoPlan(true)}>
+              Automatisch
+            </button>
+          </fieldset>
+          <span className="hint">
+            {autoPlan
+              ? 'Fällige Dosen werden automatisch ins Log gebucht.'
+              : 'Gespeichert wird nur bei Klick auf „Dosis erfassen“.'}
+          </span>
         </div>
       </div>
       {kind === 'linked' && <LinkEditor params={params} volume={volume} links={links} setLinks={setLinks} />}
-      <button className="btn primary" type="submit">Anlegen</button>
+      <button className="btn primary" type="submit">
+        Anlegen
+      </button>
     </form>
   )
 }
@@ -353,7 +537,7 @@ export default function Dosing() {
   const [params, setParams] = useState<Parameter[]>([])
   const [error, setError] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!selectedId) return
     try {
       const [o, p] = await Promise.all([api.overview(selectedId), api.parameters(selectedId)])
@@ -363,9 +547,11 @@ export default function Dosing() {
     } catch (e: any) {
       setError(e.message)
     }
-  }
+  }, [selectedId])
 
-  useEffect(() => { load() }, [selectedId])
+  useEffect(() => {
+    load()
+  }, [load])
 
   async function apply(s: Suggestion) {
     await api.applySuggestion(s.productId, { daily_target_ml: s.suggestedTarget, pauseDays: s.pauseDays })
@@ -381,21 +567,29 @@ export default function Dosing() {
       <div className="page-head">
         <div>
           <h1>Dosierung</h1>
-          <div className="sub">Komponenten, Tagesmengen und ihre Verknüpfung zu Messwerten · Becken {fmtNum(volume, 0)} l</div>
+          <div className="sub">
+            Komponenten, Tagesmengen und ihre Verknüpfung zu Messwerten · Becken {fmtNum(volume, 0)} l
+          </div>
         </div>
       </div>
 
       <div className="callout" style={{ marginBottom: 16 }}>
-        Jede Komponente hat eine <strong>Tagesmenge</strong> und – wenn verknüpft – eine <strong>Wirkung je ml</strong> auf Messwerte.
-        Daraus berechnet die App Anpassungsvorschläge, die direkt an der jeweiligen Karte erscheinen.
+        Jede Komponente hat eine <strong>Tagesmenge</strong> und – wenn verknüpft – eine <strong>Wirkung je ml</strong>{' '}
+        auf Messwerte. Daraus berechnet die App Anpassungsvorschläge, die direkt an der jeweiligen Karte erscheinen.
         Eigene Dosierungen (auch rein zusätzliche ohne Messwert-Bezug) legst du über „Dosierung anlegen" an.
       </div>
 
       <div className="grid grid-2">
         {ov.dosing.map((p) => (
           <ProductCard
-            key={p.id} p={p} params={params} today={ov.today} volume={volume} onChanged={load}
-            suggestions={ov.suggestions.filter((s) => s.productId === p.id)} onApply={apply}
+            key={p.id}
+            p={p}
+            params={params}
+            today={ov.today}
+            volume={volume}
+            onChanged={load}
+            suggestions={ov.suggestions.filter((s) => s.productId === p.id)}
+            onApply={apply}
           />
         ))}
         {selectedId && <NewProduct aquariumId={selectedId} params={params} volume={volume} onCreated={load} />}

@@ -2,17 +2,67 @@
 // Kopfzeile mit Spaltenkürzeln, optionale Einheitenzeile, "-" = leer).
 
 const COLUMN_MAP = {
-  'sal': 'sal', 'sal.': 'sal',
-  'ph': 'ph',
-  'temp.': 'temp', 'den.': 'density', 'rel.den.': 'rel_density', 'cond.': 'cond', 'redox.': 'redox', 'evap.': 'evap',
-  'co2': 'co2', 'gh': 'gh',
-  'no3': 'no3', 'po4': 'po4', 'p': 'p', 'po4g': 'po4g', 'no2': 'no2', 'nh3': 'nh3', 'nh4': 'nh4', 'si': 'si',
-  'ca': 'ca', 'alk': 'kh', 'mg': 'mg', 'k': 'k', 'sr': 'sr', 'i': 'i', 'so4': 'so4', 'na': 'na', 'cl': 'cl',
-  'b': 'b', 'ba': 'ba', 'br': 'br', 'co': 'co', 'cr': 'cr', 'cu': 'cu',
-  'fe': 'fe', 'li': 'li', 'mn': 'mn', 'mo': 'mo', 'ni': 'ni', 'rb': 'rb',
-  's': 's', 'se': 'se', 'v': 'v', 'zn': 'zn',
-  'ag': 'ag', 'al': 'al', 'as': 'as', 'be': 'be', 'bi': 'bi', 'cd': 'cd', 'hg': 'hg', 'la': 'la',
-  'pb': 'pb', 'sb': 'sb', 'sc': 'sc', 'sn': 'sn', 'te': 'te', 'ti': 'ti', 'tl': 'tl', 'w': 'w', 'zr': 'zr',
+  sal: 'sal',
+  'sal.': 'sal',
+  ph: 'ph',
+  'temp.': 'temp',
+  'den.': 'density',
+  'rel.den.': 'rel_density',
+  'cond.': 'cond',
+  'redox.': 'redox',
+  'evap.': 'evap',
+  co2: 'co2',
+  gh: 'gh',
+  no3: 'no3',
+  po4: 'po4',
+  p: 'p',
+  po4g: 'po4g',
+  no2: 'no2',
+  nh3: 'nh3',
+  nh4: 'nh4',
+  si: 'si',
+  ca: 'ca',
+  alk: 'kh',
+  mg: 'mg',
+  k: 'k',
+  sr: 'sr',
+  i: 'i',
+  so4: 'so4',
+  na: 'na',
+  cl: 'cl',
+  b: 'b',
+  ba: 'ba',
+  br: 'br',
+  co: 'co',
+  cr: 'cr',
+  cu: 'cu',
+  fe: 'fe',
+  li: 'li',
+  mn: 'mn',
+  mo: 'mo',
+  ni: 'ni',
+  rb: 'rb',
+  s: 's',
+  se: 'se',
+  v: 'v',
+  zn: 'zn',
+  ag: 'ag',
+  al: 'al',
+  as: 'as',
+  be: 'be',
+  bi: 'bi',
+  cd: 'cd',
+  hg: 'hg',
+  la: 'la',
+  pb: 'pb',
+  sb: 'sb',
+  sc: 'sc',
+  sn: 'sn',
+  te: 'te',
+  ti: 'ti',
+  tl: 'tl',
+  w: 'w',
+  zr: 'zr'
 }
 function parseCsv(text, sep = ';') {
   const rows = []
@@ -23,19 +73,29 @@ function parseCsv(text, sep = ';') {
     const c = text[i]
     if (inQuotes) {
       if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++ } else inQuotes = false
+        if (text[i + 1] === '"') {
+          field += '"'
+          i++
+        } else inQuotes = false
       } else field += c
     } else if (c === '"') {
       inQuotes = true
     } else if (c === sep) {
-      row.push(field); field = ''
+      row.push(field)
+      field = ''
     } else if (c === '\n') {
-      row.push(field); rows.push(row); row = []; field = ''
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
     } else if (c !== '\r') {
       field += c
     }
   }
-  if (field !== '' || row.length) { row.push(field); rows.push(row) }
+  if (field !== '' || row.length) {
+    row.push(field)
+    rows.push(row)
+  }
   return rows
 }
 
@@ -47,7 +107,9 @@ function parseGermanNumber(raw) {
 }
 
 function parseGermanTimestamp(raw) {
-  const m = String(raw).trim().match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/)
+  const m = String(raw)
+    .trim()
+    .match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/)
   if (!m) return null
   const [, d, mo, y, h = '0', mi = '0', s = '0'] = m
   return new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s))).toISOString()
@@ -60,13 +122,20 @@ export function parseAquaCalculatorCsv(text) {
   let headerIdx = -1
   for (let i = 0; i < rows.length; i++) {
     const first = (rows[i][0] || '').trim().toLowerCase()
-    if (first === 'datum' && rows[i].some((c) => (c || '').trim().toLowerCase() === 'sal.')) { headerIdx = i; break }
+    if (first === 'datum' && rows[i].some((c) => (c || '').trim().toLowerCase() === 'sal.')) {
+      headerIdx = i
+      break
+    }
   }
 
   let aquariumLabel = null
   for (const r of rows) {
     if ((r[0] || '').trim() === 'Aquarien-Bezeichnung') {
-      aquariumLabel = (r[1] || '').trim().replace(/^\[|\]$/g, '').trim() || null
+      aquariumLabel =
+        (r[1] || '')
+          .trim()
+          .replace(/^\[|\]$/g, '')
+          .trim() || null
       break
     }
   }
@@ -89,7 +158,10 @@ export function parseAquaCalculatorCsv(text) {
     const r = rows[i]
     if ((r[0] || '').trim() === '') continue
     const measured_at = parseGermanTimestamp(r[0])
-    if (!measured_at) { skippedRows.push((r[0] || '').trim()); continue }
+    if (!measured_at) {
+      skippedRows.push((r[0] || '').trim())
+      continue
+    }
     const values = {}
     for (const [idxStr, key] of Object.entries(colMap)) {
       const v = parseGermanNumber(r[Number(idxStr)])
@@ -102,6 +174,6 @@ export function parseAquaCalculatorCsv(text) {
     aquariumLabel,
     mappedColumns: Object.values(colMap),
     records,
-    skippedRows,
+    skippedRows
   }
 }

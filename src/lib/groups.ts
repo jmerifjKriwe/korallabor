@@ -7,12 +7,16 @@ export const GROUP_ORDER: { id: string; label: string }[] = [
   { id: 'makro', label: 'Makroelemente & Halogene' },
   { id: 'naehr', label: 'Nährstoffe' },
   { id: 'spuren', label: 'Spurenelemente' },
-  { id: 'sonstige', label: 'Sonstige & Schadstoffe' },
+  { id: 'sonstige', label: 'Sonstige & Schadstoffe' }
 ]
 
 export function groupParams<T extends { group_name?: string }>(list: T[]): Record<string, T[]> {
   const map: Record<string, T[]> = {}
-  for (const p of list) (map[p.group_name || 'basis'] ||= []).push(p)
+  for (const p of list) {
+    const key = p.group_name || 'basis'
+    if (!map[key]) map[key] = []
+    map[key].push(p)
+  }
   return map
 }
 
