@@ -13,6 +13,7 @@
     "electron:dev": "npm run build && electron .",
     "preview": "vite preview",
     "test": "node --test server/*.test.js src/lib/*.test.js",
+    "test:e2e": "node --test e2e/api/*.test.js",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
