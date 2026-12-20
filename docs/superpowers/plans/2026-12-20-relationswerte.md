@@ -55,9 +55,22 @@ import { computeRelations, RELATIONS, relationSeries } from './relations.js'
 const close = (a, b) => Math.abs(a - b) < 1e-6
 // Referenzwerte der Fauna-Marin-Share-Seite 261159
 const share = {
-  ca: 445, mg: 1262, sr: 8.52, k: 425, b: 5.62, cl: 19496.39, so4: 2711.38,
-  s: 905, br: 66.1, f: 1.06, i: 0.0727, no3: 11.43, po4: 0.039,
-  po4g: 0.11559, kh: 7.3, sal: 35.362
+  ca: 445,
+  mg: 1262,
+  sr: 8.52,
+  k: 425,
+  b: 5.62,
+  cl: 19496.39,
+  so4: 2711.38,
+  s: 905,
+  br: 66.1,
+  f: 1.06,
+  i: 0.0727,
+  no3: 11.43,
+  po4: 0.039,
+  po4g: 0.11559,
+  kh: 7.3,
+  sal: 35.362
 }
 
 test('computeRelations: FM-Share 261159 ergibt die Referenzrelationen', () => {
@@ -119,7 +132,9 @@ Exporte:
 const FM = 'https://www.faunamarin.de/wissensdatenbank'
 
 // key, short, label, inputs, Formel, Korridor (min/max = grün, acceptMin/acceptMax = gelb außen), FM-Seite
-export const RELATIONS = [/* Tabelle unten */]
+export const RELATIONS = [
+  /* Tabelle unten */
+]
 
 export const RELATION_PARAMETERS = RELATIONS.map((r) => ({
   key: r.key,
@@ -134,33 +149,37 @@ export const RELATION_PARAMETERS = RELATIONS.map((r) => ({
   acceptMax: r.corridor?.acceptMax ?? null
 }))
 
-export function computeRelations(values, relations = RELATIONS) { /* ... */ }
-export function relationSeries(relation, rows) { /* ... */ }
+export function computeRelations(values, relations = RELATIONS) {
+  /* ... */
+}
+export function relationSeries(relation, rows) {
+  /* ... */
+}
 ```
 
 Die Relationen in Anzeige-Reihenfolge (`sort` = 100 + Zeilenindex), `unit` ist überall `''` außer bei der Ionenbilanz (`'%'`):
 
-| key | short | label | inputs | Formel | grün | gelb außen | FM-Seite |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| rel_mg_ca | Mg/Ca | Magnesium zu Calcium | mg, ca | mg/ca | 2.7–3.6 | 2.5–3.9 | funktionsrelationen |
-| rel_ca_sr | Ca/Sr | Calcium zu Strontium | ca, sr | ca/sr | 44–68 | 40–74 | funktionsrelationen |
-| rel_k_ca | K/Ca | Kalium zu Calcium | k, ca | k/ca | – | – | funktionsrelationen |
-| rel_cl_so4 | Cl/SO₄ | Chlorid zu Sulfat | cl, so4 | cl/so4 | 6.6–8 | 6–8.8 | funktionsrelationen |
-| rel_so4_s | SO₄/S | Sulfat zu Schwefel | so4, s | so4/s | – | – | funktionsrelationen |
-| rel_br_f | Br/F | Bromid zu Fluorid | br, f | br/f | 34–83 | 31–90 | funktionsrelationen |
-| rel_f_i | F/I | Fluorid zu Jod | f, i | f/i | 11–29 | 9–32 | funktionsrelationen |
-| rel_no3_po4 | NO₃/PO₄ | Nitrat zu Phosphat | no3, po4 | no3/po4 | 90–110 | 81–121 | gesamtphosphat-zu-nitrat |
-| rel_po4_i | PO₄g/I | Gesamtphosphat zu Jod | po4g, i | po4g/i | 0.13–1.67 | 0.118–1.837 | gesamtphosphat-zu-jod |
-| rel_po4_kh | PO₄g/KH | Gesamtphosphat zu Karbonathärte | po4g, kh | po4g/kh | 0.0031–0.0118 | 0.0028–0.01298 | karbonat-p-relation |
-| rel_ca_psu | Ca/psu | Calcium je psu | ca, sal | ca/sal | 11.1–12.9 | 10–14.1 | salinitaetslinie |
-| rel_mg_psu | Mg/psu | Magnesium je psu | mg, sal | mg/sal | 33.3–42.6 | 30–46.8 | salinitaetslinie |
-| rel_sr_psu | Sr/psu | Strontium je psu | sr, sal | sr/sal | 0.18–0.26 | 0.16–0.29 | salinitaetslinie |
-| rel_k_psu | K/psu | Kalium je psu | k, sal | k/sal | 10.6–12.4 | 9.63–13.64 | salinitaetslinie |
-| rel_b_psu | B/psu | Bor je psu | b, sal | b/sal | 0.11–0.16 | 0.1–0.176 | salinitaetslinie |
-| rel_cl_psu | Cl/psu | Chlorid je psu | cl, sal | cl/sal | 519–597 | 470–657 | salinitaetslinie |
-| rel_so4_psu | SO₄/psu | Sulfat je psu | so4, sal | so4/sal | 71–84 | 64–92 | salinitaetslinie |
-| fss | FSS | FSS-Wert | – | nur Import | 80–120 | 70–130 | fss-wert |
-| ionbalance | Ionenbilanz | Ionenbilanz | – | nur Import | -5–5 | -10–10 | ionenbilanz |
+| key         | short       | label                           | inputs   | Formel     | grün          | gelb außen     | FM-Seite                 |
+| ----------- | ----------- | ------------------------------- | -------- | ---------- | ------------- | -------------- | ------------------------ |
+| rel_mg_ca   | Mg/Ca       | Magnesium zu Calcium            | mg, ca   | mg/ca      | 2.7–3.6       | 2.5–3.9        | funktionsrelationen      |
+| rel_ca_sr   | Ca/Sr       | Calcium zu Strontium            | ca, sr   | ca/sr      | 44–68         | 40–74          | funktionsrelationen      |
+| rel_k_ca    | K/Ca        | Kalium zu Calcium               | k, ca    | k/ca       | –             | –              | funktionsrelationen      |
+| rel_cl_so4  | Cl/SO₄      | Chlorid zu Sulfat               | cl, so4  | cl/so4     | 6.6–8         | 6–8.8          | funktionsrelationen      |
+| rel_so4_s   | SO₄/S       | Sulfat zu Schwefel              | so4, s   | so4/s      | –             | –              | funktionsrelationen      |
+| rel_br_f    | Br/F        | Bromid zu Fluorid               | br, f    | br/f       | 34–83         | 31–90          | funktionsrelationen      |
+| rel_f_i     | F/I         | Fluorid zu Jod                  | f, i     | f/i        | 11–29         | 9–32           | funktionsrelationen      |
+| rel_no3_po4 | NO₃/PO₄     | Nitrat zu Phosphat              | no3, po4 | no3/po4    | 90–110        | 81–121         | gesamtphosphat-zu-nitrat |
+| rel_po4_i   | PO₄g/I      | Gesamtphosphat zu Jod           | po4g, i  | po4g/i     | 0.13–1.67     | 0.118–1.837    | gesamtphosphat-zu-jod    |
+| rel_po4_kh  | PO₄g/KH     | Gesamtphosphat zu Karbonathärte | po4g, kh | po4g/kh    | 0.0031–0.0118 | 0.0028–0.01298 | karbonat-p-relation      |
+| rel_ca_psu  | Ca/psu      | Calcium je psu                  | ca, sal  | ca/sal     | 11.1–12.9     | 10–14.1        | salinitaetslinie         |
+| rel_mg_psu  | Mg/psu      | Magnesium je psu                | mg, sal  | mg/sal     | 33.3–42.6     | 30–46.8        | salinitaetslinie         |
+| rel_sr_psu  | Sr/psu      | Strontium je psu                | sr, sal  | sr/sal     | 0.18–0.26     | 0.16–0.29      | salinitaetslinie         |
+| rel_k_psu   | K/psu       | Kalium je psu                   | k, sal   | k/sal      | 10.6–12.4     | 9.63–13.64     | salinitaetslinie         |
+| rel_b_psu   | B/psu       | Bor je psu                      | b, sal   | b/sal      | 0.11–0.16     | 0.1–0.176      | salinitaetslinie         |
+| rel_cl_psu  | Cl/psu      | Chlorid je psu                  | cl, sal  | cl/sal     | 519–597       | 470–657        | salinitaetslinie         |
+| rel_so4_psu | SO₄/psu     | Sulfat je psu                   | so4, sal | so4/sal    | 71–84         | 64–92          | salinitaetslinie         |
+| fss         | FSS         | FSS-Wert                        | –        | nur Import | 80–120        | 70–130         | fss-wert                 |
+| ionbalance  | Ionenbilanz | Ionenbilanz                     | –        | nur Import | -5–5          | -10–10         | ionenbilanz              |
 
 `fss` und `ionbalance` tragen `importOnly: true` und keine `calc`. Die Ionenbilanz-Korridore (`-5…5` grün, `-10…10` gelb) sind aus dem FM-Text abgeleitet („deutliche Abweichungen über ±10 % sind ein Hinweis"), nicht aus dem Gauge – das Gauge der Share-Seite skaliert dort anders als der angezeigte Prozentwert.
 
@@ -174,9 +193,15 @@ export function computeRelations(values, relations = RELATIONS) {
     const present = rel.inputs.filter((k) => values[k] != null)
     if (present.length === 0) continue
     const missing = rel.inputs.filter((k) => values[k] == null)
-    if (missing.length > 0) { out[rel.key] = { missing }; continue }
+    if (missing.length > 0) {
+      out[rel.key] = { missing }
+      continue
+    }
     const value = rel.calc(values)
-    if (!Number.isFinite(value)) { out[rel.key] = { missing: rel.inputs.filter((k) => !values[k]) }; continue }
+    if (!Number.isFinite(value)) {
+      out[rel.key] = { missing: rel.inputs.filter((k) => !values[k]) }
+      continue
+    }
     out[rel.key] = { value }
   }
   return out
@@ -338,7 +363,10 @@ Hilfsfunktionen (deutsche Zahlen: Tausenderpunkt nur ohne Komma entfernen):
 
 ```js
 function plainText(html) {
-  return String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  return String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function germanNumber(raw) {
@@ -476,12 +504,14 @@ Im Übersicht-Handler vor `params`:
 
 ```js
 const seriesAt =
-  db.prepare("SELECT MAX(measured_at) AS at FROM measurements WHERE aquarium_id = ? AND medium = 'tank'").get(aq.id).at ??
-  null
+  db.prepare("SELECT MAX(measured_at) AS at FROM measurements WHERE aquarium_id = ? AND medium = 'tank'").get(aq.id)
+    .at ?? null
 const seriesValues = seriesAt
   ? Object.fromEntries(
       db
-        .prepare('SELECT parameter_key, value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?')
+        .prepare(
+          'SELECT parameter_key, value FROM measurements WHERE aquarium_id = ? AND medium = ? AND measured_at = ?'
+        )
         .all(aq.id, 'tank', seriesAt)
         .map((r) => [r.parameter_key, r.value])
     )
@@ -545,30 +575,34 @@ Das Kachel-Grid `<div className="grid grid-params">…</div>` ersetzen:
 ```tsx
 const grouped = groupParams(ov.parameters)
 const visible = (p: Parameter) =>
-  p.group_name === 'rel' ? !!(p.last || p.missing?.length) : !!(p.last || p.corridor_min != null || p.corridor_max != null)
+  p.group_name === 'rel'
+    ? !!(p.last || p.missing?.length)
+    : !!(p.last || p.corridor_min != null || p.corridor_max != null)
 // im JSX:
-{GROUP_ORDER.map((g) => {
-  const list = (grouped[g.id] || []).filter(visible)
-  if (list.length === 0) return null
-  return (
-    <section key={g.id} style={{ marginBottom: 16 }}>
-      <h2 className="group-head">{g.label}</h2>
-      <div className="grid grid-params">
-        {list.map((p) => (
-          <ParameterTile
-            key={p.key}
-            p={p}
-            selected={p.key === chartParam}
-            onClick={() => {
-              setDetailKey(p.key)
-              if (p.group_name !== 'rel') setChartParam(p.key)
-            }}
-          />
-        ))}
-      </div>
-    </section>
-  )
-})}
+{
+  GROUP_ORDER.map((g) => {
+    const list = (grouped[g.id] || []).filter(visible)
+    if (list.length === 0) return null
+    return (
+      <section key={g.id} style={{ marginBottom: 16 }}>
+        <h2 className="group-head">{g.label}</h2>
+        <div className="grid grid-params">
+          {list.map((p) => (
+            <ParameterTile
+              key={p.key}
+              p={p}
+              selected={p.key === chartParam}
+              onClick={() => {
+                setDetailKey(p.key)
+                if (p.group_name !== 'rel') setChartParam(p.key)
+              }}
+            />
+          ))}
+        </div>
+      </section>
+    )
+  })
+}
 ```
 
 Relationswerte öffnen nur den Detail-Dialog, nicht den großen Verlauf (für berechnete Werte gibt es keine gespeicherten Messungen).
@@ -622,24 +656,30 @@ git commit -m "feat: Übersicht nach Messwert-Gruppen gliedern"
 Nach der `card-sub`-Zeile:
 
 ```tsx
-{parameter.computed && (
-  <div className="callout" style={{ margin: '10px 0' }}>
-    Berechnet aus der Messserie
-    {parameter.last ? ` vom ${fmtDateTime(parameter.last.measured_at)}` : ''} – kein Laborwert.
-  </div>
-)}
-{parameter.missing?.length ? (
-  <div className="callout low" style={{ margin: '10px 0' }}>
-    Für die Berechnung fehlen: {parameter.missing.join(', ')}.
-  </div>
-) : null}
-{parameter.source_url && (
-  <p style={{ fontSize: 12, margin: '0 0 10px' }}>
-    <a href={parameter.source_url} target="_blank" rel="noreferrer">
-      Hintergründe in der Fauna-Marin-Wissensdatenbank
-    </a>
-  </p>
-)}
+{
+  parameter.computed && (
+    <div className="callout" style={{ margin: '10px 0' }}>
+      Berechnet aus der Messserie
+      {parameter.last ? ` vom ${fmtDateTime(parameter.last.measured_at)}` : ''} – kein Laborwert.
+    </div>
+  )
+}
+{
+  parameter.missing?.length ? (
+    <div className="callout low" style={{ margin: '10px 0' }}>
+      Für die Berechnung fehlen: {parameter.missing.join(', ')}.
+    </div>
+  ) : null
+}
+{
+  parameter.source_url && (
+    <p style={{ fontSize: 12, margin: '0 0 10px' }}>
+      <a href={parameter.source_url} target="_blank" rel="noreferrer">
+        Hintergründe in der Fauna-Marin-Wissensdatenbank
+      </a>
+    </p>
+  )
+}
 ```
 
 Die Navigationszeile, `CorridorChart` und Tabelle nur rendern, wenn `!(parameter.computed && rows.length === 0)`.
