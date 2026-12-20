@@ -1,3 +1,5 @@
+import { localDay, localTime } from './clock.js'
+
 // Wiederholungslogik für Aufgaben. Alle Tage sind Kalendertage als 'YYYY-MM-DD'.
 export const RHYTHMS = ['daily', 'weekly', 'biweekly', 'monthly']
 
@@ -35,6 +37,15 @@ export function todoStatus(nextDue, today) {
   if (nextDue < today) return 'overdue'
   if (nextDue === today) return 'due'
   return 'pending'
+}
+
+export const effectiveTime = (dueTime, defaultTime) => dueTime || defaultTime
+
+const dueStamp = (day, time) => `${day}T${time}`
+
+// Fällig, sobald Datum + Uhrzeit erreicht sind - Vergleich über sortierbare Strings.
+export function todoDueNow({ next_due_at, due_time }, defaultTime, now = new Date()) {
+  return dueStamp(next_due_at, effectiveTime(due_time, defaultTime)) <= dueStamp(localDay(now), localTime(now))
 }
 
 // Kleinster Kalendertermin des Ankers, der strikt nach heute liegt.

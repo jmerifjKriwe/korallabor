@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { addInterval, completeTodo, daysUntil, nextFixedDue, todoStatus } from './todos.js'
+import { addInterval, completeTodo, daysUntil, effectiveTime, nextFixedDue, todoDueNow, todoStatus } from './todos.js'
 
 test('addInterval rechnet Tage für täglich, wöchentlich, 2-wöchentlich', () => {
   assert.equal(addInterval('2026-12-19', 'daily'), '2026-12-20')
@@ -46,4 +46,20 @@ test('completeTodo setzt ab Erledigung heute + Rhythmus', () => {
 test('completeTodo hält bei festem Termin den Kalenderrhythmus', () => {
   const todo = { rhythm: 'weekly', mode: 'fixed', anchor_at: '2026-12-06' }
   assert.equal(completeTodo(todo, '2026-12-19').next_due_at, '2026-12-20')
+})
+
+test('effectiveTime fällt auf den Standard zurück', () => {
+  assert.equal(effectiveTime(null, '12:00'), '12:00')
+  assert.equal(effectiveTime('20:00', '12:00'), '20:00')
+  assert.equal(effectiveTime(null, '08:00'), '08:00')
+})
+
+test('todoDueNow vergleicht Datum und Uhrzeit in lokaler Zeit', () => {
+  const vorher = new Date(2026, 11, 20, 11, 59)
+  const punkt = new Date(2026, 11, 20, 12, 0)
+  assert.equal(todoDueNow({ next_due_at: '2026-12-20', due_time: '12:00' }, '12:00', vorher), false)
+  assert.equal(todoDueNow({ next_due_at: '2026-12-20', due_time: '12:00' }, '12:00', punkt), true)
+  assert.equal(todoDueNow({ next_due_at: '2026-12-20', due_time: null }, '12:00', punkt), true)
+  assert.equal(todoDueNow({ next_due_at: '2026-12-19', due_time: '20:00' }, '12:00', vorher), true)
+  assert.equal(todoDueNow({ next_due_at: '2026-12-21', due_time: null }, '12:00', vorher), false)
 })

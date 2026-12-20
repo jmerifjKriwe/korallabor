@@ -1,13 +1,15 @@
 import path from 'node:path'
 import express from 'express'
+import { localDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
 import { fetchShareAnalysis, parseLabText } from './labparse.js'
 import { resolveDistDir } from './paths.js'
 import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
 import { startReminderScheduler } from './reminders.js'
+import { setSetting, TODO_DUE_TIME, todoDueTimeDefault } from './settings.js'
 import { buildSuggestions } from './suggest.js'
-import { completeTodo, daysUntil, RHYTHMS, todoStatus } from './todos.js'
+import { completeTodo, daysUntil, effectiveTime, RHYTHMS, todoStatus } from './todos.js'
 
 seed()
 
@@ -17,7 +19,7 @@ app.use(express.json({ limit: '2mb' }))
 const PORT = Number(process.env.PORT || 3001)
 // Optional: Bind-Adresse. Ohne KORALLABOR_HOST bleibt der Web-/Docker-Betrieb wie bisher (alle Interfaces).
 const HOST = process.env.KORALLABOR_HOST || undefined
-const todayStr = () => new Date().toISOString().slice(0, 10)
+const todayStr = () => localDay()
 const nowIso = () => new Date().toISOString()
 
 function aquariumOr404(id, res) {
@@ -610,9 +612,27 @@ app.delete('/api/water-changes/:id', (req, res) => {
   res.json({ deleted: r.changes })
 })
 
+app.get('/api/settings', (_req, res) => {
+  res.json({ todo_due_time: todoDueTimeDefault() })
+})
+
+app.put('/api/settings', (req, res) => {
+  const { todo_due_time } = req.body || {}
+  if (todo_due_time != null && !validTime(todo_due_time)) {
+    return res.status(400).json({ error: 'Ungültige Uhrzeit (HH:MM)' })
+  }
+  if (todo_due_time != null) setSetting(TODO_DUE_TIME, todo_due_time)
+  res.json({ todo_due_time: todoDueTimeDefault() })
+})
+
 // ---- Aufgaben ----
 function serializeTodo(t, today = todayStr()) {
-  return { ...t, status: todoStatus(t.next_due_at, today), days_until: daysUntil(t.next_due_at, today) }
+  return {
+    ...t,
+    due_time_effective: effectiveTime(t.due_time, todoDueTimeDefault()),
+    status: todoStatus(t.next_due_at, today),
+    days_until: daysUntil(t.next_due_at, today)
+  }
 }
 
 app.get('/api/aquariums/:id/todos', (req, res) => {
@@ -621,8 +641,8 @@ app.get('/api/aquariums/:id/todos', (req, res) => {
   const today = todayStr()
   res.json(
     db
-      .prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, id')
-      .all(aq.id)
+      .prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, COALESCE(due_time, ?), id')
+      .all(aq.id, todoDueTimeDefault())
       .map((t) => serializeTodo(t, today))
   )
 })
@@ -630,34 +650,40 @@ app.get('/api/aquariums/:id/todos', (req, res) => {
 app.post('/api/aquariums/:id/todos', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
-  const { title, note, rhythm, mode, next_due_at, anchor_at } = req.body || {}
+  const { title, note, rhythm, mode, next_due_at, anchor_at, due_time } = req.body || {}
   if (!title) return res.status(400).json({ error: 'Titel fehlt' })
   if (rhythm != null && !RHYTHMS.includes(rhythm)) return res.status(400).json({ error: 'Unbekannter Rhythmus' })
+  if (due_time != null && due_time !== '' && !validTime(due_time))
+    return res.status(400).json({ error: 'Ungültige Uhrzeit (HH:MM)' })
   const md = mode === 'fixed' ? 'fixed' : 'interval'
   const today = todayStr()
   const anchor = md === 'fixed' ? anchor_at || next_due_at || today : null
   const due = next_due_at || anchor || today
+  const time = due_time || null
   const r = db
     .prepare(
-      'INSERT INTO todos (aquarium_id, title, note, rhythm, mode, anchor_at, next_due_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO todos (aquarium_id, title, note, rhythm, mode, anchor_at, next_due_at, due_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     )
-    .run(aq.id, title, note || null, rhythm || 'weekly', md, anchor, due)
+    .run(aq.id, title, note || null, rhythm || 'weekly', md, anchor, due, time)
   res.status(201).json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(Number(r.lastInsertRowid))))
 })
 
 app.put('/api/todos/:id', (req, res) => {
   const t = db.prepare('SELECT * FROM todos WHERE id = ?').get(req.params.id)
   if (!t) return res.status(404).json({ error: 'Aufgabe nicht gefunden' })
-  const { title, note, rhythm, mode, next_due_at, anchor_at } = req.body || {}
+  const { title, note, rhythm, mode, next_due_at, anchor_at, due_time } = req.body || {}
   if (rhythm != null && !RHYTHMS.includes(rhythm)) return res.status(400).json({ error: 'Unbekannter Rhythmus' })
+  if (due_time != null && due_time !== '' && !validTime(due_time))
+    return res.status(400).json({ error: 'Ungültige Uhrzeit (HH:MM)' })
   const md = mode != null ? (mode === 'fixed' ? 'fixed' : 'interval') : t.mode
   const due = next_due_at ?? t.next_due_at
+  const time = due_time === undefined ? t.due_time : due_time || null
   let anchor = anchor_at !== undefined ? anchor_at : t.anchor_at
   if (md === 'fixed' && !anchor) anchor = due
   if (md === 'interval') anchor = null
   db.prepare(
-    'UPDATE todos SET title = ?, note = ?, rhythm = ?, mode = ?, anchor_at = ?, next_due_at = ? WHERE id = ?'
-  ).run(title ?? t.title, note !== undefined ? note : t.note, rhythm ?? t.rhythm, md, anchor, due, t.id)
+    'UPDATE todos SET title = ?, note = ?, rhythm = ?, mode = ?, anchor_at = ?, next_due_at = ?, due_time = ? WHERE id = ?'
+  ).run(title ?? t.title, note !== undefined ? note : t.note, rhythm ?? t.rhythm, md, anchor, due, time, t.id)
   res.json(serializeTodo(db.prepare('SELECT * FROM todos WHERE id = ?').get(t.id)))
 })
 
