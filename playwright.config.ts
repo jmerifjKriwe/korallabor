@@ -27,6 +27,7 @@ export default defineConfig({
       ...(process.env as Record<string, string>),
       NODE_ENV: 'production',
       PORT: String(PORT),
+      KORALLABOR_HOST: '127.0.0.1',
       KORALLABOR_DATA_DIR: dataDir
     }
   }

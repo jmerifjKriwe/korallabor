@@ -23,7 +23,14 @@ export async function startServer({ dataDir, env = {} } = {}) {
   const port = await freePort()
   const child = spawn(process.execPath, ['server/index.js'], {
     cwd: repoRoot,
-    env: { ...process.env, PORT: String(port), KORALLABOR_DATA_DIR: dir, NODE_ENV: 'test', ...env },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      KORALLABOR_HOST: '127.0.0.1',
+      KORALLABOR_DATA_DIR: dir,
+      NODE_ENV: 'test',
+      ...env
+    },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   let output = ''
@@ -48,12 +55,14 @@ export async function startServer({ dataDir, env = {} } = {}) {
 
   return {
     baseUrl,
+    port,
     dataDir: dir,
     stop: () =>
       new Promise((resolve) => {
         if (child.exitCode != null) return resolve()
         child.once('exit', resolve)
-        child.kill()
+        // Ist das Kind zwischen Prüfung und kill schon beendet, kommt kein exit mehr.
+        if (!child.kill()) resolve()
       })
   }
 }
