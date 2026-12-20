@@ -1,13 +1,13 @@
 import { corridorStatus, fmtNum } from '../lib/format'
+import { cssVar } from '../lib/theme'
 import type { Parameter } from '../types'
 import Sparkline from './Sparkline'
 
-const COLORS: Record<string, string> = {
-  ok: '#45dfa4',
-  warn: '#f5c76a',
-  low: '#f5c76a',
-  high: '#ff9391',
-  unknown: '#87929a'
+function statusColor(status: string): string {
+  if (status === 'ok') return cssVar('--success')
+  if (status === 'warn' || status === 'low') return cssVar('--warn')
+  if (status === 'high') return cssVar('--danger')
+  return cssVar('--muted')
 }
 
 export default function ParameterTile({
@@ -44,7 +44,7 @@ export default function ParameterTile({
         <span className="unit">{p.unit}</span>
       </div>
       <div className="corridor">{p.missing?.length ? `Fehlt: ${p.missing.join(', ')}` : corridor}</div>
-      <Sparkline data={p.spark} color={COLORS[status]} />
+      <Sparkline data={p.spark} color={statusColor(status)} />
     </button>
   )
 }
