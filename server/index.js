@@ -3,6 +3,7 @@ import express from 'express'
 import { localDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
+import { buildDosingExport } from './dosingExport.js'
 import { fetchShareAnalysis, parseLabText } from './labparse.js'
 import { resolveDistDir } from './paths.js'
 import { publicKey, sendTest, setTopics, subscribe, TOPICS, topicsFor, unsubscribe } from './push.js'
@@ -539,6 +540,20 @@ app.get('/api/aquariums/:id/suggestions', (req, res) => {
   const aq = aquariumOr404(req.params.id, res)
   if (!aq) return
   res.json(suggestionsFor(aq.id))
+})
+
+// Read-only-Export der Dosierwerte als JSON, z. B. für Home Assistant.
+app.get('/api/aquariums/:id/dosing.json', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  res.json(
+    buildDosingExport({
+      aquarium: aq,
+      products: dosingFor(aq.id),
+      suggestions: suggestionsFor(aq.id),
+      generatedAt: nowIso()
+    })
+  )
 })
 
 app.post('/api/dosing/products/:id/apply-suggestion', (req, res) => {

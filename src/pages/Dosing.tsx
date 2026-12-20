@@ -538,6 +538,7 @@ export default function Dosing() {
   const [ov, setOv] = useState<Overview | null>(null)
   const [params, setParams] = useState<Parameter[]>([])
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const load = useCallback(async () => {
     if (!selectedId) return
@@ -558,6 +559,18 @@ export default function Dosing() {
   async function apply(s: Suggestion) {
     await api.applySuggestion(s.productId, { daily_target_ml: s.suggestedTarget, pauseDays: s.pauseDays })
     await load()
+  }
+
+  const exportUrl = selectedId ? `${window.location.origin}/api/aquariums/${selectedId}/dosing.json` : ''
+
+  async function copyExportUrl() {
+    try {
+      await navigator.clipboard.writeText(exportUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Ohne Clipboard-Recht bleibt die URL sichtbar und markierbar.
+    }
   }
 
   if (!ov) return <div className="muted">Lade Dosierung …</div>
@@ -595,6 +608,37 @@ export default function Dosing() {
           />
         ))}
         {selectedId && <NewProduct aquariumId={selectedId} params={params} volume={volume} onCreated={load} />}
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2>Dosierwerte als JSON</h2>
+        <div className="card-sub">
+          Nur lesend: Tagesmenge, Einzeldosis, Pausen-Status und Empfehlungen als JSON, etwa für Home Assistant.
+        </div>
+        <div className="row" style={{ marginTop: 10, gap: 8 }}>
+          <code
+            className="mono"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              overflowX: 'auto',
+              whiteSpace: 'nowrap',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
+              borderRadius: 10,
+              padding: '8px 12px',
+              fontSize: 12
+            }}
+          >
+            {exportUrl}
+          </code>
+          <button type="button" className="btn small" onClick={copyExportUrl}>
+            {copied ? 'Kopiert' : 'Kopieren'}
+          </button>
+        </div>
+        <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>
+          Die App steuert keine Dosierpumpen. Sie stellt nur die berechneten Werte bereit.
+        </div>
       </div>
     </>
   )
