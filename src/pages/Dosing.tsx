@@ -54,7 +54,7 @@ function LinkEditor({
           type="button"
           className="btn small"
           onClick={applyR2R}
-          title="Wirkung nach dem Fauna-Marin-Rechner für dieses Beckenvolumen einsetzen"
+          title="Wirkung je ml aus Herstellerangaben für dieses Beckenvolumen einsetzen"
         >
           Ready2Reef-Werte einsetzen
         </button>

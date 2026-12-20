@@ -5,7 +5,7 @@
 [![ohne KI](https://img.shields.io/badge/ohne%20KI-100%25-45dfa4?style=flat-square&labelColor=162129)](#open-source-kostenlos-ohne-ki)
 [![Container](https://img.shields.io/badge/ghcr.io-korallabor-2496ED?style=flat-square&logo=docker&logoColor=white&labelColor=162129)](https://github.com/jmerifjKriwe/korallabor/pkgs/container/korallabor)
 
-Web-App für Meerwasser-Aquarien: Messwerte nach der Fauna-Marin-Gliederung
+Web-App für Meerwasser-Aquarien: Messwerte strukturiert nach Gruppen
 erfassen (inkl. berechneter Relationswerte), Dosierungen verwalten und
 Dosierungsvorschläge auf Basis der letzten Messung.
 
@@ -27,7 +27,7 @@ Dosierungsvorschläge auf Basis der letzten Messung.
 
 ## Was die App kann
 
-- **Messwerte nach Fauna-Marin-Gliederung** – Parameter gruppiert erfassen, mit
+- **Messwerte nach Gruppen** – Parameter strukturiert erfassen, mit
   Korridor je Messwert, Verlaufscharts und berechneten Relationswerten.
 - **Dosierungen** – Produkte mit ihrer Wirkung pro ml anlegen und die täglich
   dosierte Menge im Blick behalten.

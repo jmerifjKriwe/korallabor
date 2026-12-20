@@ -109,8 +109,7 @@ export default function Salt() {
         <div>
           <h1>Salz &amp; Wasserwechsel</h1>
           <div className="sub">
-            {aq ? `${aq.name} · ${fmtNum(aq.volume_liters, 0)} Liter` : ''} · Salinität angleichen nach dem
-            Fauna-Marin-Salzrechner
+            {aq ? `${aq.name} · ${fmtNum(aq.volume_liters, 0)} Liter` : ''} · Salinität angleichen
           </div>
         </div>
       </div>
@@ -260,8 +259,8 @@ export default function Salt() {
             <li>Beim Erhöhen Salz langsam und aufgelöst zugeben – nie direkt ins Becken schütten.</li>
             <li>Zum Senken wird Beckenwasser durch Osmosewasser ersetzt; das Volumen bleibt dabei gleich.</li>
             <li>
-              Der Faktor {fmtNum(DEFAULT_FACTOR, 4)} g/l/psu stammt aus dem Fauna-Marin-Rechner; salzspezifische
-              Abweichungen lassen sich pro Salz einstellen.
+              Der Faktor {fmtNum(DEFAULT_FACTOR, 4)} g/l/psu ist ein Erfahrungswert; salzspezifische Abweichungen lassen
+              sich pro Salz einstellen.
             </li>
             <li>Die Faustformel ist eine Schätzung – immer mit der Spindel oder dem Refraktometer nachmessen.</li>
           </ul>
