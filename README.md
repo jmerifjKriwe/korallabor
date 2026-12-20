@@ -40,6 +40,8 @@ Dosierungsvorschläge auf Basis der letzten Messung.
 - **Mehrere Becken** – jedes Becken mit eigenem Volumen, Salz und eigenen
   Korridoren.
 - **Import** – bestehende Daten z. B. aus dem Aqua-Calculator übernehmen.
+- **JSON-Ausgabe** – Dosierwerte maschinenlesbar für eigene Automatisierungen
+  (z. B. Home Assistant).
 - **PWA** – auf Handy und Desktop installierbar.
 
 ## Loslegen
@@ -110,6 +112,65 @@ SQLite-Modul `node:sqlite`) und npm.
 Die Datenbank liegt unter `data/korallabor.db` (im Container im Volume
 `korallabor-data`) und ist bewusst nicht im Repository. Backup: einfach diese
 Datei bzw. das ganze Verzeichnis sichern.
+
+### Dosierwerte als JSON
+
+Die angelegten Dosierungen gibt der Server zusätzlich als JSON aus – rein
+lesend, ohne Dosierpumpen anzusteuern:
+
+```text
+GET /api/aquariums/<id>/dosing.json
+```
+
+Beispiel (gekürzt):
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-20T10:00:00.000Z",
+  "aquarium": { "id": 1, "name": "Riffbecken", "volume_liters": 240 },
+  "products": [
+    {
+      "id": 3,
+      "name": "Balance KH",
+      "kind": "linked",
+      "daily_target_ml": 4,
+      "doses_per_day": 2,
+      "per_dose_ml": 2,
+      "paused_until": null,
+      "auto_plan": true,
+      "links": [{ "parameter_key": "kh", "effect_per_ml": 0.056 }],
+      "recommendations": [
+        {
+          "parameter_key": "kh",
+          "severity": "low",
+          "suggested_target_ml": 4.6,
+          "pause_days": 0,
+          "doses_to_skip": 0,
+          "message": "KH ist zu niedrig …"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`recommendations` ist leer, wenn es nichts zu empfehlen gibt. Die App
+steuert keine Dosierpumpen – was mit den Werten passiert, entscheidet die
+eigene Automatisierung.
+
+In Home Assistant lässt sich das z. B. als REST-Sensor einlesen:
+
+```yaml
+sensor:
+  - platform: rest
+    name: Korallabor Dosierung
+    resource: http://192.168.1.20:3001/api/aquariums/1/dosing.json
+    scan_interval: 300
+    value_template: "{{ value_json.products | length }}"
+    json_attributes:
+      - products
+```
 
 ### PWA & Benachrichtigungen
 
