@@ -96,101 +96,129 @@ export default function ParameterModal({
           {parameter.optimal != null && <> · Optimal {fmtNum(parameter.optimal)}</>}
         </div>
 
-        <div className="row" style={{ margin: '10px 0' }}>
-          <button type="button" className="btn small" onClick={() => shift(step)} disabled={offsetDays >= maxOffset}>
-            ◀ älter
-          </button>
-          <button type="button" className="btn small" onClick={() => shift(-step)} disabled={offsetDays <= 0}>
-            neuer ▶
-          </button>
-          <button
-            type="button"
-            className="btn small ghost"
-            onClick={() => setOffsetDays(0)}
-            disabled={offsetDays === 0}
-          >
-            Aktuell
-          </button>
-          <span className="spacer" />
-          <div className="seg">
-            {[7, 30, 90, 365].map((d) => (
+        {parameter.computed && (
+          <div className="callout" style={{ margin: '10px 0' }}>
+            Berechnet aus der Messserie
+            {parameter.last ? ` vom ${fmtDateTime(parameter.last.measured_at)}` : ''} – kein Laborwert.
+          </div>
+        )}
+        {parameter.missing?.length ? (
+          <div className="callout low" style={{ margin: '10px 0' }}>
+            Für die Berechnung fehlen: {parameter.missing.join(', ')}.
+          </div>
+        ) : null}
+        {parameter.source_url && (
+          <p style={{ fontSize: 12, margin: '0 0 10px' }}>
+            <a href={parameter.source_url} target="_blank" rel="noreferrer">
+              Hintergründe in der Fauna-Marin-Wissensdatenbank
+            </a>
+          </p>
+        )}
+
+        {!(parameter.computed && rows.length === 0) && (
+          <>
+            <div className="row" style={{ margin: '10px 0' }}>
               <button
                 type="button"
-                key={d}
-                className={rangeDays === d ? 'on' : ''}
-                onClick={() => {
-                  setRangeDays(d)
-                  setOffsetDays(0)
-                }}
+                className="btn small"
+                onClick={() => shift(step)}
+                disabled={offsetDays >= maxOffset}
               >
-                {d === 365 ? 'Alle' : `${d} T`}
+                ◀ älter
               </button>
-            ))}
-          </div>
-        </div>
+              <button type="button" className="btn small" onClick={() => shift(-step)} disabled={offsetDays <= 0}>
+                neuer ▶
+              </button>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => setOffsetDays(0)}
+                disabled={offsetDays === 0}
+              >
+                Aktuell
+              </button>
+              <span className="spacer" />
+              <div className="seg">
+                {[7, 30, 90, 365].map((d) => (
+                  <button
+                    type="button"
+                    key={d}
+                    className={rangeDays === d ? 'on' : ''}
+                    onClick={() => {
+                      setRangeDays(d)
+                      setOffsetDays(0)
+                    }}
+                  >
+                    {d === 365 ? 'Alle' : `${d} T`}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <CorridorChart
-          data={visible.map((m) => ({ measured_at: m.measured_at, value: m.value }))}
-          min={parameter.corridor_min}
-          max={parameter.corridor_max}
-          acceptMin={parameter.acceptable_min}
-          acceptMax={parameter.acceptable_max}
-          optimal={parameter.optimal}
-          unit={parameter.unit}
-          height={narrow ? 190 : 300}
-        />
+            <CorridorChart
+              data={visible.map((m) => ({ measured_at: m.measured_at, value: m.value }))}
+              min={parameter.corridor_min}
+              max={parameter.corridor_max}
+              acceptMin={parameter.acceptable_min}
+              acceptMax={parameter.acceptable_max}
+              optimal={parameter.optimal}
+              unit={parameter.unit}
+              height={narrow ? 190 : 300}
+            />
 
-        <div style={{ maxHeight: narrow ? 160 : 220, overflowY: 'auto', overflowX: 'auto', marginTop: 12 }}>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Datum</th>
-                <th className="num">Wert</th>
-                <th>Status</th>
-                <th>Quelle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...visible]
-                .reverse()
-                .slice(0, 50)
-                .map((m) => {
-                  const st = corridorStatus(
-                    m.value,
-                    parameter.corridor_min,
-                    parameter.corridor_max,
-                    parameter.acceptable_min,
-                    parameter.acceptable_max
-                  )
-                  return (
-                    <tr key={m.id}>
-                      <td className="muted">{fmtDateTime(m.measured_at)}</td>
-                      <td className="num">
-                        {fmtNum(m.value)} {parameter.unit}
-                      </td>
-                      <td>
-                        <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>
-                      </td>
-                      <td>
-                        {m.source === 'lab' ? (
-                          <span className="badge info">Labor</span>
-                        ) : (
-                          <span className="muted">manuell</span>
-                        )}
+            <div style={{ maxHeight: narrow ? 160 : 220, overflowY: 'auto', overflowX: 'auto', marginTop: 12 }}>
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th className="num">Wert</th>
+                    <th>Status</th>
+                    <th>Quelle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...visible]
+                    .reverse()
+                    .slice(0, 50)
+                    .map((m) => {
+                      const st = corridorStatus(
+                        m.value,
+                        parameter.corridor_min,
+                        parameter.corridor_max,
+                        parameter.acceptable_min,
+                        parameter.acceptable_max
+                      )
+                      return (
+                        <tr key={m.id}>
+                          <td className="muted">{fmtDateTime(m.measured_at)}</td>
+                          <td className="num">
+                            {fmtNum(m.value)} {parameter.unit}
+                          </td>
+                          <td>
+                            <span className={'dot ' + st} /> <span className="muted">{statusLabel[st]}</span>
+                          </td>
+                          <td>
+                            {m.source === 'lab' ? (
+                              <span className="badge info">Labor</span>
+                            ) : (
+                              <span className="muted">manuell</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  {visible.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        Keine Werte im gewählten Fenster.
                       </td>
                     </tr>
-                  )
-                })}
-              {visible.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="muted">
-                    Keine Werte im gewählten Fenster.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
