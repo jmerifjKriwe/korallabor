@@ -214,10 +214,9 @@ export function getSetting(key, fallback = null) {
 }
 
 export function setSetting(key, value) {
-  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
-    key,
-    value
-  )
+  db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+  ).run(key, value)
 }
 
 export const todoDueTimeDefault = () => getSetting(TODO_DUE_TIME, TODO_DUE_TIME_DEFAULT)
@@ -278,12 +277,12 @@ function serializeTodo(t, today = todayStr()) {
 GET-Liste – Sortierung nach Uhrzeit, mit Standard als Ersatzwert:
 
 ```js
-  res.json(
-    db
-      .prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, COALESCE(due_time, ?), id')
-      .all(aq.id, todoDueTimeDefault())
-      .map((t) => serializeTodo(t, today))
-  )
+res.json(
+  db
+    .prepare('SELECT * FROM todos WHERE aquarium_id = ? ORDER BY next_due_at, COALESCE(due_time, ?), id')
+    .all(aq.id, todoDueTimeDefault())
+    .map((t) => serializeTodo(t, today))
+)
 ```
 
 POST `/api/aquariums/:id/todos` – `due_time` lesen, validieren, speichern:
@@ -394,7 +393,7 @@ export function dueTodos(now = new Date()) {
 In `runReminders` die erste Zeile ersetzen:
 
 ```js
-  const day = localDay(now)
+const day = localDay(now)
 ```
 
 - [ ] **Step 3: README präzisieren**
@@ -443,8 +442,8 @@ git commit -m "feat: Erinnerungen beachten die Fälligkeits-Uhrzeit"
 Bei `Todo` nach `next_due_at: string` einfügen:
 
 ```ts
-  due_time: string | null
-  due_time_effective: string
+due_time: string | null
+due_time_effective: string
 ```
 
 Am Dateiende ergänzen:
@@ -500,19 +499,19 @@ export const dayStr = (d = new Date()) => {
 Neue States nach `dueAt`:
 
 ```ts
-  const [dueTime, setDueTime] = useState('')
-  const [defaultTime, setDefaultTime] = useState('12:00')
+const [dueTime, setDueTime] = useState('')
+const [defaultTime, setDefaultTime] = useState('12:00')
 ```
 
 Neuer Effekt nach dem bestehenden Lade-Effekt:
 
 ```ts
-  useEffect(() => {
-    api
-      .settings()
-      .then((s) => setDefaultTime(s.todo_due_time))
-      .catch(() => {})
-  }, [])
+useEffect(() => {
+  api
+    .settings()
+    .then((s) => setDefaultTime(s.todo_due_time))
+    .catch(() => {})
+}, [])
 ```
 
 `resetForm`: `setDueTime('')` ergänzen. `startEdit`: `setDueTime(t.due_time ?? '')` ergänzen.
@@ -520,38 +519,38 @@ Neuer Effekt nach dem bestehenden Lade-Effekt:
 Im `save`-Payload:
 
 ```ts
-      const base = {
-        title: title.trim(),
-        rhythm,
-        mode,
-        next_due_at: dueAt,
-        due_time: dueTime || null,
-        anchor_at: mode === 'fixed' ? dueAt : undefined
-      }
+const base = {
+  title: title.trim(),
+  rhythm,
+  mode,
+  next_due_at: dueAt,
+  due_time: dueTime || null,
+  anchor_at: mode === 'fixed' ? dueAt : undefined
+}
 ```
 
 Nach dem Datums-Feld ein Zeitfeld einfügen:
 
 ```tsx
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label htmlFor="todo-due-time">Uhrzeit (optional)</label>
-            <input
-              id="todo-due-time"
-              type="time"
-              className="input"
-              value={dueTime}
-              onChange={(e) => setDueTime(e.target.value)}
-            />
-            <span className="hint">Leer = Standard ({defaultTime}).</span>
-          </div>
+;<div className="field" style={{ marginBottom: 0 }}>
+  <label htmlFor="todo-due-time">Uhrzeit (optional)</label>
+  <input
+    id="todo-due-time"
+    type="time"
+    className="input"
+    value={dueTime}
+    onChange={(e) => setDueTime(e.target.value)}
+  />
+  <span className="hint">Leer = Standard ({defaultTime}).</span>
+</div>
 ```
 
 Anzeige in der Liste ersetzen:
 
 ```tsx
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      Termin {fmtDay(t.next_due_at)} · {t.due_time_effective}
-                    </span>
+;<span className="muted" style={{ fontSize: 12 }}>
+  Termin {fmtDay(t.next_due_at)} · {t.due_time_effective}
+</span>
 ```
 
 - [ ] **Step 5: Einstellungen (`src/pages/Settings.tsx`)**
@@ -559,57 +558,55 @@ Anzeige in der Liste ersetzen:
 Neuer State neben den anderen:
 
 ```ts
-  const [todoDueTime, setTodoDueTime] = useState('12:00')
+const [todoDueTime, setTodoDueTime] = useState('12:00')
 ```
 
 Neuer Effekt (unabhängig vom gewählten Aquarium, neben dem Push-Effekt):
 
 ```ts
-  useEffect(() => {
-    api
-      .settings()
-      .then((s) => setTodoDueTime(s.todo_due_time))
-      .catch(() => {})
-  }, [])
+useEffect(() => {
+  api
+    .settings()
+    .then((s) => setTodoDueTime(s.todo_due_time))
+    .catch(() => {})
+}, [])
 ```
 
 Neuer Handler neben `saveAquarium`:
 
 ```ts
-  async function saveTodoDueTime(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      const s = await api.updateSettings({ todo_due_time: todoDueTime })
-      setTodoDueTime(s.todo_due_time)
-      flash('Standard-Uhrzeit gespeichert.')
-    } catch (err: any) {
-      setError(err.message)
-    }
+async function saveTodoDueTime(e: React.FormEvent) {
+  e.preventDefault()
+  try {
+    const s = await api.updateSettings({ todo_due_time: todoDueTime })
+    setTodoDueTime(s.todo_due_time)
+    flash('Standard-Uhrzeit gespeichert.')
+  } catch (err: any) {
+    setError(err.message)
   }
+}
 ```
 
 Neue globale Karte vor der Karte „Daten“:
 
 ```tsx
-        <form className="card" onSubmit={saveTodoDueTime}>
-          <h2>Aufgaben</h2>
-          <div className="card-sub">
-            Gilt global für alle Aquarien – Aufgaben ohne eigene Uhrzeit erinnern zu dieser Zeit.
-          </div>
-          <div className="field">
-            <label htmlFor="todo-default-time">Standard-Uhrzeit</label>
-            <input
-              id="todo-default-time"
-              type="time"
-              className="input"
-              value={todoDueTime}
-              onChange={(e) => setTodoDueTime(e.target.value)}
-            />
-          </div>
-          <button className="btn primary" type="submit">
-            Speichern
-          </button>
-        </form>
+;<form className="card" onSubmit={saveTodoDueTime}>
+  <h2>Aufgaben</h2>
+  <div className="card-sub">Gilt global für alle Aquarien – Aufgaben ohne eigene Uhrzeit erinnern zu dieser Zeit.</div>
+  <div className="field">
+    <label htmlFor="todo-default-time">Standard-Uhrzeit</label>
+    <input
+      id="todo-default-time"
+      type="time"
+      className="input"
+      value={todoDueTime}
+      onChange={(e) => setTodoDueTime(e.target.value)}
+    />
+  </div>
+  <button className="btn primary" type="submit">
+    Speichern
+  </button>
+</form>
 ```
 
 - [ ] **Step 6: Frontend prüfen**
