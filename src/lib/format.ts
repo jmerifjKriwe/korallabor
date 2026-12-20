@@ -58,7 +58,7 @@ export const statusLabel: Record<Status, string> = {
 }
 export const fmtPause = (s: string) => (s.length === 10 ? fmtDate(s + 'T00:00:00') : fmtDateTime(s))
 
-// Kalendertag wie im Server (UTC-Tag), damit Status und Anzeige übereinstimmen.
+// Kalendertag in der Browser-Zeitzone; der Server rechnet in seiner eigenen Zeitzone.
 export const dayStr = (d = new Date()) => {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`

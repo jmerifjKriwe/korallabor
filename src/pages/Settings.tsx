@@ -663,6 +663,7 @@ export default function Settings() {
               id="todo-default-time"
               type="time"
               className="input"
+              required
               value={todoDueTime}
               onChange={(e) => setTodoDueTime(e.target.value)}
             />

@@ -16,7 +16,7 @@ export default function Todos() {
   const [mode, setMode] = useState<TodoMode>('interval')
   const [dueAt, setDueAt] = useState(dayStr())
   const [dueTime, setDueTime] = useState('')
-  const [defaultTime, setDefaultTime] = useState('12:00')
+  const [defaultTime, setDefaultTime] = useState('')
   const [note, setNote] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
 
@@ -253,7 +253,7 @@ export default function Todos() {
               value={dueTime}
               onChange={(e) => setDueTime(e.target.value)}
             />
-            <span className="hint">Leer = Standard ({defaultTime}).</span>
+            {defaultTime && <span className="hint">Leer = Standard ({defaultTime}).</span>}
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
