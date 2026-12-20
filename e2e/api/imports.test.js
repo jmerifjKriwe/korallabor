@@ -26,15 +26,11 @@ test('Labor-Import per Text legt Messwerte mit Quelle lab an', async () => {
 
   const labRows = await api(server.baseUrl, `/api/aquariums/${aquariumId}/measurements?source=lab`)
   assert.equal(labRows.body.length, 2)
-  assert.deepEqual(
-    labRows.body.map((r) => r.parameter_key).sort(),
-    ['ca', 'kh']
-  )
+  assert.deepEqual(labRows.body.map((r) => r.parameter_key).sort(), ['ca', 'kh'])
 })
 
 test('CSV-Import: dryRun schreibt nichts, zweiter Import zählt nur Duplikate', async () => {
-  const count = async () =>
-    (await api(server.baseUrl, `/api/aquariums/${aquariumId}/measurements`)).body.length
+  const count = async () => (await api(server.baseUrl, `/api/aquariums/${aquariumId}/measurements`)).body.length
   const beforeCount = await count()
 
   const dry = await api(server.baseUrl, `/api/aquariums/${aquariumId}/import/csv`, {

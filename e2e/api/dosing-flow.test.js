@@ -7,7 +7,8 @@ let aquariumId
 
 before(async () => {
   server = await startServer()
-  aquariumId = (await api(server.baseUrl, '/api/aquariums', { method: 'POST', body: { name: 'E2E Dosierung' } })).body.id
+  aquariumId = (await api(server.baseUrl, '/api/aquariums', { method: 'POST', body: { name: 'E2E Dosierung' } })).body
+    .id
   await api(server.baseUrl, `/api/aquariums/${aquariumId}/parameters/kh`, {
     method: 'PUT',
     body: { corridor_min: 6.5, corridor_max: 8 }
