@@ -4,6 +4,7 @@ import { useAquarium } from '../App'
 import { api } from '../api'
 import { fmtDate, fmtNum, fmtPause } from '../lib/format'
 import { PRODUCT_PRESETS, presetFormState } from '../lib/productPresets'
+import { cssVar } from '../lib/theme'
 import type { DosingProduct, Overview, Parameter, Suggestion } from '../types'
 
 function History({ data }: { data: { day: string; ml: number }[] }) {
@@ -11,7 +12,13 @@ function History({ data }: { data: { day: string; ml: number }[] }) {
     <div style={{ height: 54, marginTop: 8 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data}>
-          <Bar dataKey="ml" fill="#8ed5ff" fillOpacity={0.55} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar
+            dataKey="ml"
+            fill={cssVar('--primary')}
+            fillOpacity={0.55}
+            radius={[3, 3, 0, 0]}
+            isAnimationActive={false}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

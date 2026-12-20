@@ -9,8 +9,9 @@ Inspiration und keine Vorgabe – er weicht in Details vom echten System ab
 
 ## Haltung
 
-- Dunkles, ruhiges Interface: tiefes Blau-Grün als Grund, Karten als Flächen,
-  Farbe nur für Status und Aktionen. Kein Hellmodus.
+- Dunkles, ruhiges Interface als Standard: tiefes Blau-Grün als Grund, Karten
+  als Flächen, Farbe nur für Status und Aktionen. Drei Themes sind umschaltbar
+  (siehe Themes) – hell nur als bewusste Alternative, nie als Standard.
 - Eine Akzentfarbe (Himmelblau) für primäre Aktionen und aktive Navigation;
   Grün/Gelb/Rot ausschließlich für Zustände (ok / gering / hoch).
 - Dichte statt Großzügigkeit: kompakte Karten, kleine Schrift, alles Wichtige
@@ -43,6 +44,34 @@ werden dort als Token ergänzt – nie als Hex-Wert in Komponenten.
 `--success-soft`, `--warn-soft` und `--danger-soft` sind dieselben Farben mit
 14 % Deckkraft und dienen als Badge-/Callout-Hintergründe.
 
+Dazu kommen abgeleitete Tokens für Bausteine, die nicht direkt aus der Palette
+lesen: `--accent-soft[-border]` (aktive Navigation, Chips, Segmente),
+`--header-bg`, `--overlay`, `--row-line`, `--focus-ring`, `--shadow-modal`,
+`--body-bg`, `--card-bg`, `--btn-primary-bg`, `--progress-bg`,
+`--danger-text`, `--warn-text`, `--success-text` sowie `--radius-md`,
+`--radius-sm`, `--radius-pill`, `--font-display` und `--font-num`.
+
+## Themes
+
+Drei Themes, umschaltbar über die Auswahl im Header, gespeichert in
+`localStorage` (`korallabor.theme`) und angewendet über `data-theme` am
+`<html>`-Element (Logik in `src/lib/theme.ts`):
+
+| id      | Name         | Charakter                                                     |
+| ------- | ------------ | ------------------------------------------------------------- |
+| `ozean` | Ozean        | Standard: dunkles Blau-Grün, Himmelblau, Inter                |
+| `sonar` | Sonar        | Dunkles Messgerät: Mono-Zahlen, Haarlinien, Phosphor-Grün     |
+| `riff`  | Riff bei Tag | Helles Feldprotokoll: warmes Papier, Serif-Titel, Korallenrot |
+
+Jedes Theme setzt ausschließlich die Tokens aus `:root` neu (Block
+`[data-theme="…"]` in `src/index.css`) – Farben, Radien, Schriften.
+Komponenten dürfen deshalb keine Farben, Radien oder Schriftfamilien
+hartkodieren; Bibliotheken, die echte Farbwerte brauchen (Recharts), lesen sie
+zur Laufzeit über `cssVar()` aus `src/lib/theme.ts`. Ein neues Theme ist ein
+neuer Token-Block, kein Komponenten-Umbau; die wenigen Ausnahmen, die sich
+nicht über Tokens ausdrücken lassen, stehen gesammelt am Ende von
+`src/index.css`.
+
 ## Status-Semantik
 
 | Zustand             | Klasse | Farbe       |
@@ -68,8 +97,10 @@ Callouts nutzen die jeweilige `*-soft`-Fläche.
 ## Abstände, Radien, Layout
 
 - Karten-Padding 18–20 px, Grid-Abstand 16 px, Seitenrand 28 px (mobil 16 px).
-- `--radius: 14px` für Karten und Modal; 10 px für Buttons, Eingaben, Nav-Pillen,
-  Segmente; 8 px für kleine Buttons; 999 px (Pille) für Badges, Chips, Progress.
+- `--radius` (14 px) für Karten und Modal, `--radius-md` (10 px) für Buttons,
+  Eingaben, Nav-Pillen, Segmente, `--radius-sm` (8 px) für kleine Buttons,
+  `--radius-pill` (999 px) für Badges, Chips, Progress – je Theme überschrieben
+  (Sonar: 4/2/2/2 px, Riff bei Tag: 0).
 - Inhaltsbreite: `.page { max-width: 1180px }`, zentriert.
 - Header: sticky oben, Marke links, Navigation rechts (`margin-left: auto`).
 - Grids sind fluide (`auto-fill`/`auto-fit` + `minmax`) und brechen, bevor
@@ -125,8 +156,8 @@ Callouts nutzen die jeweilige `*-soft`-Fläche.
 - **Do:** Tokens und bestehende Klassen nutzen, bestehende Seiten kopieren und
   anpassen, deutsche Beschriftungen, Zahlen tabellarisch ausrichten.
 - **Don't:** Hex-Werte in Komponenten, neue Breakpoints ohne Not, Tabellen ohne
-  Scroll-Wrapper, feste Pixelbreiten ohne `min(…)`-Schutz, Hellmodus,
-  Schriftgrößen unter 11 px.
+  Scroll-Wrapper, feste Pixelbreiten ohne `min(…)`-Schutz, Themes durch
+  hartkodierte Farben in Komponenten, Schriftgrößen unter 11 px.
 
 ## Bekannte Schwächen (Stand: Audit Dezember 2026)
 

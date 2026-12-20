@@ -17,6 +17,7 @@ import {
   statusLabel
 } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
+import { cssVar } from '../lib/theme'
 import { rhythmLabel } from '../lib/todos'
 import type { Measurement, Overview, Parameter, Todo } from '../types'
 
@@ -383,7 +384,8 @@ export default function Dashboard() {
                 const a = spark[spark.length - 1]?.value
                 const b = spark[spark.length - 2]?.value
                 const trend = a == null || b == null ? '·' : a > b ? '↑' : a < b ? '↓' : '→'
-                const trendColor = trend === '↑' ? '#ff9391' : trend === '↓' ? '#f5c76a' : '#45dfa4'
+                const trendColor =
+                  trend === '↑' ? cssVar('--danger') : trend === '↓' ? cssVar('--warn') : cssVar('--success')
                 return (
                   <div className="kv" key={c.parameter_key} title={c.products.join(', ')}>
                     <span className="k">
