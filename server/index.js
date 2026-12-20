@@ -1,5 +1,6 @@
 import path from 'node:path'
 import express from 'express'
+import { coefficientsFor, pairSamples, resolveMethod } from './calibration.js'
 import { localDay, validTime } from './clock.js'
 import { parseAquaCalculatorCsv } from './csvimport.js'
 import { db, PARAMETER_CATALOG, READY2REEF, SALT_GRAMS_PER_LITER_PER_PSU, seed } from './db.js'
@@ -433,6 +434,86 @@ app.post('/api/aquariums/:id/import/csv', (req, res) => {
     }
   }
   res.json({ dryRun: false, ...summary, inserted, duplicates })
+})
+
+// ---- Kalibrierung ----
+const DAY_MS = 864e5
+const validDay = (v) =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00`).getTime())
+
+// Ein Tag Rand: measured_at liegt in UTC, der Tag zählt lokal.
+function calibrationRows(aquariumId, from, to) {
+  const start = new Date(new Date(`${from}T00:00:00`).getTime() - DAY_MS).toISOString()
+  const end = new Date(new Date(`${to}T00:00:00`).getTime() + 2 * DAY_MS).toISOString()
+  return db
+    .prepare(
+      "SELECT * FROM measurements WHERE aquarium_id = ? AND medium = 'tank' AND measured_at >= ? AND measured_at < ? ORDER BY measured_at"
+    )
+    .all(aquariumId, start, end)
+}
+
+function buildCalibrationPreview(aquariumId, from, to) {
+  const rows = calibrationRows(aquariumId, from, to)
+  const pairsByKey = pairSamples(rows, { from, to })
+  const cat = catalogMap()
+  const parameters = []
+  let overlaps = 0
+  for (const [key, pairs] of Object.entries(pairsByKey)) {
+    const { offset, factor, pairsCount } = coefficientsFor(pairs)
+    if (pairsCount === 0) continue
+    const targets = rows.filter(
+      (r) =>
+        r.parameter_key === key &&
+        r.source === 'manual' &&
+        localDay(new Date(r.measured_at)) >= from &&
+        localDay(new Date(r.measured_at)) <= to
+    )
+    overlaps += targets.filter((r) => r.calibration_id != null).length
+    const meta = cat[key] || { short: key, label: key, unit: '', sort: 999 }
+    const manualValues = targets.map((r) => r.value)
+    parameters.push({
+      parameter_key: key,
+      short: meta.short,
+      label: meta.label,
+      unit: meta.unit,
+      sort: meta.sort ?? 999,
+      pairs: pairs.map((p) => ({
+        day: p.day,
+        manualId: p.manual.id,
+        manualValue: p.manual.value,
+        manualAt: p.manual.measured_at,
+        labValue: p.lab.value,
+        labAt: p.lab.measured_at
+      })),
+      offset,
+      factor,
+      pairsCount,
+      auto_method: resolveMethod({ choice: 'auto', offset, factor, manualValues }),
+      targets,
+      manualValues
+    })
+  }
+  parameters.sort((a, b) => a.sort - b.sort)
+  return { period_from: from, period_to: to, overlaps, parameters }
+}
+
+app.post('/api/aquariums/:id/calibration/preview', (req, res) => {
+  const aq = aquariumOr404(req.params.id, res)
+  if (!aq) return
+  const { period_from, period_to } = req.body || {}
+  if (!validDay(period_from) || !validDay(period_to) || period_from > period_to)
+    return res.status(400).json({ error: 'Ungültiger Zeitraum (YYYY-MM-DD, von ≤ bis)' })
+  const preview = buildCalibrationPreview(aq.id, period_from, period_to)
+  res.json({
+    period_from: preview.period_from,
+    period_to: preview.period_to,
+    overlaps: preview.overlaps,
+    parameters: preview.parameters.map(({ targets, manualValues, sort, auto_method, ...p }) => ({
+      ...p,
+      auto_method,
+      resolved_method: auto_method
+    }))
+  })
 })
 
 // ---- Dosierung ----
