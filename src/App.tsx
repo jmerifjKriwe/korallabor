@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -32,6 +32,7 @@ export default function App() {
   const [aquariums, setAquariums] = useState<Aquarium[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [todoSummary, setTodoSummary] = useState({ due: 0, overdue: 0 })
+  const location = useLocation()
 
   const refreshTodos = useCallback(async () => {
     if (!selectedId) {
@@ -68,7 +69,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/messungen" element={<Measurements />} />
-          <Route path="/messung/neu" element={<MeasurementForm />} />
+          <Route path="/messung/neu" element={<MeasurementForm key={location.key} />} />
           <Route path="/dosierung" element={<Dosing />} />
           <Route path="/salz" element={<Salt />} />
           <Route path="/aufgaben" element={<Todos />} />
