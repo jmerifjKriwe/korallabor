@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
+import AmmoniaCalculator from '../components/AmmoniaCalculator'
 import CorridorChart from '../components/CorridorChart'
 import { corridorStatus, fmtDate, fmtDateTime, fmtNum, statusLabel } from '../lib/format'
 import { GROUP_ORDER, groupParams } from '../lib/groups'
@@ -8,6 +10,11 @@ import type { Measurement, Parameter } from '../types'
 
 export default function Measurements() {
   const { selectedId } = useAquarium()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const calcDraft = (
+    location.state as { calculatorDraft?: { values: Record<string, string>; at?: string; note?: string } } | null
+  )?.calculatorDraft
   const [params, setParams] = useState<Parameter[]>([])
   const [param, setParam] = useState('kh')
   const [days, setDays] = useState(30)
@@ -92,6 +99,19 @@ export default function Measurements() {
           </a>
         </div>
       </div>
+
+      <AmmoniaCalculator
+        initialOpen={Boolean(calcDraft)}
+        onAdopt={(v) =>
+          navigate('/messung/neu', {
+            state: {
+              values: { ...(calcDraft?.values ?? {}), nh3: String(v.nh3), nh4: String(v.nh4) },
+              at: calcDraft?.at,
+              note: calcDraft?.note
+            }
+          })
+        }
+      />
 
       <div className="row" style={{ marginBottom: 16 }}>
         {view === 'chart' && (

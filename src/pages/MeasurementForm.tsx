@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAquarium } from '../App'
 import { api } from '../api'
 import { fmtNum, toLocalInput } from '../lib/format'
@@ -9,10 +9,12 @@ import type { LabParse, Parameter } from '../types'
 export default function MeasurementForm() {
   const { selectedId } = useAquarium()
   const navigate = useNavigate()
+  const location = useLocation()
+  const seed = location.state as { values?: Record<string, string>; at?: string; note?: string } | null
   const [params, setParams] = useState<Parameter[]>([])
-  const [values, setValues] = useState<Record<string, string>>({})
-  const [at, setAt] = useState(toLocalInput(new Date()))
-  const [note, setNote] = useState('')
+  const [values, setValues] = useState<Record<string, string>>(() => seed?.values ?? {})
+  const [at, setAt] = useState(() => seed?.at ?? toLocalInput(new Date()))
+  const [note, setNote] = useState(seed?.note ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -122,6 +124,14 @@ export default function MeasurementForm() {
 
       {mode === 'manual' && (
         <form onSubmit={submitManual} className="card" style={{ maxWidth: 820 }}>
+          <div className="row" style={{ marginBottom: 12 }}>
+            <Link to="/messungen" state={{ calculatorDraft: { values, at, note } }} className="btn ghost small">
+              NH₃/NH₄-Rechner (Salifert)
+            </Link>
+            <span className="muted" style={{ fontSize: 12 }}>
+              Gesamtwert auf NH₃ und NH₄ aufteilen
+            </span>
+          </div>
           {GROUP_ORDER.map((g) => {
             const list = grouped[g.id]
             if (!list || list.length === 0) return null
