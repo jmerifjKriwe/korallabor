@@ -35,7 +35,7 @@ export function pKa(tempC: number, salinity: number): number {
 // Anteil des Gesamtammoniaks, der als freies NH3 vorliegt.
 export function nh3Fraction(ph: number, tempC: number, salinity: number): number {
   const p = clamp(Number.isFinite(ph) ? ph : 8.2, 0, 14)
-  return 1 / (1 + Math.pow(10, pKa(tempC, salinity) - p))
+  return 1 / (1 + 10 ** (pKa(tempC, salinity) - p))
 }
 
 const basisMolarMass = (basis: AmmoniaBasis) => (basis === 'NH3' ? M_NH3 : basis === 'NH4' ? M_NH4 : M_N)

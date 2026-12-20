@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ionicStrength, nh3Fraction, pKa, parseDecimal, splitTotalAmmonia } from './ammonia.ts'
+import { ionicStrength, nh3Fraction, parseDecimal, pKa, splitTotalAmmonia } from './ammonia.ts'
 
 const close = (actual, expected, eps = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} ≠ ${expected} (±${eps})`)
