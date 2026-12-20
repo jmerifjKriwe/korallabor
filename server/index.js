@@ -586,6 +586,7 @@ app.post('/api/aquariums/:id/calibration/preview', (req, res) => {
     overlaps: preview.overlaps,
     parameters: preview.parameters.map(({ targets, manualValues, sort, auto_method, ...p }) => ({
       ...p,
+      targets_count: targets.length,
       auto_method,
       resolved_method: auto_method
     }))

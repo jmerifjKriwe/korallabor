@@ -51,6 +51,7 @@ export default function Layout() {
           </NavLink>
           <NavLink to="/messungen">Messungen</NavLink>
           <NavLink to="/dosierung">Dosierung</NavLink>
+          <NavLink to="/kalibrierung">Kalibrierung</NavLink>
           <NavLink to="/salz">Salz</NavLink>
           <NavLink to="/aufgaben">
             Aufgaben

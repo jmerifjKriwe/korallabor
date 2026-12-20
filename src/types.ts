@@ -186,6 +186,7 @@ export type CalibrationPreviewRow = {
   offset: number | null
   factor: number | null
   pairsCount: number
+  targets_count: number
   auto_method: CalibrationMethod
   resolved_method: CalibrationMethod | 'off'
 }

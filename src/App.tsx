@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
+import Calibration from './pages/Calibration'
 import Dashboard from './pages/Dashboard'
 import Dosing from './pages/Dosing'
 import MeasurementForm from './pages/MeasurementForm'
@@ -69,6 +70,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/messungen" element={<Measurements />} />
+          <Route path="/kalibrierung" element={<Calibration />} />
           <Route path="/messung/neu" element={<MeasurementForm key={location.key} />} />
           <Route path="/dosierung" element={<Dosing />} />
           <Route path="/salz" element={<Salt />} />
