@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { computeRelations, RELATIONS, relationSeries } from './relations.js'
+import { computeRelations, mergeComputedRelations, RELATION_PARAMETERS, RELATIONS, relationSeries } from './relations.js'
 
 const close = (a, b) => Math.abs(a - b) < 1e-6
 // Referenzwerte der Fauna-Marin-Share-Seite 261159
@@ -59,9 +59,32 @@ test('RELATIONS: eindeutige Keys und schlüssige Korridore', () => {
   assert.equal(new Set(keys).size, keys.length)
   for (const r of RELATIONS) {
     assert.ok(r.url.startsWith('https://www.faunamarin.de/wissensdatenbank/'), r.key)
+    assert.ok(
+      RELATION_PARAMETERS.find((p) => p.key === r.key)?.url?.startsWith('https://www.faunamarin.de/wissensdatenbank/'),
+      `Parameter ${r.key} trägt den FM-Link`
+    )
     if (!r.corridor) continue
     assert.ok(r.corridor.acceptMin <= r.corridor.min, r.key)
     assert.ok(r.corridor.min < r.corridor.max, r.key)
     assert.ok(r.corridor.acceptMax >= r.corridor.max, r.key)
   }
+})
+
+test('mergeComputedRelations: neueste Serie gewinnt gegen ältere Reportwerte, gleiche Serie bleibt', () => {
+  const params = [
+    { key: 'rel_mg_ca', last: { value: 2.5, measured_at: '2026-12-01T09:00:00.000Z' } },
+    { key: 'rel_ca_sr', last: { value: 50, measured_at: '2026-12-20T09:00:00.000Z' } },
+    { key: 'rel_f_i', last: null },
+    { key: 'ca', last: { value: 445, measured_at: '2026-12-20T09:00:00.000Z' } }
+  ]
+  const out = mergeComputedRelations(params, {
+    values: { mg: 1262, ca: 445, sr: 8.52, f: 1.06 },
+    measuredAt: '2026-12-20T09:00:00.000Z',
+    catalog: { i: { short: 'I' } }
+  })
+  assert.equal(out[0].last.source, 'computed')
+  assert.ok(Math.abs(out[0].last.value - 2.835955056) < 1e-6)
+  assert.equal(out[1].last.value, 50, 'Reportwert derselben Serie bleibt')
+  assert.deepEqual(out[2].missing, ['I'])
+  assert.equal(out[3].last.value, 445, 'Normale Parameter bleiben unberührt')
 })

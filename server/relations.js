@@ -235,6 +235,7 @@ export const RELATION_PARAMETERS = RELATIONS.map((r) => ({
   unit: r.unit,
   sort: r.sort,
   group: 'rel',
+  url: r.url,
   min: r.corridor?.min ?? null,
   max: r.corridor?.max ?? null,
   acceptMin: r.corridor?.acceptMin ?? null,
@@ -281,4 +282,33 @@ export function relationSeries(relation, rows) {
     out.push({ measured_at, value })
   }
   return out.sort((a, b) => a.measured_at.localeCompare(b.measured_at))
+}
+
+// Ergänzt berechnete Relationswerte für die Übersicht. Gespeicherte Werte
+// derselben (oder einer neueren) Messserie bleiben unangetastet.
+export function mergeComputedRelations(params, { values = {}, measuredAt = null, catalog = {} } = {}) {
+  const computed = computeRelations(values)
+  const byKey = Object.fromEntries(RELATIONS.map((r) => [r.key, r]))
+  return params.map((p) => {
+    if (!byKey[p.key]) return p
+    if (p.last && measuredAt && p.last.measured_at >= measuredAt) return p
+    const c = computed[p.key]
+    if (c?.value != null) {
+      return {
+        ...p,
+        computed: true,
+        last: {
+          parameter_key: p.key,
+          value: c.value,
+          measured_at: measuredAt,
+          source: 'computed',
+          medium: 'tank',
+          note: null,
+          reference: null
+        }
+      }
+    }
+    if (c?.missing?.length) return { ...p, computed: true, missing: c.missing.map((k) => catalog[k]?.short ?? k) }
+    return p
+  })
 }

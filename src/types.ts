@@ -15,7 +15,7 @@ export type Measurement = {
   value: number
   measured_at: string
   note?: string | null
-  source?: 'manual' | 'lab'
+  source?: 'manual' | 'lab' | 'computed'
   reference?: string | null
   medium?: 'tank' | 'osmosis'
 }
@@ -32,6 +32,9 @@ export type Parameter = {
   acceptable_min: number | null
   acceptable_max: number | null
   optimal: number | null
+  computed?: boolean
+  missing?: string[]
+  source_url?: string | null
   last: Measurement | null
   spark: { value: number; measured_at: string }[]
 }
