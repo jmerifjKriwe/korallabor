@@ -36,3 +36,8 @@ test('ohne Kopfzeile kommt ein Fehler', () => {
   const r = parseAquaCalculatorCsv('irgendwas;anderes')
   assert.match(r.error, /Kopfzeile/)
 })
+
+test('zu große Eingabe wird abgewiesen statt unbegrenzt geparst', () => {
+  const r = parseAquaCalculatorCsv(`Datum;Sal.\n${'x'.repeat(3 * 1024 * 1024)}`)
+  assert.match(r.error, /zu groß/)
+})
