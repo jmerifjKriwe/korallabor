@@ -115,8 +115,14 @@ function parseGermanTimestamp(raw) {
   return new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s))).toISOString()
 }
 
+// Obergrenze deckt sich mit dem JSON-Body-Limit des Servers (2 MB). Der Guard
+// begrenzt die Arbeit von parseCsv unabhängig davon, wer den Text schickt.
+const MAX_CSV_LENGTH = 2 * 1024 * 1024
+
 export function parseAquaCalculatorCsv(text) {
-  const clean = String(text || '').replace(/^\uFEFF/, '')
+  const raw = String(text || '')
+  if (raw.length > MAX_CSV_LENGTH) return { error: 'CSV zu groß (max. 2 MB)' }
+  const clean = raw.replace(/^\uFEFF/, '')
   const rows = parseCsv(clean)
 
   let headerIdx = -1

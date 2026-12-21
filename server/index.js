@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import express from 'express'
 import { coefficientsFor, correctedValue, pairSamples, resolveMethod } from './calibration.js'
@@ -1212,10 +1213,13 @@ app.use('/api', (req, res) => {
 // ---- Statisches Frontend (Produktion) ----
 if (process.env.NODE_ENV === 'production') {
   const dist = resolveDistDir()
+  // index.html einmal beim Start einlesen: Der SPA-Fallback kommt so ohne
+  // Dateisystemzugriff pro Anfrage aus (und umgeht send-Fallstricke wie Dot-Pfade).
+  const indexHtml = readFileSync(path.join(dist, 'index.html'))
   app.use(express.static(dist))
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/')) return next()
-    res.sendFile(path.join(dist, 'index.html'))
+    res.type('html').send(indexHtml)
   })
 }
 
